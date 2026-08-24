@@ -1,0 +1,71 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+type AssetStatus string
+
+const (
+	AssetStatusInStock        AssetStatus = "in_stock"
+	AssetStatusDeployed       AssetStatus = "deployed"
+	AssetStatusInRepair       AssetStatus = "in_repair"
+	AssetStatusReserved       AssetStatus = "reserved"
+	AssetStatusDecommissioned AssetStatus = "decommissioned"
+)
+
+type Asset struct {
+	ID              string      `json:"id"`
+	AssetTag        string      `json:"asset_tag"`
+	SerialNumber    string      `json:"serial_number"`
+	Barcode         string      `json:"barcode,omitempty"`
+	Manufacturer    string      `json:"manufacturer"`
+	ModelName       string      `json:"model_name"`
+	DeviceType      string      `json:"device_type"`
+	FormFactorU     int         `json:"form_factor_u"`
+	PrimaryIP       string      `json:"primary_ip,omitempty"`
+	PrimaryMAC      string      `json:"primary_mac,omitempty"`
+	MgmtIP          string      `json:"mgmt_ip,omitempty"`
+	MgmtMAC         string      `json:"mgmt_mac,omitempty"`
+	LocationID      *string     `json:"location_id,omitempty"`
+	RackUnitStart   *int        `json:"rack_unit_start,omitempty"`
+	RackUnitHeight  int         `json:"rack_unit_height"`
+	RackFace        string      `json:"rack_face"`
+	SpecsJSON       string      `json:"specs_json,omitempty"`
+	PowerWatts      int         `json:"power_watts"`
+	Status          AssetStatus `json:"status"`
+	Condition       string      `json:"condition"`
+	PurchaseDate    *time.Time  `json:"purchase_date,omitempty"`
+	PurchaseCost    *float64    `json:"purchase_cost,omitempty"`
+	WarrantyExpiry  *time.Time  `json:"warranty_expiry,omitempty"`
+	AssignedProject string      `json:"assigned_project,omitempty"`
+	AssignedOwner   string      `json:"assigned_owner,omitempty"`
+	Notes           string      `json:"notes,omitempty"`
+	CreatedAt       time.Time   `json:"created_at"`
+	UpdatedAt       time.Time   `json:"updated_at"`
+}
+
+type AssetFilter struct {
+	Status       *AssetStatus
+	LocationID   *string
+	Manufacturer *string
+	DeviceType   *string
+	SearchQuery  *string
+	Limit        int
+	Offset       int
+}
+
+type AssetRepository interface {
+	Create(ctx context.Context, asset *Asset) error
+	GetByID(ctx context.Context, id string) (*Asset, error)
+	GetByAssetTag(ctx context.Context, tag string) (*Asset, error)
+	GetBySerialNumber(ctx context.Context, serial string) (*Asset, error)
+	GetByBarcode(ctx context.Context, barcode string) (*Asset, error)
+	List(ctx context.Context, filter AssetFilter) ([]Asset, int64, error)
+	ListByRack(ctx context.Context, rackLocationID string) ([]Asset, error)
+	GetRackCollisions(ctx context.Context, rackLocationID string, excludeAssetID string, uStart, uHeight int, face string) ([]Asset, error)
+	Update(ctx context.Context, asset *Asset) error
+	Delete(ctx context.Context, id string) error
+	CountByStatus(ctx context.Context) (map[AssetStatus]int64, error)
+}

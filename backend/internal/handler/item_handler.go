@@ -1,0 +1,94 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/JunMystery/storage-management/backend/internal/service"
+	"github.com/go-chi/chi/v5"
+)
+
+type ItemHandler struct {
+	itemService *service.ConsumableService
+}
+
+func NewItemHandler(itemService *service.ConsumableService) *ItemHandler {
+	return &ItemHandler{itemService: itemService}
+}
+
+func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
+	var category *string
+	if c := r.URL.Query().Get("category"); c != "" {
+		category = &c
+	}
+	lowStockOnly := r.URL.Query().Get("low_stock") == "true"
+
+	items, err := h.itemService.ListItems(r.Context(), category, lowStockOnly)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, items)
+}
+
+func (h *ItemHandler) Create(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		SKU           string `json:"sku"`
+		Name          string `json:"name"`
+		Category      string `json:"category"`
+		UnitOfMeasure string `json:"unit_of_measure"`
+		MinStockAlert int    `json:"min_stock_alert"`
+		MaxStockLevel int    `json:"max_stock_level"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	if req.SKU == "" || req.Name == "" {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	item, err := h.itemService.CreateItem(r.Context(), req.SKU, req.Name, req.Category, req.UnitOfMeasure, req.MinStockAlert, req.MaxStockLevel)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, item)
+}
+
+func (h *ItemHandler) GetByID(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	item, err := h.itemService.GetItem(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, item)
+}
+
+func (h *ItemHandler) Adjust(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		LocationID string `json:"location_id"`
+		DeltaQty   int    `json:"delta_qty"`
+		Reason     string `json:"reason"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	if err := h.itemService.AdjustStock(r.Context(), id, req.LocationID, req.DeltaQty, performedBy, req.Reason); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "stock adjusted successfully"})
+}

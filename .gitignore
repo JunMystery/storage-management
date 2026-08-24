@@ -1,0 +1,33 @@
+# Binaries & build artifacts
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+dist/
+
+# Dependencies
+node_modules/
+vendor/
+
+# Local databases & runtime storage
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.dump
+
+# Logs & temp
+*.log
+tmp/
+.DS_Store
+
+# IDE & Editor files
+.agent-context/
+.git_corrupted/
+.vscode/
+.idea/
+*.swp

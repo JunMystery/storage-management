@@ -1,0 +1,117 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+type InvoiceType string
+type PaymentStatus string
+type OrderType string
+type OrderStatus string
+type TransferStatus string
+
+const (
+	InvoiceTypeVendorPurchase InvoiceType = "vendor_purchase"
+	InvoiceTypeCustomerSales  InvoiceType = "customer_sales"
+	InvoiceTypeServiceRMA     InvoiceType = "service_rma"
+
+	PaymentStatusUnpaid        PaymentStatus = "unpaid"
+	PaymentStatusPartiallyPaid PaymentStatus = "partially_paid"
+	PaymentStatusPaid          PaymentStatus = "paid"
+	PaymentStatusVoid          PaymentStatus = "void"
+
+	OrderTypeInboundPO        OrderType = "inbound_po"
+	OrderTypeOutboundDispatch OrderType = "outbound_dispatch"
+	OrderTypeRMAReturn        OrderType = "rma_return"
+
+	OrderStatusDraft           OrderStatus = "draft"
+	OrderStatusPendingApproval OrderStatus = "pending_approval"
+	OrderStatusApproved        OrderStatus = "approved"
+	OrderStatusInProgress      OrderStatus = "in_progress"
+	OrderStatusCompleted       OrderStatus = "completed"
+	OrderStatusCancelled       OrderStatus = "cancelled"
+
+	TransferStatusPending    TransferStatus = "pending"
+	TransferStatusInTransit  TransferStatus = "in_transit"
+	TransferStatusCompleted  TransferStatus = "completed"
+	TransferStatusCancelled  TransferStatus = "cancelled"
+)
+
+type Invoice struct {
+	ID                 string        `json:"id"`
+	InvoiceNumber      string        `json:"invoice_number"`
+	InvoiceType        InvoiceType   `json:"invoice_type"`
+	EntityName         string        `json:"entity_name"`
+	TotalAmount        float64       `json:"total_amount"`
+	TaxAmount          float64       `json:"tax_amount"`
+	Currency           string        `json:"currency"`
+	PaymentStatus      PaymentStatus `json:"payment_status"`
+	IssueDate          time.Time     `json:"issue_date"`
+	DueDate            *time.Time    `json:"due_date,omitempty"`
+	PaidDate           *time.Time    `json:"paid_date,omitempty"`
+	AttachmentFilePath string        `json:"attachment_file_path,omitempty"`
+	Notes              string        `json:"notes,omitempty"`
+	CreatedAt          time.Time     `json:"created_at"`
+	UpdatedAt          time.Time     `json:"updated_at"`
+}
+
+type OrderItem struct {
+	ID                string    `json:"id"`
+	OrderID           string    `json:"order_id"`
+	ItemID            string    `json:"item_id"`
+	ItemName          string    `json:"item_name,omitempty"`
+	ItemSKU           string    `json:"item_sku,omitempty"`
+	QuantityRequested int       `json:"quantity_requested"`
+	QuantityFulfilled int       `json:"quantity_fulfilled"`
+	UnitPrice         float64   `json:"unit_price"`
+	Subtotal          float64   `json:"subtotal"`
+	Status            string    `json:"status"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+type Order struct {
+	ID               string      `json:"id"`
+	OrderNumber      string      `json:"order_number"`
+	OrderType        OrderType   `json:"order_type"`
+	Status           OrderStatus `json:"status"`
+	InvoiceID        *string     `json:"invoice_id,omitempty"`
+	AssignedUserID   *string     `json:"assigned_user_id,omitempty"`
+	ApprovedByUserID *string     `json:"approved_by_user_id,omitempty"`
+	TargetLocationID *string     `json:"target_location_id,omitempty"`
+	ReferenceTicket  string      `json:"reference_ticket,omitempty"`
+	Notes            string      `json:"notes,omitempty"`
+	Items            []OrderItem `json:"items,omitempty"`
+	CreatedAt        time.Time   `json:"created_at"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+}
+
+type Transfer struct {
+	ID                 string         `json:"id"`
+	TransferNumber     string         `json:"transfer_number"`
+	SourceLocationID   string         `json:"source_location_id"`
+	DestLocationID     string         `json:"dest_location_id"`
+	Status             TransferStatus `json:"status"`
+	RequestedByUserID  string         `json:"requested_by_user_id"`
+	TransferredByUserID *string       `json:"transferred_by_user_id,omitempty"`
+	ApprovedByUserID   *string        `json:"approved_by_user_id,omitempty"`
+	Reason             string         `json:"reason,omitempty"`
+	CreatedAt          time.Time      `json:"created_at"`
+	CompletedAt        *time.Time     `json:"completed_at,omitempty"`
+}
+
+type OrderRepository interface {
+	CreateOrder(ctx context.Context, order *Order) error
+	GetOrderByID(ctx context.Context, id string) (*Order, error)
+	ListOrders(ctx context.Context, orderType *OrderType, status *OrderStatus) ([]Order, error)
+	UpdateOrderStatus(ctx context.Context, id string, status OrderStatus) error
+	IncrementItemFulfillment(ctx context.Context, orderItemID string, quantity int) error
+
+	CreateInvoice(ctx context.Context, invoice *Invoice) error
+	GetInvoiceByID(ctx context.Context, id string) (*Invoice, error)
+	ListInvoices(ctx context.Context) ([]Invoice, error)
+
+	CreateTransfer(ctx context.Context, transfer *Transfer) error
+	GetTransferByID(ctx context.Context, id string) (*Transfer, error)
+	UpdateTransferStatus(ctx context.Context, id string, status TransferStatus, completedAt *time.Time) error
+}

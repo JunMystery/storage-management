@@ -1,0 +1,111 @@
+package handler
+
+import (
+	"net/http"
+
+	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/JunMystery/storage-management/backend/internal/service"
+	"github.com/JunMystery/storage-management/backend/internal/web"
+	"github.com/go-chi/chi/v5"
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
+)
+
+type RouterDependencies struct {
+	AuthService       *service.AuthService
+	LocationService   *service.LocationService
+	AssetService      *service.AssetService
+	ConsumableService *service.ConsumableService
+	LedgerService     *service.LedgerService
+}
+
+func NewRouter(deps RouterDependencies) *chi.Mux {
+	r := chi.NewRouter()
+
+	// 1. Global Middleware
+	r.Use(chiMiddleware.RequestID)
+	r.Use(chiMiddleware.RealIP)
+	r.Use(chiMiddleware.Logger)
+	r.Use(chiMiddleware.Recoverer)
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"*"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+		ExposedHeaders:   []string{"Link"},
+		AllowCredentials: true,
+		MaxAge:           300,
+	}))
+
+	// 2. Handlers Initialization
+	mw := NewMiddleware(deps.AuthService)
+	authH := NewAuthHandler(deps.AuthService)
+	locH := NewLocationHandler(deps.LocationService)
+	assetH := NewAssetHandler(deps.AssetService)
+	itemH := NewItemHandler(deps.ConsumableService)
+	ledgerH := NewLedgerHandler(deps.LedgerService)
+
+	// 3. Health Endpoint
+	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		JSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+
+	// 4. REST API Route Tree
+	r.Route("/api/v1", func(api chi.Router) {
+		api.Route("/auth", func(auth chi.Router) {
+			auth.Get("/status", authH.GetStatus)
+			auth.Post("/setup", authH.Setup)
+			auth.Post("/login", authH.Login)
+			auth.Post("/refresh", authH.Refresh)
+			auth.Post("/logout", authH.Logout)
+			auth.With(mw.Authenticate).Get("/me", authH.Me)
+		})
+
+		// Protected Route Tree
+		api.Group(func(protected chi.Router) {
+			protected.Use(mw.Authenticate)
+
+			// Locations
+			protected.Route("/locations", func(loc chi.Router) {
+				loc.Get("/tree", locH.ListTree)
+				loc.Get("/search", locH.Search)
+				loc.Get("/barcode/{barcode}", locH.GetByBarcode)
+				loc.Get("/{id}", locH.GetByID)
+				loc.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", locH.Create)
+				loc.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Put("/{id}", locH.Update)
+				loc.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", locH.Delete)
+			})
+
+			// Assets
+			protected.Route("/assets", func(ast chi.Router) {
+				ast.Get("/", assetH.List)
+				ast.Get("/{id}", assetH.GetByID)
+				ast.Get("/barcode/{barcode}", assetH.GetByBarcode)
+				ast.Get("/rack/{rackID}/elevation", assetH.GetRackElevation)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", assetH.Create)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/mount", assetH.Mount)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/unmount", assetH.Unmount)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
+			})
+
+			// Items / Consumables
+			protected.Route("/items", func(itm chi.Router) {
+				itm.Get("/", itemH.List)
+				itm.Get("/{id}", itemH.GetByID)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", itemH.Create)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/adjust", itemH.Adjust)
+			})
+
+			// Movement Ledger
+			protected.Route("/ledger", func(ldg chi.Router) {
+				ldg.Get("/recent", ledgerH.GetRecent)
+				ldg.Get("/", ledgerH.List)
+			})
+		})
+	})
+
+	// 5. Embedded SPA Fallback Handler for Web App GUI
+	spa := web.NewSPAHandler()
+	r.Handle("/*", spa)
+
+	return r
+}

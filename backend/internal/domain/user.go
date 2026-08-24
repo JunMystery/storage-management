@@ -1,0 +1,55 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+type Role string
+
+const (
+	RoleAdmin    Role = "admin"
+	RoleManager  Role = "manager"
+	RoleOperator Role = "operator"
+	RoleViewer   Role = "viewer"
+)
+
+type User struct {
+	ID                  string     `json:"id"`
+	Username            string     `json:"username"`
+	Email               string     `json:"email"`
+	PasswordHash        string     `json:"-"`
+	FullName            string     `json:"full_name"`
+	Role                Role       `json:"role"`
+	IsActive            bool       `json:"is_active"`
+	FailedLoginAttempts int        `json:"failed_login_attempts"`
+	LockedUntil         *time.Time `json:"locked_until,omitempty"`
+	LastLoginAt         *time.Time `json:"last_login_at,omitempty"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+}
+
+type UserSession struct {
+	ID               string     `json:"id"`
+	UserID           string     `json:"user_id"`
+	RefreshTokenHash string     `json:"-"`
+	UserAgent        string     `json:"user_agent"`
+	IPAddress        string     `json:"ip_address"`
+	ExpiresAt        time.Time  `json:"expires_at"`
+	RevokedAt        *time.Time `json:"revoked_at,omitempty"`
+	CreatedAt        time.Time  `json:"created_at"`
+}
+
+type UserRepository interface {
+	Create(ctx context.Context, user *User) error
+	GetByID(ctx context.Context, id string) (*User, error)
+	GetByUsernameOrEmail(ctx context.Context, identifier string) (*User, error)
+	Count(ctx context.Context) (int64, error)
+	Update(ctx context.Context, user *User) error
+	RecordFailedLogin(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
+	ResetFailedLogins(ctx context.Context, userID string) error
+	CreateSession(ctx context.Context, session *UserSession) error
+	GetSessionByTokenHash(ctx context.Context, tokenHash string) (*UserSession, error)
+	RevokeSession(ctx context.Context, sessionID string) error
+	RevokeAllUserSessions(ctx context.Context, userID string) error
+}

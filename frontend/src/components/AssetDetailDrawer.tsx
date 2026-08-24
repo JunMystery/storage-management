@@ -1,0 +1,141 @@
+import React, { useState } from 'react';
+import { Asset } from '../types';
+import { X, Globe, Cpu, History, Activity } from 'lucide-react';
+
+interface AssetDetailDrawerProps {
+  asset: Asset | null;
+  onClose: () => void;
+  onUnmount?: (assetId: string) => void;
+}
+
+export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ asset, onClose, onUnmount }) => {
+  const [activeTab, setActiveTab] = useState<'overview' | 'network' | 'specs' | 'history'>('overview');
+
+  if (!asset) return null;
+
+  return (
+    <div className="fixed inset-y-0 right-0 w-full max-w-md bg-surface border-l border-border shadow-2xl z-50 flex flex-col">
+      {/* Header */}
+      <div className="p-5 border-b border-border flex items-center justify-between">
+        <div>
+          <div className="flex items-center space-x-2">
+            <h3 className="font-bold text-white text-lg">{asset.asset_tag}</h3>
+            <span className="text-xs uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+              {asset.status}
+            </span>
+          </div>
+          <span className="text-xs text-slate-400">{asset.manufacturer} {asset.model_name}</span>
+        </div>
+        <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-elevated">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-border text-xs font-semibold bg-surface-elevated/40">
+        {[
+          { id: 'overview', label: 'Overview', icon: Activity },
+          { id: 'network', label: 'Network/IPMI', icon: Globe },
+          { id: 'specs', label: 'Specs', icon: Cpu },
+          { id: 'history', label: 'Ledger', icon: History },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex-1 py-3 px-2 flex items-center justify-center space-x-1.5 border-b-2 transition-colors ${
+                activeTab === tab.id
+                  ? 'border-emerald-500 text-emerald-400 bg-surface-elevated'
+                  : 'border-transparent text-slate-400 hover:text-white'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab Content */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-4 text-sm">
+        {activeTab === 'overview' && (
+          <div className="space-y-3">
+            <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+              <span className="text-xs text-slate-400 block">Serial Number</span>
+              <span className="font-mono text-white font-semibold">{asset.serial_number}</span>
+            </div>
+            <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+              <span className="text-xs text-slate-400 block">Form Factor & Position</span>
+              <span className="text-white font-medium">
+                {asset.form_factor_u}U | Slots {asset.rack_unit_start ? `U${asset.rack_unit_start}` : 'Unmounted'} ({asset.rack_face} face)
+              </span>
+            </div>
+            <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+              <span className="text-xs text-slate-400 block">Condition Rating</span>
+              <span className="text-white capitalize">{asset.condition}</span>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'network' && (
+          <div className="space-y-3">
+            <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+              <span className="text-xs text-slate-400 block">Production Primary IP</span>
+              <span className="font-mono text-white">{asset.primary_ip || '—'}</span>
+            </div>
+            <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+              <span className="text-xs text-slate-400 block">Out-of-Band IPMI / iLO / iDRAC IP</span>
+              <div className="flex items-center justify-between mt-1">
+                <span className="font-mono text-emerald-400">{asset.mgmt_ip || '—'}</span>
+                {asset.mgmt_ip && (
+                  <a
+                    href={`https://${asset.mgmt_ip}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2 py-1 rounded hover:bg-emerald-500/30"
+                  >
+                    Open Console
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'specs' && (
+          <div className="bg-surface-elevated p-3 rounded-lg border border-border">
+            <span className="text-xs text-slate-400 block mb-1">Hardware Specification Payload</span>
+            <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-[#0A0E17] rounded">
+              {asset.specs_json || '{\n  "power_watts": ' + asset.power_watts + '\n}'}
+            </pre>
+          </div>
+        )}
+
+        {activeTab === 'history' && (
+          <div className="text-xs text-slate-400 text-center py-6">
+            Audit history queried live from immutable movement_ledger.
+          </div>
+        )}
+      </div>
+
+      {/* Footer Actions */}
+      <div className="p-4 border-t border-border bg-surface-elevated flex items-center justify-end space-x-2">
+        {asset.status === 'deployed' && onUnmount && (
+          <button
+            onClick={() => onUnmount(asset.id)}
+            className="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition-all"
+          >
+            Unmount to Staging
+          </button>
+        )}
+        <button
+          onClick={onClose}
+          className="px-4 py-2 rounded-lg text-xs font-semibold bg-surface text-slate-300 border border-border hover:text-white transition-all"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+};

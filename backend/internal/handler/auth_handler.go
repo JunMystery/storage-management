@@ -1,0 +1,150 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+	"time"
+
+	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/JunMystery/storage-management/backend/internal/service"
+)
+
+type AuthHandler struct {
+	authService *service.AuthService
+}
+
+func NewAuthHandler(authService *service.AuthService) *AuthHandler {
+	return &AuthHandler{authService: authService}
+}
+
+type SetupRequest struct {
+	Username string `json:"username"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	FullName string `json:"full_name"`
+}
+
+type LoginRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+func (h *AuthHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
+	completed, err := h.authService.IsSetupCompleted(r.Context())
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]bool{"is_setup_completed": completed})
+}
+
+func (h *AuthHandler) Setup(w http.ResponseWriter, r *http.Request) {
+	var req SetupRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	if req.Username == "" || req.Email == "" || req.Password == "" || req.FullName == "" {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	tokens, err := h.authService.SetupMasterAdmin(r.Context(), req.Username, req.Email, req.Password, req.FullName)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+
+	h.setRefreshCookie(w, tokens.RefreshToken)
+	JSON(w, http.StatusCreated, tokens)
+}
+
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	var req LoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	tokens, err := h.authService.Login(r.Context(), req.Username, req.Password, r.UserAgent(), r.RemoteAddr)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+
+	h.setRefreshCookie(w, tokens.RefreshToken)
+	JSON(w, http.StatusOK, tokens)
+}
+
+func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("__Host-RefreshToken")
+	var refreshToken string
+	if err == nil {
+		refreshToken = cookie.Value
+	} else {
+		var req struct {
+			RefreshToken string `json:"refresh_token"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		refreshToken = req.RefreshToken
+	}
+
+	if refreshToken == "" {
+		Error(w, domain.ErrUnauthorized)
+		return
+	}
+
+	tokens, err := h.authService.RefreshTokens(r.Context(), refreshToken, r.UserAgent(), r.RemoteAddr)
+	if err != nil {
+		h.clearRefreshCookie(w)
+		Error(w, err)
+		return
+	}
+
+	h.setRefreshCookie(w, tokens.RefreshToken)
+	JSON(w, http.StatusOK, tokens)
+}
+
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("__Host-RefreshToken")
+	if err == nil && cookie.Value != "" {
+		_ = h.authService.Logout(r.Context(), cookie.Value)
+	}
+	h.clearRefreshCookie(w)
+	w.Header().Set("Clear-Site-Data", `"cache", "cookies", "storage"`)
+	JSON(w, http.StatusOK, map[string]string{"message": "successfully logged out"})
+}
+
+func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
+	claims := GetUserFromContext(r.Context())
+	if claims == nil {
+		Error(w, domain.ErrUnauthorized)
+		return
+	}
+	JSON(w, http.StatusOK, claims)
+}
+
+func (h *AuthHandler) setRefreshCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "__Host-RefreshToken",
+		Value:    token,
+		Path:     "/api/v1/auth",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+		Expires:  time.Now().Add(7 * 24 * time.Hour),
+	})
+}
+
+func (h *AuthHandler) clearRefreshCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     "__Host-RefreshToken",
+		Value:    "",
+		Path:     "/api/v1/auth",
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteStrictMode,
+		Expires:  time.Unix(0, 0),
+	})
+}
