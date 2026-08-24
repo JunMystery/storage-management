@@ -100,6 +100,84 @@ export interface MovementLedgerEntry {
   dest_name_path?: string;
 }
 
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  invoice_type: 'vendor_purchase' | 'customer_sales' | 'service_rma' | 'other';
+  entity_name: string;
+  total_amount: number;
+  tax_amount: number;
+  currency: string;
+  payment_status: 'unpaid' | 'partially_paid' | 'paid' | 'void';
+  issue_date: string;
+  due_date?: string;
+  paid_date?: string;
+  attachment_file_path?: string;
+  notes?: string;
+  created_at: string;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  item_id: string;
+  item_name?: string;
+  item_sku?: string;
+  quantity_requested: number;
+  quantity_fulfilled: number;
+  unit_price: number;
+  subtotal: number;
+  status: string;
+  created_at: string;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  order_type: 'inbound_po' | 'outbound_dispatch' | 'rma_return' | 'internal_project';
+  status: 'draft' | 'pending_approval' | 'approved' | 'in_progress' | 'completed' | 'cancelled';
+  invoice_id?: string;
+  assigned_user_id?: string;
+  approved_by_user_id?: string;
+  target_location_id?: string;
+  reference_ticket?: string;
+  notes?: string;
+  items?: OrderItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CycleCountItem {
+  id: string;
+  cycle_count_id: string;
+  asset_id?: string;
+  asset_tag?: string;
+  asset_model?: string;
+  item_id?: string;
+  item_name?: string;
+  item_sku?: string;
+  expected_qty: number;
+  counted_qty: number;
+  discrepancy: number;
+  resolution_status: 'pending' | 'matched' | 'discrepancy' | 'resolved';
+  adjustment_notes?: string;
+}
+
+export interface CycleCount {
+  id: string;
+  count_number: string;
+  target_location_id: string;
+  location_name?: string;
+  status: 'in_progress' | 'completed' | 'approved' | 'rejected';
+  audited_by_user_id: string;
+  auditor_name?: string;
+  approved_by_user_id?: string;
+  started_at: string;
+  completed_at?: string;
+  notes?: string;
+  items?: CycleCountItem[];
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   data?: T;

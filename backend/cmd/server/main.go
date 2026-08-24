@@ -46,6 +46,8 @@ func main() {
 	assetRepo := sqlite.NewAssetRepo(db)
 	itemRepo := sqlite.NewItemRepo(db)
 	ledgerRepo := sqlite.NewLedgerRepo(db)
+	orderRepo := sqlite.NewOrderRepo(db)
+	auditRepo := sqlite.NewAuditRepo(db)
 
 	// 4. Initialize Core Services
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
@@ -53,14 +55,18 @@ func main() {
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
+	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo)
+	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
 
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
-		AuthService:       authService,
-		LocationService:   locationService,
-		AssetService:      assetService,
-		ConsumableService: consumableService,
-		LedgerService:     ledgerService,
+		AuthService:        authService,
+		LocationService:    locationService,
+		AssetService:       assetService,
+		ConsumableService:  consumableService,
+		LedgerService:      ledgerService,
+		ProcurementService: procurementService,
+		AuditService:       auditService,
 	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)

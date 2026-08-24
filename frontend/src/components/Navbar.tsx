@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Server, LayoutDashboard, MapPin, Package, ScanLine, LogOut } from 'lucide-react';
+import { Server, LayoutDashboard, MapPin, Package, ScanLine, ShoppingCart, ClipboardCheck, LogOut } from 'lucide-react';
 
 interface NavbarProps {
   currentView: string;
@@ -14,6 +14,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'locations', label: 'Locations & Racks', icon: MapPin },
     { id: 'assets', label: 'Hardware Assets', icon: Package },
+    { id: 'procurement', label: 'Procurement', icon: ShoppingCart },
+    { id: 'audits', label: 'Cycle Count', icon: ClipboardCheck },
     { id: 'scanner', label: 'Floor Scanner', icon: ScanLine },
   ];
 

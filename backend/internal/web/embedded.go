@@ -2,6 +2,7 @@ package web
 
 import (
 	"embed"
+	"io"
 	"io/fs"
 	"net/http"
 	"strings"
@@ -56,5 +57,5 @@ func (h *SPAHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer indexFile.Close()
 
 	stat, _ := indexFile.Stat()
-	http.ServeContent(w, r, "index.html", stat.ModTime(), indexFile.(fs.ReadSeeker))
+	http.ServeContent(w, r, "index.html", stat.ModTime(), indexFile.(io.ReadSeeker))
 }

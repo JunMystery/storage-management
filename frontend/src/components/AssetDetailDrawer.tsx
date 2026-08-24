@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
 import { Asset } from '../types';
-import { X, Globe, Cpu, History, Activity } from 'lucide-react';
+import { X, Globe, Cpu, History, Activity, Edit2, Trash2 } from 'lucide-react';
 
 interface AssetDetailDrawerProps {
   asset: Asset | null;
   onClose: () => void;
   onUnmount?: (assetId: string) => void;
+  onEdit?: (asset: Asset) => void;
+  onDelete?: (assetId: string) => void;
 }
 
-export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ asset, onClose, onUnmount }) => {
+export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
+  asset,
+  onClose,
+  onUnmount,
+  onEdit,
+  onDelete,
+}) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'network' | 'specs' | 'history'>('overview');
 
   if (!asset) return null;
@@ -120,21 +128,41 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({ asset, onC
       </div>
 
       {/* Footer Actions */}
-      <div className="p-4 border-t border-border bg-surface-elevated flex items-center justify-end space-x-2">
-        {asset.status === 'deployed' && onUnmount && (
+      <div className="p-4 border-t border-border bg-surface-elevated flex items-center justify-between">
+        <div className="flex items-center space-x-2">
+          {onEdit && (
+            <button
+              onClick={() => onEdit(asset)}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-200 border border-border transition-all"
+            >
+              <Edit2 className="w-3.5 h-3.5 text-sky-400" /> Edit
+            </button>
+          )}
+          {onDelete && (
+            <button
+              onClick={() => onDelete(asset.id)}
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-all"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </button>
+          )}
+        </div>
+        <div className="flex items-center space-x-2">
+          {asset.status === 'deployed' && onUnmount && (
+            <button
+              onClick={() => onUnmount(asset.id)}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-all"
+            >
+              Unmount
+            </button>
+          )}
           <button
-            onClick={() => onUnmount(asset.id)}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition-all"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 border border-border hover:text-white transition-all"
           >
-            Unmount to Staging
+            Close
           </button>
-        )}
-        <button
-          onClick={onClose}
-          className="px-4 py-2 rounded-lg text-xs font-semibold bg-surface text-slate-300 border border-border hover:text-white transition-all"
-        >
-          Close
-        </button>
+        </div>
       </div>
     </div>
   );

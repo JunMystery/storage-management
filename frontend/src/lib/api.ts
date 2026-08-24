@@ -36,3 +36,98 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
 
   return resData.data as T;
 }
+
+export const api = {
+  // Orders & Invoicing
+  listOrders: (type?: string, status?: string) => {
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (status) params.append('status', status);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return request<import('../types').Order[]>(`/api/v1/orders${qs}`);
+  },
+  getOrder: (id: string) => request<import('../types').Order>(`/api/v1/orders/${id}`),
+  createOrder: (order: Partial<import('../types').Order>) =>
+    request<import('../types').Order>('/api/v1/orders', {
+      method: 'POST',
+      body: JSON.stringify(order),
+    }),
+  approveOrder: (id: string) =>
+    request<{ message: string }>(`/api/v1/orders/${id}/approve`, {
+      method: 'POST',
+    }),
+  receiveOrderItem: (orderId: string, orderItemId: string, quantity: number, targetLocationId: string) =>
+    request<import('../types').Order>(`/api/v1/orders/${orderId}/receive`, {
+      method: 'POST',
+      body: JSON.stringify({
+        order_item_id: orderItemId,
+        quantity,
+        target_location_id: targetLocationId,
+      }),
+    }),
+  listInvoices: () => request<import('../types').Invoice[]>('/api/v1/invoices'),
+  createInvoice: (inv: Partial<import('../types').Invoice>) =>
+    request<import('../types').Invoice>('/api/v1/invoices', {
+      method: 'POST',
+      body: JSON.stringify(inv),
+    }),
+
+  // Cycle Counts & Audits
+  listAudits: (status?: string) => {
+    const qs = status ? `?status=${status}` : '';
+    return request<import('../types').CycleCount[]>(`/api/v1/audits${qs}`);
+  },
+  getAudit: (id: string) => request<import('../types').CycleCount>(`/api/v1/audits/${id}`),
+  startAudit: (targetLocationId: string, notes?: string) =>
+    request<import('../types').CycleCount>('/api/v1/audits', {
+      method: 'POST',
+      body: JSON.stringify({ target_location_id: targetLocationId, notes: notes || '' }),
+    }),
+  recordAuditScan: (auditId: string, barcode: string, notes?: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/scan`, {
+      method: 'POST',
+      body: JSON.stringify({ barcode, notes: notes || '' }),
+    }),
+  reconcileAudit: (auditId: string, notes?: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/reconcile`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || '' }),
+    }),
+
+  // Locations & Topology
+  createLocation: (loc: Partial<import('../types').Location>) =>
+    request<import('../types').Location>('/api/v1/locations', {
+      method: 'POST',
+      body: JSON.stringify(loc),
+    }),
+  updateLocation: (id: string, loc: Partial<import('../types').Location>) =>
+    request<import('../types').Location>(`/api/v1/locations/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(loc),
+    }),
+  deleteLocation: (id: string) =>
+    request<{ message: string }>(`/api/v1/locations/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // Hardware Assets
+  createAsset: (asset: Partial<import('../types').Asset>) =>
+    request<import('../types').Asset>('/api/v1/assets', {
+      method: 'POST',
+      body: JSON.stringify(asset),
+    }),
+  updateAsset: (id: string, asset: Partial<import('../types').Asset>) =>
+    request<import('../types').Asset>(`/api/v1/assets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(asset),
+    }),
+  deleteAsset: (id: string) =>
+    request<{ message: string }>(`/api/v1/assets/${id}`, {
+      method: 'DELETE',
+    }),
+  bulkCreateAssets: (items: Array<Partial<import('../types').Asset>>) =>
+    request<import('../types').Asset[]>('/api/v1/assets/bulk', {
+      method: 'POST',
+      body: JSON.stringify(items),
+    }),
+};

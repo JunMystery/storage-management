@@ -12,11 +12,13 @@ import (
 )
 
 type RouterDependencies struct {
-	AuthService       *service.AuthService
-	LocationService   *service.LocationService
-	AssetService      *service.AssetService
-	ConsumableService *service.ConsumableService
-	LedgerService     *service.LedgerService
+	AuthService        *service.AuthService
+	LocationService    *service.LocationService
+	AssetService       *service.AssetService
+	ConsumableService  *service.ConsumableService
+	LedgerService      *service.LedgerService
+	ProcurementService *service.ProcurementService
+	AuditService       *service.AuditService
 }
 
 func NewRouter(deps RouterDependencies) *chi.Mux {
@@ -43,6 +45,8 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	assetH := NewAssetHandler(deps.AssetService)
 	itemH := NewItemHandler(deps.ConsumableService)
 	ledgerH := NewLedgerHandler(deps.LedgerService)
+	orderH := NewOrderHandler(deps.ProcurementService)
+	auditH := NewAuditHandler(deps.AuditService)
 
 	// 3. Health Endpoint
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +86,9 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.Get("/barcode/{barcode}", assetH.GetByBarcode)
 				ast.Get("/rack/{rackID}/elevation", assetH.GetRackElevation)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", assetH.Create)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/bulk", assetH.BulkCreate)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}", assetH.Update)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Delete("/{id}", assetH.Delete)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/mount", assetH.Mount)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/unmount", assetH.Unmount)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
@@ -99,6 +106,31 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 			protected.Route("/ledger", func(ldg chi.Router) {
 				ldg.Get("/recent", ledgerH.GetRecent)
 				ldg.Get("/", ledgerH.List)
+			})
+
+			// Orders & Procurement
+			protected.Route("/orders", func(ord chi.Router) {
+				ord.Get("/", orderH.ListOrders)
+				ord.Get("/{id}", orderH.GetOrder)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", orderH.CreateOrder)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/approve", orderH.ApproveOrder)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/receive", orderH.ReceiveItem)
+			})
+
+			// Invoices
+			protected.Route("/invoices", func(inv chi.Router) {
+				inv.Get("/", orderH.ListInvoices)
+				inv.Get("/{id}", orderH.GetInvoice)
+				inv.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", orderH.CreateInvoice)
+			})
+
+			// Cycle Counts & Auditing
+			protected.Route("/audits", func(aud chi.Router) {
+				aud.Get("/", auditH.List)
+				aud.Get("/{id}", auditH.Get)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", auditH.Start)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reconcile", auditH.Reconcile)
 			})
 		})
 	})

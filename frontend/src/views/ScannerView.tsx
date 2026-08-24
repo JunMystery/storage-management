@@ -15,7 +15,6 @@ interface ScanEvent {
 
 export const ScannerView: React.FC = () => {
   const [scanHistory, setScanHistory] = useState<ScanEvent[]>([]);
-  const [activeMode, setActiveMode] = useState<string>('inspector');
 
   // Web Audio API feedback synthesizer
   const playSound = (success: boolean) => {

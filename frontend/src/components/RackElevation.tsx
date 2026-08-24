@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Location, Asset } from '../types';
-import { Lock, Unlock, Server, ShieldAlert } from 'lucide-react';
+import { Lock, Unlock, Server } from 'lucide-react';
 
 interface RackElevationProps {
   rack: Location;

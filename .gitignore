@@ -6,28 +6,53 @@ bin/
 *.so
 *.dylib
 dist/
+backend/internal/web/dist/
 
 # Dependencies
 node_modules/
 vendor/
 
-# Local databases & runtime storage
+# Local Environment & Configs
+.env
+.env.*
+!.env.example
+*.local
+*.local.json
+config.local.yaml
+config.local.json
+docker-compose.override.yml
+
+# Local Databases, Data & File Attachments
 data/
+backend/data/
+attachments/
+uploads/
 *.db
+*.db-journal
 *.db-wal
 *.db-shm
 *.sqlite
 *.sqlite3
 *.dump
 
-# Logs & temp
+# Logs & Runtime Temp
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 tmp/
-.DS_Store
+temp/
+.cache/
+.turbo/
 
-# IDE & Editor files
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
 .agent-context/
 .git_corrupted/
 .vscode/
 .idea/
 *.swp
+*.swo

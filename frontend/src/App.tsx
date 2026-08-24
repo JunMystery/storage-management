@@ -5,6 +5,8 @@ import { DashboardView } from './views/DashboardView';
 import { LocationsView } from './views/LocationsView';
 import { AssetsView } from './views/AssetsView';
 import { ScannerView } from './views/ScannerView';
+import { ProcurementView } from './views/ProcurementView';
+import { AuditView } from './views/AuditView';
 import { LoginView } from './views/LoginView';
 
 export const App: React.FC = () => {
@@ -33,6 +35,8 @@ export const App: React.FC = () => {
         {currentView === 'dashboard' && <DashboardView onNavigate={(v) => setCurrentView(v)} />}
         {currentView === 'locations' && <LocationsView />}
         {currentView === 'assets' && <AssetsView />}
+        {currentView === 'procurement' && <ProcurementView />}
+        {currentView === 'audits' && <AuditView />}
         {currentView === 'scanner' && <ScannerView />}
       </main>
     </div>

@@ -238,3 +238,50 @@ func (s *AssetService) ListAssets(ctx context.Context, filter domain.AssetFilter
 func (s *AssetService) GetRackElevation(ctx context.Context, rackLocationID string) ([]domain.Asset, error) {
 	return s.assetRepo.ListByRack(ctx, rackLocationID)
 }
+
+func (s *AssetService) UpdateAsset(ctx context.Context, asset *domain.Asset, performedBy string) (*domain.Asset, error) {
+	if err := s.assetRepo.Update(ctx, asset); err != nil {
+		return nil, err
+	}
+	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+		ID:           uuid.New().String(),
+		MovementType: domain.MovementAdjustment,
+		AssetID:      &asset.ID,
+		Quantity:     1,
+		PerformedBy:  performedBy,
+		Notes:        "Updated asset metadata specifications",
+		Timestamp:    time.Now().UTC(),
+	})
+	return s.assetRepo.GetByID(ctx, asset.ID)
+}
+
+func (s *AssetService) DeleteAsset(ctx context.Context, id string, performedBy string) error {
+	asset, err := s.assetRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.assetRepo.Delete(ctx, id); err != nil {
+		return err
+	}
+	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+		ID:           uuid.New().String(),
+		MovementType: domain.MovementAdjustment,
+		Quantity:     1,
+		PerformedBy:  performedBy,
+		Notes:        "Deleted asset tag " + asset.AssetTag + " (SN: " + asset.SerialNumber + ")",
+		Timestamp:    time.Now().UTC(),
+	})
+	return nil
+}
+
+func (s *AssetService) BulkRegisterAssets(ctx context.Context, inputs []RegisterAssetInput) ([]domain.Asset, error) {
+	var created []domain.Asset
+	for _, input := range inputs {
+		a, err := s.RegisterAsset(ctx, input)
+		if err != nil {
+			return created, err
+		}
+		created = append(created, *a)
+	}
+	return created, nil
+}

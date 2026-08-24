@@ -176,3 +176,62 @@ func (h *AssetHandler) Relocate(w http.ResponseWriter, r *http.Request) {
 	}
 	JSON(w, http.StatusOK, asset)
 }
+
+func (h *AssetHandler) Update(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req domain.Asset
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+	req.ID = id
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	asset, err := h.assetService.UpdateAsset(r.Context(), &req, performedBy)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, asset)
+}
+
+func (h *AssetHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	if err := h.assetService.DeleteAsset(r.Context(), id, performedBy); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "Asset deleted successfully"})
+}
+
+func (h *AssetHandler) BulkCreate(w http.ResponseWriter, r *http.Request) {
+	var inputs []service.RegisterAssetInput
+	if err := json.NewDecoder(r.Body).Decode(&inputs); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+	for i := range inputs {
+		inputs[i].PerformedBy = performedBy
+	}
+
+	created, err := h.assetService.BulkRegisterAssets(r.Context(), inputs)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, created)
+}
