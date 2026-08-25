@@ -81,7 +81,7 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 
 func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order, error) {
 	query := `
-		SELECT id, order_number, order_type, status, invoice_id, assigned_user_id, approved_by_user_id, target_location_id, reference_ticket, notes, created_at, updated_at
+		SELECT id, order_number, order_type, status, invoice_id, assigned_user_id, approved_by_user_id, target_location_id, COALESCE(reference_ticket, ''), COALESCE(notes, ''), created_at, updated_at
 		FROM orders
 		WHERE id = ? OR order_number = ?
 	`
@@ -128,7 +128,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 
 func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus) ([]domain.Order, error) {
 	query := `
-		SELECT id, order_number, order_type, status, invoice_id, assigned_user_id, approved_by_user_id, target_location_id, reference_ticket, notes, created_at, updated_at
+		SELECT id, order_number, order_type, status, invoice_id, assigned_user_id, approved_by_user_id, target_location_id, COALESCE(reference_ticket, ''), COALESCE(notes, ''), created_at, updated_at
 		FROM orders
 		WHERE (1=1)
 	`

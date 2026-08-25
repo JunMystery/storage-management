@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
 import { useAuth } from './context/AuthContext';
-import { Navbar } from './components/Navbar';
+import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
 import { LocationsView } from './views/LocationsView';
 import { AssetsView } from './views/AssetsView';
+import { InventoryView } from './views/InventoryView';
+import { TransactionsView } from './views/TransactionsView';
 import { ScannerView } from './views/ScannerView';
 import { ProcurementView } from './views/ProcurementView';
 import { AuditView } from './views/AuditView';
+import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
+import { EntityDetailProvider } from './components/details/EntityDetailContext';
+import { AssetDetailModal } from './components/details/AssetDetailModal';
+import { ItemDetailModal } from './components/details/ItemDetailModal';
 
-export const App: React.FC = () => {
+export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const [currentView, setCurrentView] = useState<string>('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   if (isLoading) {
     return (
@@ -29,16 +36,36 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar currentView={currentView} onNavigate={(v) => setCurrentView(v)} />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+    <div className="min-h-screen bg-background flex">
+      <Sidebar
+        currentView={currentView}
+        onNavigate={(v) => setCurrentView(v)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+      />
+      <main className="flex-1 min-w-0 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
         {currentView === 'dashboard' && <DashboardView onNavigate={(v) => setCurrentView(v)} />}
         {currentView === 'locations' && <LocationsView />}
         {currentView === 'assets' && <AssetsView />}
+        {currentView === 'inventory' && <InventoryView />}
+        {currentView === 'transactions' && <TransactionsView />}
         {currentView === 'procurement' && <ProcurementView />}
         {currentView === 'audits' && <AuditView />}
         {currentView === 'scanner' && <ScannerView />}
+        {currentView === 'users' && <UsersView />}
       </main>
+
+      {/* Global Floating Detail Modals */}
+      <AssetDetailModal />
+      <ItemDetailModal />
     </div>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <EntityDetailProvider>
+      <AppContent />
+    </EntityDetailProvider>
   );
 };

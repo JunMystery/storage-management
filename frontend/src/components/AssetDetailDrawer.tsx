@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Asset } from '../types';
-import { X, Globe, Cpu, History, Activity, Edit2, Trash2 } from 'lucide-react';
+import { X, Globe, Cpu, History, Activity, Edit2, Trash2, Layers, ArrowRightLeft } from 'lucide-react';
 
 interface AssetDetailDrawerProps {
   asset: Asset | null;
   onClose: () => void;
   onUnmount?: (assetId: string) => void;
+  onMount?: (asset: Asset) => void;
+  onRelocate?: (asset: Asset) => void;
   onEdit?: (asset: Asset) => void;
   onDelete?: (assetId: string) => void;
 }
@@ -14,6 +16,8 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
   asset,
   onClose,
   onUnmount,
+  onMount,
+  onRelocate,
   onEdit,
   onDelete,
 }) => {
@@ -76,7 +80,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
             <div className="bg-surface-elevated p-3 rounded-lg border border-border">
               <span className="text-xs text-slate-400 block">Form Factor & Position</span>
               <span className="text-white font-medium">
-                {asset.form_factor_u}U | Slots {asset.rack_unit_start ? `U${asset.rack_unit_start}` : 'Unmounted'} ({asset.rack_face} face)
+                {asset.form_factor_u}U | {asset.rack_unit_start ? `Mounted at U${asset.rack_unit_start}` : 'Unmounted / On Shelf'} ({asset.rack_face} face)
               </span>
             </div>
             <div className="bg-surface-elevated p-3 rounded-lg border border-border">
@@ -128,37 +132,54 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
       </div>
 
       {/* Footer Actions */}
-      <div className="p-4 border-t border-border bg-surface-elevated flex items-center justify-between">
-        <div className="flex items-center space-x-2">
+      <div className="p-4 border-t border-border bg-surface-elevated flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center space-x-1.5">
           {onEdit && (
             <button
               onClick={() => onEdit(asset)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-200 border border-border transition-all"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-surface hover:bg-slate-700 text-slate-200 border border-border transition-all"
             >
-              <Edit2 className="w-3.5 h-3.5 text-sky-400" /> Edit
+              <Edit2 className="w-3 h-3 text-sky-400" /> Edit
             </button>
           )}
           {onDelete && (
             <button
               onClick={() => onDelete(asset.id)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-all"
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-all"
             >
-              <Trash2 className="w-3.5 h-3.5" /> Delete
+              <Trash2 className="w-3 h-3" /> Delete
             </button>
           )}
         </div>
-        <div className="flex items-center space-x-2">
+
+        <div className="flex items-center space-x-1.5">
+          {onMount && (
+            <button
+              onClick={() => onMount(asset)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 transition-all"
+            >
+              <Layers className="w-3 h-3" /> Mount to Rack
+            </button>
+          )}
+          {onRelocate && (
+            <button
+              onClick={() => onRelocate(asset)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 transition-all"
+            >
+              <ArrowRightLeft className="w-3 h-3" /> Move
+            </button>
+          )}
           {asset.status === 'deployed' && onUnmount && (
             <button
               onClick={() => onUnmount(asset.id)}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-all"
+              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition-all"
             >
               Unmount
             </button>
           )}
           <button
             onClick={onClose}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 border border-border hover:text-white transition-all"
+            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-surface text-slate-300 border border-border hover:text-white transition-all"
           >
             Close
           </button>

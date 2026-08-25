@@ -36,7 +36,7 @@ func (r *LocationRepo) Create(ctx context.Context, l *domain.Location) error {
 
 func (r *LocationRepo) GetByID(ctx context.Context, id string) (*domain.Location, error) {
 	query := `
-		SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at
+		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
 		FROM locations WHERE id = ?
 	`
 	var l domain.Location
@@ -53,7 +53,7 @@ func (r *LocationRepo) GetByID(ctx context.Context, id string) (*domain.Location
 
 func (r *LocationRepo) GetByBarcode(ctx context.Context, barcode string) (*domain.Location, error) {
 	query := `
-		SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at
+		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
 		FROM locations WHERE barcode = ? OR id = ?
 	`
 	var l domain.Location
@@ -72,10 +72,10 @@ func (r *LocationRepo) ListChildren(ctx context.Context, parentID *string) ([]do
 	var rows *sql.Rows
 	var err error
 	if parentID == nil {
-		query := `SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at FROM locations WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort_order ASC, name ASC`
+		query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort_order ASC, name ASC`
 		rows, err = r.db.QueryContext(ctx, query)
 	} else {
-		query := `SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at FROM locations WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order ASC, name ASC`
+		query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order ASC, name ASC`
 		rows, err = r.db.QueryContext(ctx, query, *parentID)
 	}
 	if err != nil {
@@ -95,7 +95,7 @@ func (r *LocationRepo) ListChildren(ctx context.Context, parentID *string) ([]do
 }
 
 func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
-	query := `SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at FROM locations WHERE is_active = 1 ORDER BY id_path ASC`
+	query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE is_active = 1 ORDER BY id_path ASC`
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -116,7 +116,7 @@ func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
 func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Location, error) {
 	likePattern := "%" + queryStr + "%"
 	query := `
-		SELECT id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at
+		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
 		FROM locations
 		WHERE name LIKE ? OR name_path LIKE ? OR barcode LIKE ? OR code LIKE ?
 		ORDER BY level_depth ASC, sort_order ASC LIMIT 50

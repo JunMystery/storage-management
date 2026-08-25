@@ -1,0 +1,208 @@
+import React, { useState } from 'react';
+import {
+  ArrowLeft,
+  Barcode,
+  CheckCircle2,
+  AlertTriangle,
+  FileCheck,
+} from 'lucide-react';
+import { CycleCount, CycleCountItem } from '../../types';
+import { request } from '../../lib/api';
+
+interface AuditDetailViewProps {
+  audit: CycleCount;
+  onBack: () => void;
+  onRefresh: () => void;
+}
+
+export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
+  audit,
+  onBack,
+  onRefresh,
+}) => {
+  const [scanCode, setScanCode] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [isReconciling, setIsReconciling] = useState(false);
+
+  const handleScanSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scanCode.trim()) return;
+    setIsScanning(true);
+    try {
+      await request(`/api/v1/audits/${audit.id}/scan`, {
+        method: 'POST',
+        body: JSON.stringify({ barcode: scanCode.trim() }),
+      });
+      setScanCode('');
+      onRefresh();
+    } catch (err: any) {
+      alert(err?.message || 'Scan recording failed');
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleReconcile = async () => {
+    if (!window.confirm('Are you sure you want to reconcile all counts and update the audit ledger?')) {
+      return;
+    }
+    setIsReconciling(true);
+    try {
+      await request(`/api/v1/audits/${audit.id}/reconcile`, {
+        method: 'POST',
+        body: JSON.stringify({ resolution_notes: 'Reconciled via web audit console' }),
+      });
+      onRefresh();
+    } catch (err: any) {
+      alert(err?.message || 'Reconciliation failed');
+    } finally {
+      setIsReconciling(false);
+    }
+  };
+
+  const items = audit.items || [];
+  const matchedCount = items.filter((i) => i.resolution_status === 'matched').length;
+  const discrepancyCount = items.filter((i) => i.resolution_status === 'discrepancy').length;
+
+  return (
+    <div className="space-y-6">
+      {/* Back and Title Bar */}
+      <div className="flex items-center justify-between">
+        <button
+          onClick={onBack}
+          className="flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to All Sessions</span>
+        </button>
+
+        {audit.status === 'in_progress' && (
+          <button
+            onClick={handleReconcile}
+            disabled={isReconciling}
+            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-900/30 transition-all disabled:opacity-50"
+          >
+            <FileCheck className="w-4 h-4" />
+            <span>{isReconciling ? 'Reconciling...' : 'Reconcile & Close Audit'}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Header Info */}
+      <div className="bg-surface border border-border rounded-xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center space-x-3">
+            <h2 className="text-lg font-bold text-white tracking-wide font-mono">{audit.count_number}</h2>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase border ${
+                audit.status === 'completed'
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+              }`}
+            >
+              {audit.status}
+            </span>
+          </div>
+          <p className="text-xs text-slate-400 mt-1">
+            Target Location: <span className="text-white font-medium">{audit.location_name || audit.target_location_id}</span>
+          </p>
+        </div>
+
+        <div className="flex items-center space-x-6">
+          <div className="text-right">
+            <div className="text-[11px] text-emerald-400 font-semibold flex items-center justify-end space-x-1">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{matchedCount} Matched</span>
+            </div>
+            <div className="text-[11px] text-amber-400 font-semibold flex items-center justify-end space-x-1 mt-0.5">
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>{discrepancyCount} Discrepancies</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Scan Input (if in progress) */}
+      {audit.status === 'in_progress' && (
+        <div className="bg-surface border border-border rounded-xl p-4 shadow-md">
+          <form onSubmit={handleScanSubmit} className="flex items-center space-x-3">
+            <div className="relative flex-1">
+              <Barcode className="w-5 h-5 absolute left-3 top-2.5 text-emerald-400" />
+              <input
+                type="text"
+                placeholder="Scan or type barcode / serial number..."
+                value={scanCode}
+                onChange={(e) => setScanCode(e.target.value)}
+                autoFocus
+                className="w-full bg-surface-elevated border border-border rounded-lg pl-10 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isScanning}
+              className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              {isScanning ? 'Recording...' : 'Record Scan'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Line Items Table */}
+      <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surface-elevated/80 border-b border-border text-slate-400 font-semibold uppercase tracking-wider">
+              <tr>
+                <th className="px-4 py-3">Tag / SKU</th>
+                <th className="px-4 py-3">Name / Model</th>
+                <th className="px-4 py-3 text-center">Expected</th>
+                <th className="px-4 py-3 text-center">Counted</th>
+                <th className="px-4 py-3 text-center">Discrepancy</th>
+                <th className="px-4 py-3 text-right">Resolution</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-slate-300">
+              {items.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="text-center py-10 text-slate-400">
+                    No items in this audit session.
+                  </td>
+                </tr>
+              ) : (
+                items.map((item: CycleCountItem) => (
+                  <tr key={item.id} className="hover:bg-surface-elevated/40 transition-colors">
+                    <td className="px-4 py-3 font-mono font-bold text-white">
+                      {item.asset_tag || item.item_sku || 'Unassigned'}
+                    </td>
+                    <td className="px-4 py-3 text-slate-300">{item.asset_model || item.item_name || 'N/A'}</td>
+                    <td className="px-4 py-3 text-center font-mono">{item.expected_qty}</td>
+                    <td className="px-4 py-3 text-center font-mono font-bold text-emerald-400">
+                      {item.counted_qty}
+                    </td>
+                    <td className="px-4 py-3 text-center font-mono">
+                      <span className={item.discrepancy !== 0 ? 'text-amber-400 font-bold' : 'text-slate-500'}>
+                        {item.discrepancy > 0 ? `+${item.discrepancy}` : item.discrepancy}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border ${
+                          item.resolution_status === 'matched'
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                        }`}
+                      >
+                        {item.resolution_status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -17,7 +17,7 @@ type Config struct {
 
 func Load() *Config {
 	cfg := &Config{
-		Port:         8080,
+		Port:         11259,
 		Host:         "0.0.0.0",
 		DBDriver:     "sqlite",
 		SQLitePath:   "./data/storage.db",

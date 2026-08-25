@@ -1,0 +1,35 @@
+services:
+  backend-dev:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.dev
+    container_name: storage-backend-dev
+    ports:
+      - "11259:11259"
+    environment:
+      - PORT=11259
+      - HOST=0.0.0.0
+      - DB_DRIVER=sqlite
+      - DB_SQLITE_PATH=/app/data/storage.db
+      - JWT_SECRET=local-test-secret-key-storage-manager-2026
+      - TOKEN_TTL_HOURS=72
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    restart: unless-stopped
+
+  frontend-dev:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile.dev
+    container_name: storage-frontend-dev
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_BACKEND_URL=http://backend-dev:11259
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend-dev
+    restart: unless-stopped

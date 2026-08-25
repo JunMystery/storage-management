@@ -34,11 +34,11 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 
 	locID := uuid.NewString()
 	_ = locRepo.Create(ctx, &domain.Location{
-		ID:       locID,
-		Name:     "Room 101",
-		Code:     "RM101",
-		Type:     domain.LocationTypeRoom,
-		IsActive: true,
+		ID:           locID,
+		Name:         "Room 101",
+		Code:         "RM101",
+		LocationType: "room",
+		IsActive:     true,
 	})
 
 	itemID := uuid.NewString()

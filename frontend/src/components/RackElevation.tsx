@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { Location, Asset } from '../types';
-import { Lock, Unlock, Server } from 'lucide-react';
+import { Lock, Unlock, Server, Plus, Layers } from 'lucide-react';
 
 interface RackElevationProps {
   rack: Location;
   assets: Asset[];
   onSelectAsset: (asset: Asset) => void;
-  onMountAsset?: (assetId: string, uStart: number) => void;
+  onMountSlot?: (uSlot: number) => void;
 }
 
 export const RackElevation: React.FC<RackElevationProps> = ({
   rack,
   assets,
   onSelectAsset,
+  onMountSlot,
 }) => {
   const [isEditMode, setIsEditMode] = useState<boolean>(false);
   const [selectedFace, setSelectedFace] = useState<'front' | 'rear'>('front');
@@ -33,7 +34,6 @@ export const RackElevation: React.FC<RackElevationProps> = ({
     }
   };
 
-  // Find asset that starts at unit `u`
   const getAssetStartingAt = (u: number): Asset | undefined => {
     return assets.find(
       (a) =>
@@ -42,7 +42,6 @@ export const RackElevation: React.FC<RackElevationProps> = ({
     );
   };
 
-  // Check if unit `u` is covered by a multi-U asset starting below it
   const isSlotCovered = (u: number): boolean => {
     return assets.some(
       (a) =>
@@ -68,6 +67,15 @@ export const RackElevation: React.FC<RackElevationProps> = ({
         </div>
 
         <div className="flex items-center space-x-3">
+          {onMountSlot && (
+            <button
+              onClick={() => onMountSlot(1)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition"
+            >
+              <Plus className="w-3.5 h-3.5" /> Mount Device
+            </button>
+          )}
+
           {/* Front / Rear Toggle */}
           <div className="bg-surface-elevated p-1 rounded-lg border border-border flex text-xs">
             <button
@@ -98,7 +106,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
             }`}
           >
             {isEditMode ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-            <span>{isEditMode ? 'Layout Editing: ON' : 'Lock Layout'}</span>
+            <span>{isEditMode ? 'Mount Mode: ON' : 'Lock Rack'}</span>
           </button>
         </div>
       </div>
@@ -108,14 +116,14 @@ export const RackElevation: React.FC<RackElevationProps> = ({
         <div className="border-2 border-slate-700 rounded-lg bg-[#0B0F17] p-2">
           {uSlots.map((u) => {
             if (isSlotCovered(u)) {
-              return null; // Multi-U server is spanning across this slot
+              return null;
             }
 
             const asset = getAssetStartingAt(u);
 
             if (asset) {
               const uHeight = asset.rack_unit_height || 1;
-              const slotHeightPx = uHeight * 40; // 40px per 1U
+              const slotHeightPx = uHeight * 40;
 
               return (
                 <div
@@ -154,10 +162,28 @@ export const RackElevation: React.FC<RackElevationProps> = ({
             return (
               <div
                 key={u}
-                className="h-9 mb-1 flex items-center justify-between px-3 rounded border border-dashed border-slate-800 bg-[#0E131F]/50 hover:bg-slate-800/40 text-slate-600 transition-colors"
+                onClick={() => onMountSlot && (isEditMode ? onMountSlot(u) : undefined)}
+                className={`h-9 mb-1 flex items-center justify-between px-3 rounded border border-dashed border-slate-800 bg-[#0E131F]/50 transition-colors group ${
+                  isEditMode ? 'cursor-pointer hover:border-emerald-500/60 hover:bg-emerald-950/20' : 'text-slate-600'
+                }`}
               >
-                <span className="font-mono text-xs font-semibold w-8">U{u}</span>
-                <span className="text-[10px] tracking-wider uppercase text-slate-600">Available</span>
+                <span className="font-mono text-xs font-semibold w-8 text-slate-500">U{u}</span>
+                <div className="flex items-center space-x-2">
+                  <span className="text-[10px] tracking-wider uppercase text-slate-600 group-hover:text-slate-400">Available</span>
+                  {onMountSlot && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMountSlot(u);
+                      }}
+                      className="opacity-0 group-hover:opacity-100 px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
+                    >
+                      <Layers className="w-3 h-3 inline mr-1" />
+                      Mount Here
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

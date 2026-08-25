@@ -16,9 +16,21 @@ func setupTestDB(t *testing.T) *DB {
 		t.Fatalf("failed to open memory db: %v", err)
 	}
 
-	migrationBytes, err := os.ReadFile("../../migrations/001_initial_schema.sql")
-	if err != nil {
-		t.Fatalf("failed to read migration file: %v", err)
+	migrationFiles := []string{
+		"../../../migrations/001_initial_schema.sql",
+		"../../migrations/001_initial_schema.sql",
+		"migrations/001_initial_schema.sql",
+		"backend/migrations/001_initial_schema.sql",
+	}
+	var migrationBytes []byte
+	for _, f := range migrationFiles {
+		if b, err := os.ReadFile(f); err == nil && len(b) > 0 {
+			migrationBytes = b
+			break
+		}
+	}
+	if len(migrationBytes) == 0 {
+		t.Fatalf("failed to read migration file")
 	}
 
 	if err := db.Migrate(context.Background(), string(migrationBytes)); err != nil {

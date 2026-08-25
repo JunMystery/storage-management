@@ -67,29 +67,31 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	return &a, nil
 }
 
+const assetSelectFields = `id, asset_tag, serial_number, COALESCE(barcode, ''), manufacturer, model_name, device_type, form_factor_u, COALESCE(primary_ip, ''), COALESCE(primary_mac, ''), COALESCE(mgmt_ip, ''), COALESCE(mgmt_mac, ''), location_id, rack_unit_start, rack_unit_height, COALESCE(rack_face, 'front'), COALESCE(specs_json, ''), power_watts, status, COALESCE(condition, 'good'), purchase_date, purchase_cost, warranty_expiry, COALESCE(assigned_project, ''), COALESCE(assigned_owner, ''), COALESCE(notes, ''), created_at, updated_at`
+
 func (r *AssetRepo) GetByID(ctx context.Context, id string) (*domain.Asset, error) {
-	query := `SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at FROM assets WHERE id = ?`
+	query := `SELECT ` + assetSelectFields + ` FROM assets WHERE id = ?`
 	return r.scanAsset(r.db.QueryRowContext(ctx, query, id))
 }
 
 func (r *AssetRepo) GetByAssetTag(ctx context.Context, tag string) (*domain.Asset, error) {
-	query := `SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at FROM assets WHERE asset_tag = ?`
+	query := `SELECT ` + assetSelectFields + ` FROM assets WHERE asset_tag = ?`
 	return r.scanAsset(r.db.QueryRowContext(ctx, query, tag))
 }
 
 func (r *AssetRepo) GetBySerialNumber(ctx context.Context, serial string) (*domain.Asset, error) {
-	query := `SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at FROM assets WHERE serial_number = ?`
+	query := `SELECT ` + assetSelectFields + ` FROM assets WHERE serial_number = ?`
 	return r.scanAsset(r.db.QueryRowContext(ctx, query, serial))
 }
 
 func (r *AssetRepo) GetByBarcode(ctx context.Context, barcode string) (*domain.Asset, error) {
-	query := `SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at FROM assets WHERE barcode = ? OR asset_tag = ? OR serial_number = ?`
+	query := `SELECT ` + assetSelectFields + ` FROM assets WHERE barcode = ? OR asset_tag = ? OR serial_number = ?`
 	return r.scanAsset(r.db.QueryRowContext(ctx, query, barcode, barcode, barcode))
 }
 
 func (r *AssetRepo) ListByRack(ctx context.Context, rackLocationID string) ([]domain.Asset, error) {
 	query := `
-		SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at
+		SELECT ` + assetSelectFields + `
 		FROM assets
 		WHERE location_id = ? AND status = 'deployed'
 		ORDER BY rack_unit_start ASC
@@ -114,7 +116,7 @@ func (r *AssetRepo) ListByRack(ctx context.Context, rackLocationID string) ([]do
 func (r *AssetRepo) GetRackCollisions(ctx context.Context, rackLocationID string, excludeAssetID string, uStart, uHeight int, face string) ([]domain.Asset, error) {
 	uEnd := uStart + uHeight - 1
 	query := `
-		SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at
+		SELECT ` + assetSelectFields + `
 		FROM assets
 		WHERE location_id = ?
 		  AND status = 'deployed'
@@ -187,7 +189,7 @@ func (r *AssetRepo) List(ctx context.Context, filter domain.AssetFilter) ([]doma
 	}
 
 	dataQuery := `
-		SELECT id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id, rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts, status, condition, purchase_date, purchase_cost, warranty_expiry, assigned_project, assigned_owner, notes, created_at, updated_at
+		SELECT ` + assetSelectFields + `
 		FROM assets ` + whereClause + ` ORDER BY created_at DESC LIMIT ? OFFSET ?
 	`
 	argsWithLimit := append(args, limit, offset)

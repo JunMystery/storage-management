@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -19,50 +20,99 @@ func NewUserRepo(db *DB) *UserRepo {
 
 func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 	query := `
-		INSERT INTO users (id, username, email, password_hash, full_name, role, is_active, failed_login_attempts, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO users (id, username, email, password_hash, full_name, role, is_active, permissions_json, failed_login_attempts, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	u.CreatedAt = now
 	u.UpdatedAt = now
-	_, err := r.db.ExecContext(ctx, query, u.ID, u.Username, u.Email, u.PasswordHash, u.FullName, string(u.Role), u.IsActive, u.FailedLoginAttempts, u.CreatedAt, u.UpdatedAt)
+	if len(u.AllowedViews) > 0 && u.PermissionsJSON == "" {
+		b, _ := json.Marshal(u.AllowedViews)
+		u.PermissionsJSON = string(b)
+	}
+	if u.PermissionsJSON == "" {
+		u.PermissionsJSON = `["dashboard","locations","assets","inventory","procurement","audits","scanner"]`
+	}
+	_, err := r.db.ExecContext(ctx, query, u.ID, u.Username, u.Email, u.PasswordHash, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.FailedLoginAttempts, u.CreatedAt, u.UpdatedAt)
 	return err
 }
 
 func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
 		FROM users WHERE id = ?
 	`
 	var u domain.User
 	var roleStr string
+	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
 	}
 	u.Role = domain.Role(roleStr)
+	u.PermissionsJSON = permJSON
+	if permJSON != "" {
+		_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
+	}
 	return &u, err
 }
 
 func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
 		FROM users WHERE username = ? OR email = ?
 	`
 	var u domain.User
 	var roleStr string
+	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, identifier, identifier).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
 	}
 	u.Role = domain.Role(roleStr)
+	u.PermissionsJSON = permJSON
+	if permJSON != "" {
+		_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
+	}
 	return &u, err
+}
+
+func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
+	query := `
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		FROM users ORDER BY created_at ASC
+	`
+	rows, err := r.db.QueryContext(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []domain.User
+	for rows.Next() {
+		var u domain.User
+		var roleStr string
+		var permJSON string
+		if err := rows.Scan(
+			&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
+			&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		u.Role = domain.Role(roleStr)
+		u.PermissionsJSON = permJSON
+		if permJSON != "" {
+			_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
+		}
+		users = append(users, u)
+	}
+	return users, rows.Err()
 }
 
 func (r *UserRepo) Count(ctx context.Context) (int64, error) {
@@ -74,11 +124,25 @@ func (r *UserRepo) Count(ctx context.Context) (int64, error) {
 func (r *UserRepo) Update(ctx context.Context, u *domain.User) error {
 	query := `
 		UPDATE users
-		SET username = ?, email = ?, full_name = ?, role = ?, is_active = ?, updated_at = ?
+		SET username = ?, email = ?, full_name = ?, role = ?, is_active = ?, permissions_json = ?, updated_at = ?
 		WHERE id = ?
 	`
 	u.UpdatedAt = time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query, u.Username, u.Email, u.FullName, string(u.Role), u.IsActive, u.UpdatedAt, u.ID)
+	if len(u.AllowedViews) > 0 {
+		b, _ := json.Marshal(u.AllowedViews)
+		u.PermissionsJSON = string(b)
+	}
+	_, err := r.db.ExecContext(ctx, query, u.Username, u.Email, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.UpdatedAt, u.ID)
+	return err
+}
+
+func (r *UserRepo) Delete(ctx context.Context, id string) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id)
+	return err
+}
+
+func (r *UserRepo) UpdatePassword(ctx context.Context, userID string, passwordHash string) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?", passwordHash, time.Now().UTC(), userID)
 	return err
 }
 

@@ -23,13 +23,13 @@ COPY --from=backend-builder /app/storage-app /app/storage-app
 COPY backend/migrations /app/migrations
 COPY backend/migrations /app/backend/migrations
 
-ENV PORT=8080
+ENV PORT=11259
 ENV HOST=0.0.0.0
 ENV DB_DRIVER=sqlite
 ENV DB_SQLITE_PATH=/app/data/storage.db
 ENV JWT_SECRET=local-test-secret-key-storage-manager-2026
 
-EXPOSE 8080
+EXPOSE 11259
 VOLUME ["/app/data"]
 
 CMD ["/app/storage-app"]

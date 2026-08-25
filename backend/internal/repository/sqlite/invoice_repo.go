@@ -46,7 +46,7 @@ func (r *OrderRepo) CreateInvoice(ctx context.Context, inv *domain.Invoice) erro
 
 func (r *OrderRepo) GetInvoiceByID(ctx context.Context, id string) (*domain.Invoice, error) {
 	query := `
-		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, attachment_file_path, notes, created_at, updated_at
+		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''), COALESCE(notes, ''), created_at, updated_at
 		FROM invoices
 		WHERE id = ? OR invoice_number = ?
 	`
@@ -65,7 +65,7 @@ func (r *OrderRepo) GetInvoiceByID(ctx context.Context, id string) (*domain.Invo
 
 func (r *OrderRepo) ListInvoices(ctx context.Context) ([]domain.Invoice, error) {
 	query := `
-		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, attachment_file_path, notes, created_at, updated_at
+		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''), COALESCE(notes, ''), created_at, updated_at
 		FROM invoices
 		ORDER BY created_at DESC
 	`
@@ -117,7 +117,7 @@ func (r *OrderRepo) CreateTransfer(ctx context.Context, t *domain.Transfer) erro
 
 func (r *OrderRepo) GetTransferByID(ctx context.Context, id string) (*domain.Transfer, error) {
 	query := `
-		SELECT id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at
+		SELECT id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, COALESCE(reason, ''), created_at, completed_at
 		FROM transfers
 		WHERE id = ? OR transfer_number = ?
 	`

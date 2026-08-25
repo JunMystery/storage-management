@@ -7,9 +7,9 @@ services:
       dockerfile: Dockerfile
     container_name: storage-manager-test-env
     ports:
-      - "8080:8080"
+      - "11259:11259"
     environment:
-      - PORT=8080
+      - PORT=11259
       - HOST=0.0.0.0
       - DB_DRIVER=sqlite
       - DB_SQLITE_PATH=/app/data/storage.db

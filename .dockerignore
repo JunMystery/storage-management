@@ -1,0 +1,13 @@
+.git
+.github
+node_modules
+frontend/node_modules
+frontend/dist
+backend/internal/web/dist
+bin
+data
+*.db
+*.db-journal
+*.log
+.agent-context
+.gemini

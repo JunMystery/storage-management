@@ -90,8 +90,8 @@ func (r *LedgerRepo) List(ctx context.Context, filter domain.LedgerFilter) ([]do
 
 	dataQuery := `
 		SELECT l.id, l.movement_type, l.asset_id, l.item_id, l.source_location_id, l.dest_location_id,
-		       l.quantity, l.order_id, l.transfer_id, l.invoice_id, l.reference_ticket,
-		       l.performed_by_user_id, l.notes, l.timestamp,
+		       l.quantity, l.order_id, l.transfer_id, l.invoice_id, COALESCE(l.reference_ticket, ''),
+		       l.performed_by_user_id, COALESCE(l.notes, ''), l.timestamp,
 		       COALESCE(u.full_name, '') as user_name,
 		       COALESCE(a.asset_tag, '') as asset_tag,
 		       COALESCE(i.sku, '') as item_sku,

@@ -1,0 +1,162 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/google/uuid"
+)
+
+type UserService struct {
+	userRepo    domain.UserRepository
+	authService *AuthService
+}
+
+func NewUserService(userRepo domain.UserRepository, authService *AuthService) *UserService {
+	return &UserService{
+		userRepo:    userRepo,
+		authService: authService,
+	}
+}
+
+var defaultViews = []string{
+	"dashboard",
+	"locations",
+	"assets",
+	"inventory",
+	"procurement",
+	"audits",
+	"scanner",
+}
+
+func (s *UserService) ListUsers(ctx context.Context) ([]domain.User, error) {
+	users, err := s.userRepo.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range users {
+		if len(users[i].AllowedViews) == 0 {
+			users[i].AllowedViews = defaultViews
+		}
+	}
+	return users, nil
+}
+
+func (s *UserService) GetUser(ctx context.Context, id string) (*domain.User, error) {
+	u, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if len(u.AllowedViews) == 0 {
+		u.AllowedViews = defaultViews
+	}
+	return u, nil
+}
+
+type CreateUserInput struct {
+	Username     string      `json:"username"`
+	Email        string      `json:"email"`
+	Password     string      `json:"password"`
+	FullName     string      `json:"full_name"`
+	Role         domain.Role `json:"role"`
+	AllowedViews []string    `json:"allowed_views"`
+}
+
+func (s *UserService) CreateUser(ctx context.Context, input CreateUserInput) (*domain.User, error) {
+	if input.Username == "" || input.Email == "" || input.Password == "" || input.FullName == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	if input.Role == "" {
+		input.Role = domain.RoleViewer
+	}
+
+	hash, err := s.authService.HashPassword(input.Password)
+	if err != nil {
+		return nil, fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	views := input.AllowedViews
+	if len(views) == 0 {
+		views = defaultViews
+	}
+	b, _ := json.Marshal(views)
+
+	user := &domain.User{
+		ID:              uuid.New().String(),
+		Username:        input.Username,
+		Email:           input.Email,
+		PasswordHash:    hash,
+		FullName:        input.FullName,
+		Role:            input.Role,
+		IsActive:        true,
+		PermissionsJSON: string(b),
+		AllowedViews:    views,
+	}
+
+	if err := s.userRepo.Create(ctx, user); err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+type UpdateUserInput struct {
+	ID           string      `json:"id"`
+	Username     string      `json:"username"`
+	Email        string      `json:"email"`
+	FullName     string      `json:"full_name"`
+	Role         domain.Role `json:"role"`
+	IsActive     bool        `json:"is_active"`
+	AllowedViews []string    `json:"allowed_views"`
+	NewPassword  string      `json:"new_password,omitempty"`
+}
+
+func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*domain.User, error) {
+	u, err := s.userRepo.GetByID(ctx, input.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	if input.Username != "" {
+		u.Username = input.Username
+	}
+	if input.Email != "" {
+		u.Email = input.Email
+	}
+	if input.FullName != "" {
+		u.FullName = input.FullName
+	}
+	if input.Role != "" {
+		u.Role = input.Role
+	}
+	u.IsActive = input.IsActive
+
+	if len(input.AllowedViews) > 0 {
+		u.AllowedViews = input.AllowedViews
+		b, _ := json.Marshal(input.AllowedViews)
+		u.PermissionsJSON = string(b)
+	}
+
+	if err := s.userRepo.Update(ctx, u); err != nil {
+		return nil, err
+	}
+
+	if input.NewPassword != "" {
+		newHash, err := s.authService.HashPassword(input.NewPassword)
+		if err != nil {
+			return nil, fmt.Errorf("failed to hash new password: %w", err)
+		}
+		if err := s.userRepo.UpdatePassword(ctx, u.ID, newHash); err != nil {
+			return nil, err
+		}
+		_ = s.userRepo.RevokeAllUserSessions(ctx, u.ID)
+	}
+
+	return u, nil
+}
+
+func (s *UserService) DeleteUser(ctx context.Context, id string) error {
+	_ = s.userRepo.RevokeAllUserSessions(ctx, id)
+	return s.userRepo.Delete(ctx, id)
+}

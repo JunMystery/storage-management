@@ -80,7 +80,7 @@ func (r *AuditRepo) CreateCycleCount(ctx context.Context, cc *domain.CycleCount)
 func (r *AuditRepo) GetCycleCountByID(ctx context.Context, id string) (*domain.CycleCount, error) {
 	query := `
 		SELECT c.id, c.count_number, c.target_location_id, COALESCE(l.name, ''), c.status,
-		       c.audited_by_user_id, COALESCE(u.full_name, u.username), c.approved_by_user_id,
+		       c.audited_by_user_id, COALESCE(u.full_name, u.username, ''), c.approved_by_user_id,
 		       c.started_at, c.completed_at, COALESCE(c.notes, '')
 		FROM cycle_counts c
 		LEFT JOIN locations l ON c.target_location_id = l.id
@@ -101,7 +101,7 @@ func (r *AuditRepo) GetCycleCountByID(ctx context.Context, id string) (*domain.C
 	}
 
 	itemsQuery := `
-		SELECT ci.id, ci.cycle_count_id, ci.asset_id, COALESCE(a.asset_tag, ''), COALESCE(a.model, ''),
+		SELECT ci.id, ci.cycle_count_id, ci.asset_id, COALESCE(a.asset_tag, ''), COALESCE(a.model_name, ''),
 		       ci.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''),
 		       ci.expected_qty, ci.counted_qty, ci.discrepancy, ci.resolution_status, COALESCE(ci.adjustment_notes, '')
 		FROM cycle_count_items ci
@@ -133,7 +133,7 @@ func (r *AuditRepo) GetCycleCountByID(ctx context.Context, id string) (*domain.C
 func (r *AuditRepo) ListCycleCounts(ctx context.Context, status *domain.CycleCountStatus) ([]domain.CycleCount, error) {
 	query := `
 		SELECT c.id, c.count_number, c.target_location_id, COALESCE(l.name, ''), c.status,
-		       c.audited_by_user_id, COALESCE(u.full_name, u.username), c.approved_by_user_id,
+		       c.audited_by_user_id, COALESCE(u.full_name, u.username, ''), c.approved_by_user_id,
 		       c.started_at, c.completed_at, COALESCE(c.notes, '')
 		FROM cycle_counts c
 		LEFT JOIN locations l ON c.target_location_id = l.id

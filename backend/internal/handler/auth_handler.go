@@ -78,11 +78,14 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("__Host-RefreshToken")
 	var refreshToken string
-	if err == nil {
+	if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
 		refreshToken = cookie.Value
-	} else {
+	} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
+		refreshToken = cookie.Value
+	}
+
+	if refreshToken == "" {
 		var req struct {
 			RefreshToken string `json:"refresh_token"`
 		}
@@ -107,10 +110,25 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("__Host-RefreshToken")
-	if err == nil && cookie.Value != "" {
-		_ = h.authService.Logout(r.Context(), cookie.Value)
+	var refreshToken string
+	if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
+		refreshToken = cookie.Value
+	} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
+		refreshToken = cookie.Value
 	}
+
+	if refreshToken == "" {
+		var req struct {
+			RefreshToken string `json:"refresh_token"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		refreshToken = req.RefreshToken
+	}
+
+	if refreshToken != "" {
+		_ = h.authService.Logout(r.Context(), refreshToken)
+	}
+
 	h.clearRefreshCookie(w)
 	w.Header().Set("Clear-Site-Data", `"cache", "cookies", "storage"`)
 	JSON(w, http.StatusOK, map[string]string{"message": "successfully logged out"})
@@ -127,24 +145,33 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) setRefreshCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     "__Host-RefreshToken",
+		Name:     "refresh_token",
 		Value:    token,
 		Path:     "/api/v1/auth",
 		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Now().Add(7 * 24 * time.Hour),
 	})
 }
 
 func (h *AuthHandler) clearRefreshCookie(w http.ResponseWriter) {
 	http.SetCookie(w, &http.Cookie{
+		Name:     "refresh_token",
+		Value:    "",
+		Path:     "/api/v1/auth",
+		HttpOnly: true,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
+		Expires:  time.Unix(0, 0),
+	})
+	http.SetCookie(w, &http.Cookie{
 		Name:     "__Host-RefreshToken",
 		Value:    "",
 		Path:     "/api/v1/auth",
 		HttpOnly: true,
-		Secure:   true,
-		SameSite: http.SameSiteStrictMode,
+		Secure:   false,
+		SameSite: http.SameSiteLaxMode,
 		Expires:  time.Unix(0, 0),
 	})
 }

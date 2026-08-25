@@ -1,4 +1,13 @@
-.PHONY: test-backend test-all build-frontend build-linux build-windows package
+.PHONY: test-backend test-all build-frontend build-linux build-windows package dev dev-down prod
+
+dev:
+	docker compose -f docker-compose.dev.yml up
+
+dev-down:
+	docker compose -f docker-compose.dev.yml down
+
+prod:
+	docker compose up -d --build
 
 test-backend:
 	cd backend && go test -v ./...

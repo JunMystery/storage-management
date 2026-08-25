@@ -13,6 +13,7 @@ import (
 
 type RouterDependencies struct {
 	AuthService        *service.AuthService
+	UserService        *service.UserService
 	LocationService    *service.LocationService
 	AssetService       *service.AssetService
 	ConsumableService  *service.ConsumableService
@@ -41,6 +42,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	// 2. Handlers Initialization
 	mw := NewMiddleware(deps.AuthService)
 	authH := NewAuthHandler(deps.AuthService)
+	userH := NewUserHandler(deps.UserService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
 	itemH := NewItemHandler(deps.ConsumableService)
@@ -131,6 +133,16 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", auditH.Start)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reconcile", auditH.Reconcile)
+			})
+
+			// User Management (Admin Only)
+			protected.Route("/users", func(usr chi.Router) {
+				usr.Use(mw.RequireRoles(domain.RoleAdmin))
+				usr.Get("/", userH.List)
+				usr.Post("/", userH.Create)
+				usr.Get("/{id}", userH.GetByID)
+				usr.Put("/{id}", userH.Update)
+				usr.Delete("/{id}", userH.Delete)
 			})
 		})
 	})

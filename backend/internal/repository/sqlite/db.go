@@ -49,5 +49,7 @@ func (db *DB) Migrate(ctx context.Context, migrationSQL string) error {
 	if err != nil {
 		return fmt.Errorf("migration execution failed: %w", err)
 	}
+	// Safely add permissions_json column if missing on existing DB instances
+	_, _ = db.ExecContext(ctx, `ALTER TABLE users ADD COLUMN permissions_json TEXT DEFAULT '["dashboard","locations","assets","inventory","procurement","audits","scanner"]'`)
 	return nil
 }

@@ -4,6 +4,8 @@ import { request, api } from '../lib/api';
 import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { AssetModal } from '../components/AssetModal';
 import { BatchDeviceModal } from '../components/BatchDeviceModal';
+import { MountAssetModal } from '../components/MountAssetModal';
+import { RelocateAssetModal } from '../components/RelocateAssetModal';
 import { Search, Server, Layers, Plus, FileSpreadsheet, Edit2, Trash2 } from 'lucide-react';
 
 export const AssetsView: React.FC = () => {
@@ -19,13 +21,14 @@ export const AssetsView: React.FC = () => {
   const [showAssetModal, setShowAssetModal] = useState<boolean>(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
   const [showBatchModal, setShowBatchModal] = useState<boolean>(false);
+  const [showMountModal, setShowMountModal] = useState<boolean>(false);
+  const [showRelocateModal, setShowRelocateModal] = useState<boolean>(false);
+  const [modalAssetTarget, setModalAssetTarget] = useState<Asset | null>(null);
 
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [locRes] = await Promise.all([
-        request<Location[]>('/api/v1/locations/tree'),
-      ]);
+      const [locRes] = await Promise.all([request<Location[]>('/api/v1/locations/tree')]);
       setLocations(locRes || []);
 
       if (activeTab === 'serialized') {
@@ -48,28 +51,24 @@ export const AssetsView: React.FC = () => {
   }, [activeTab, searchQuery]);
 
   const handleDeleteAsset = async (id: string, tag: string) => {
-    if (!window.confirm(`Are you sure you want to delete hardware device ${tag}?`)) {
-      return;
-    }
+    if (!window.confirm(`Are you sure you want to delete hardware device ${tag}?`)) return;
     try {
       await api.deleteAsset(id);
-      if (selectedAsset?.id === id) {
-        setSelectedAsset(null);
-      }
+      if (selectedAsset?.id === id) setSelectedAsset(null);
       loadData();
     } catch (err: any) {
       alert(err.message || 'Failed to delete asset');
     }
   };
 
-  const openAddModal = () => {
-    setEditingAsset(null);
-    setShowAssetModal(true);
+  const openMount = (asset: Asset) => {
+    setModalAssetTarget(asset);
+    setShowMountModal(true);
   };
 
-  const openEditModal = (asset: Asset) => {
-    setEditingAsset(asset);
-    setShowAssetModal(true);
+  const openRelocate = (asset: Asset) => {
+    setModalAssetTarget(asset);
+    setShowRelocateModal(true);
   };
 
   return (
@@ -80,9 +79,7 @@ export const AssetsView: React.FC = () => {
           <button
             onClick={() => setActiveTab('serialized')}
             className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'serialized'
-                ? 'bg-emerald-500 text-white shadow'
-                : 'text-slate-400 hover:text-white'
+              activeTab === 'serialized' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400 hover:text-white'
             }`}
           >
             <Server className="w-4 h-4" />
@@ -91,9 +88,7 @@ export const AssetsView: React.FC = () => {
           <button
             onClick={() => setActiveTab('consumables')}
             className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-              activeTab === 'consumables'
-                ? 'bg-emerald-500 text-white shadow'
-                : 'text-slate-400 hover:text-white'
+              activeTab === 'consumables' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400 hover:text-white'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -101,7 +96,6 @@ export const AssetsView: React.FC = () => {
           </button>
         </div>
 
-        {/* Action Buttons & Search */}
         <div className="flex items-center gap-3">
           {activeTab === 'serialized' && (
             <>
@@ -109,10 +103,10 @@ export const AssetsView: React.FC = () => {
                 onClick={() => setShowBatchModal(true)}
                 className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold shadow transition"
               >
-                <FileSpreadsheet className="w-4 h-4 text-emerald-400" /> Batch CSV / Table Import
+                <FileSpreadsheet className="w-4 h-4 text-emerald-400" /> Batch CSV
               </button>
               <button
-                onClick={openAddModal}
+                onClick={() => { setEditingAsset(null); setShowAssetModal(true); }}
                 className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-900/20 transition"
               >
                 <Plus className="w-4 h-4" /> Add Device
@@ -142,28 +136,16 @@ export const AssetsView: React.FC = () => {
                 <th className="py-3 px-4">Asset Tag</th>
                 <th className="py-3 px-4">Model & Make</th>
                 <th className="py-3 px-4">Type / Height</th>
-                <th className="py-3 px-4">Primary IP</th>
+                <th className="py-3 px-4">Placement / Position</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">Loading assets...</td>
-                </tr>
+                <tr><td colSpan={6} className="py-8 text-center text-slate-400">Loading assets...</td></tr>
               ) : assets.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400 space-y-2">
-                    <p>No assets matching query.</p>
-                    <button
-                      onClick={openAddModal}
-                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold"
-                    >
-                      + Register First Device
-                    </button>
-                  </td>
-                </tr>
+                <tr><td colSpan={6} className="py-8 text-center text-slate-400">No assets matching query.</td></tr>
               ) : (
                 assets.map((asset) => (
                   <tr key={asset.id} className="hover:bg-surface-elevated/50 transition-colors group">
@@ -173,31 +155,40 @@ export const AssetsView: React.FC = () => {
                       <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-300 capitalize">{asset.device_type} ({asset.form_factor_u}U)</td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300">{asset.primary_ip || '—'}</td>
+                    <td className="py-3.5 px-4 text-slate-300">
+                      {asset.rack_unit_start ? (
+                        <span className="font-mono text-emerald-400 font-semibold">U{asset.rack_unit_start} ({asset.rack_face})</span>
+                      ) : (
+                        <span className="text-slate-500 italic">Unmounted / On Shelf</span>
+                      )}
+                    </td>
                     <td className="py-3.5 px-4">
                       <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                         {asset.status}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right space-x-2">
+                    <td className="py-3.5 px-4 text-right space-x-1.5">
                       <button
-                        onClick={() => openEditModal(asset)}
-                        title="Edit Device"
-                        className="p-1 text-slate-400 hover:text-sky-400"
+                        onClick={() => openMount(asset)}
+                        title="Mount into Rack"
+                        className="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-semibold"
                       >
+                        Mount
+                      </button>
+                      <button
+                        onClick={() => openRelocate(asset)}
+                        title="Move to Shelf/Room"
+                        className="px-2 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded text-[10px] font-semibold"
+                      >
+                        Move
+                      </button>
+                      <button onClick={() => { setEditingAsset(asset); setShowAssetModal(true); }} className="p-1 text-slate-400 hover:text-sky-400">
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => handleDeleteAsset(asset.id, asset.asset_tag)}
-                        title="Delete Device"
-                        className="p-1 text-slate-400 hover:text-rose-400"
-                      >
+                      <button onClick={() => handleDeleteAsset(asset.id, asset.asset_tag)} className="p-1 text-slate-400 hover:text-rose-400">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => setSelectedAsset(asset)}
-                        className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 ml-1"
-                      >
+                      <button onClick={() => setSelectedAsset(asset)} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300 ml-1">
                         Inspect
                       </button>
                     </td>
@@ -232,31 +223,26 @@ export const AssetsView: React.FC = () => {
         )}
       </div>
 
-      {/* Asset Detail Drawer */}
       <AssetDetailDrawer
         asset={selectedAsset}
         onClose={() => setSelectedAsset(null)}
-        onEdit={(a) => openEditModal(a)}
+        onEdit={(a) => { setEditingAsset(a); setShowAssetModal(true); }}
+        onMount={(a) => openMount(a)}
+        onRelocate={(a) => openRelocate(a)}
         onDelete={(id) => selectedAsset && handleDeleteAsset(id, selectedAsset.asset_tag)}
       />
 
-      {/* Single Device Modal */}
       {showAssetModal && (
-        <AssetModal
-          initialAsset={editingAsset}
-          locationsList={locations}
-          onClose={() => setShowAssetModal(false)}
-          onSuccess={loadData}
-        />
+        <AssetModal initialAsset={editingAsset} locationsList={locations} onClose={() => setShowAssetModal(false)} onSuccess={loadData} />
       )}
-
-      {/* Batch Device Importer Modal */}
       {showBatchModal && (
-        <BatchDeviceModal
-          locationsList={locations}
-          onClose={() => setShowBatchModal(false)}
-          onSuccess={loadData}
-        />
+        <BatchDeviceModal locationsList={locations} onClose={() => setShowBatchModal(false)} onSuccess={loadData} />
+      )}
+      {showMountModal && (
+        <MountAssetModal initialAsset={modalAssetTarget} locationsList={locations} onClose={() => { setShowMountModal(false); setModalAssetTarget(null); }} onSuccess={loadData} />
+      )}
+      {showRelocateModal && (
+        <RelocateAssetModal initialAsset={modalAssetTarget} locationsList={locations} onClose={() => { setShowRelocateModal(false); setModalAssetTarget(null); }} onSuccess={loadData} />
       )}
     </div>
   );

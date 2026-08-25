@@ -22,6 +22,8 @@ type User struct {
 	FullName            string     `json:"full_name"`
 	Role                Role       `json:"role"`
 	IsActive            bool       `json:"is_active"`
+	PermissionsJSON     string     `json:"permissions_json,omitempty"`
+	AllowedViews        []string   `json:"allowed_views,omitempty"`
 	FailedLoginAttempts int        `json:"failed_login_attempts"`
 	LockedUntil         *time.Time `json:"locked_until,omitempty"`
 	LastLoginAt         *time.Time `json:"last_login_at,omitempty"`
@@ -44,8 +46,11 @@ type UserRepository interface {
 	Create(ctx context.Context, user *User) error
 	GetByID(ctx context.Context, id string) (*User, error)
 	GetByUsernameOrEmail(ctx context.Context, identifier string) (*User, error)
+	List(ctx context.Context) ([]User, error)
 	Count(ctx context.Context) (int64, error)
 	Update(ctx context.Context, user *User) error
+	Delete(ctx context.Context, id string) error
+	UpdatePassword(ctx context.Context, userID string, passwordHash string) error
 	RecordFailedLogin(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	ResetFailedLogins(ctx context.Context, userID string) error
 	CreateSession(ctx context.Context, session *UserSession) error

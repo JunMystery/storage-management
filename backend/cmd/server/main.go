@@ -28,16 +28,19 @@ func main() {
 	}
 	defer db.Close()
 
-	// 2. Auto-run Migration DDL
-	migrationBytes, err := os.ReadFile("migrations/001_initial_schema.sql")
-	if err != nil {
-		migrationBytes, _ = os.ReadFile("backend/migrations/001_initial_schema.sql")
+	// 2. Auto-run Migration DDL & Seed
+	migrationFiles := []string{
+		"migrations/001_initial_schema.sql",
+		"backend/migrations/001_initial_schema.sql",
 	}
-	if len(migrationBytes) > 0 {
-		if err := db.Migrate(context.Background(), string(migrationBytes)); err != nil {
-			log.Fatalf("Migration failed: %v", err)
+	for _, mFile := range migrationFiles {
+		if bytes, err := os.ReadFile(mFile); err == nil && len(bytes) > 0 {
+			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+				log.Fatalf("Migration %s failed: %v", mFile, err)
+			}
+			log.Printf("Applied schema migration: %s", mFile)
+			break
 		}
-		log.Printf("Applied schema migrations successfully.")
 	}
 
 	// 3. Initialize Repositories
@@ -49,8 +52,33 @@ func main() {
 	orderRepo := sqlite.NewOrderRepo(db)
 	auditRepo := sqlite.NewAuditRepo(db)
 
-	// 4. Initialize Core Services
+	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
+	userService := service.NewUserService(userRepo, authService)
+
+	// Ensure default administrator account exists (admin / admin123)
+	if count, _ := userRepo.Count(context.Background()); count == 0 {
+		if _, err := authService.SetupMasterAdmin(context.Background(), "admin", "admin@datacenter.local", "admin123", "System Administrator"); err == nil {
+			log.Println("Initialized default administrator account: username=admin, password=admin123")
+		}
+	}
+
+	// 5. Apply Demo Seed (with users available for FK resolution)
+	seedFiles := []string{
+		"migrations/002_demo_data.sql",
+		"backend/migrations/002_demo_data.sql",
+	}
+	for _, sFile := range seedFiles {
+		if bytes, err := os.ReadFile(sFile); err == nil && len(bytes) > 0 {
+			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+				log.Printf("Seed warning (%s): %v", sFile, err)
+			} else {
+				log.Printf("Applied demo data seed: %s", sFile)
+			}
+			break
+		}
+	}
+
 	locationService := service.NewLocationService(locRepo)
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
@@ -61,6 +89,7 @@ func main() {
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
 		AuthService:        authService,
+		UserService:        userService,
 		LocationService:    locationService,
 		AssetService:       assetService,
 		ConsumableService:  consumableService,

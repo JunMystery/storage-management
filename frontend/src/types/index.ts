@@ -7,6 +7,8 @@ export interface User {
   full_name: string;
   role: Role;
   is_active: boolean;
+  permissions_json?: string;
+  allowed_views?: string[];
   created_at: string;
 }
 

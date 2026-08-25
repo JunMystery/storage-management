@@ -116,14 +116,17 @@ func (s *AuthService) SetupMasterAdmin(ctx context.Context, username, email, pas
 		return nil, err
 	}
 
+	adminViews := []string{"dashboard", "locations", "assets", "inventory", "procurement", "audits", "scanner"}
 	user := &domain.User{
-		ID:           uuid.New().String(),
-		Username:     username,
-		Email:        email,
-		PasswordHash: hash,
-		FullName:     fullName,
-		Role:         domain.RoleAdmin,
-		IsActive:     true,
+		ID:              uuid.New().String(),
+		Username:        username,
+		Email:           email,
+		PasswordHash:    hash,
+		FullName:        fullName,
+		Role:            domain.RoleAdmin,
+		IsActive:        true,
+		PermissionsJSON: `["dashboard","locations","assets","inventory","procurement","audits","scanner"]`,
+		AllowedViews:    adminViews,
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
