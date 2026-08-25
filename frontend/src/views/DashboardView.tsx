@@ -66,10 +66,12 @@ export const DashboardView: React.FC<{ onNavigate: (v: string) => void }> = ({ o
     <div className="space-y-6">
       {/* 4 Dynamic Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg">
+        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg card-hover">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs uppercase font-bold tracking-wider">{t('dashboard.totalAssets')}</span>
-            <Server className="w-5 h-5 text-emerald-400" />
+            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <Server className="w-5 h-5" />
+            </div>
           </div>
           <div className="mt-3">
             <span className="text-2xl font-extrabold text-white">{totalAssets}</span>
@@ -79,10 +81,12 @@ export const DashboardView: React.FC<{ onNavigate: (v: string) => void }> = ({ o
           </div>
         </div>
 
-        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg">
+        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg card-hover">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs uppercase font-bold tracking-wider">{t('dashboard.rackOccupancy')}</span>
-            <Activity className="w-5 h-5 text-sky-400" />
+            <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
+              <Activity className="w-5 h-5" />
+            </div>
           </div>
           <div className="mt-3">
             <span className="text-2xl font-extrabold text-white">{occupancyPercentage}%</span>
@@ -92,10 +96,12 @@ export const DashboardView: React.FC<{ onNavigate: (v: string) => void }> = ({ o
           </div>
         </div>
 
-        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg">
+        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg card-hover">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs uppercase font-bold tracking-wider">{t('dashboard.lowStockSkus')}</span>
-            <AlertTriangle className="w-5 h-5 text-amber-400" />
+            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
           </div>
           <div className="mt-3">
             <span className="text-2xl font-extrabold text-white">{lowStockItems.length} SKUs</span>
@@ -107,10 +113,12 @@ export const DashboardView: React.FC<{ onNavigate: (v: string) => void }> = ({ o
           </div>
         </div>
 
-        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg">
+        <div className="bg-surface rounded-xl border border-border p-5 shadow-lg card-hover">
           <div className="flex items-center justify-between text-slate-400">
             <span className="text-xs uppercase font-bold tracking-wider">{t('dashboard.warrantyAlerts')}</span>
-            <Clock className="w-5 h-5 text-rose-400" />
+            <div className="p-2 rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <Clock className="w-5 h-5" />
+            </div>
           </div>
           <div className="mt-3">
             <span className="text-2xl font-extrabold text-white">{warrantyAlerts.length} Units</span>

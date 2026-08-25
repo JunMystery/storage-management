@@ -154,8 +154,38 @@ func (r *LocationRepo) Update(ctx context.Context, l *domain.Location) error {
 }
 
 func (r *LocationRepo) Delete(ctx context.Context, id string) error {
-	_, err := r.db.ExecContext(ctx, "DELETE FROM locations WHERE id = ?", id)
-	return err
+	// 1. Read location hierarchy before acquiring transaction connection
+	loc, err := r.GetByID(ctx, id)
+	if err != nil && !errors.Is(err, domain.ErrNotFound) {
+		return err
+	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// Data Integrity: Reset any assets residing in this location or child locations to in_stock
+	if loc != nil {
+		resetQuery := `
+			UPDATE assets
+			SET status = 'in_stock', rack_unit_start = NULL, location_id = NULL
+			WHERE location_id IN (
+				SELECT id FROM locations WHERE id_path LIKE ? OR id = ?
+			)
+		`
+		pattern := loc.IDPath + "/%"
+		if _, err := tx.ExecContext(ctx, resetQuery, pattern, id); err != nil {
+			return err
+		}
+	}
+
+	if _, err := tx.ExecContext(ctx, "DELETE FROM locations WHERE id = ?", id); err != nil {
+		return err
+	}
+
+	return tx.Commit()
 }
 
 func (r *LocationRepo) RecalculatePath(ctx context.Context, id string) error {

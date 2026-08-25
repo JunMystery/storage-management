@@ -112,10 +112,32 @@ type UpdateUserInput struct {
 	NewPassword  string      `json:"new_password,omitempty"`
 }
 
+func (s *UserService) countActiveAdmins(ctx context.Context) (int, error) {
+	users, err := s.userRepo.List(ctx)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, u := range users {
+		if u.Role == domain.RoleAdmin && u.IsActive {
+			count++
+		}
+	}
+	return count, nil
+}
+
 func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*domain.User, error) {
 	u, err := s.userRepo.GetByID(ctx, input.ID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Security: Prevent deactivating or demoting the last active administrator
+	if (input.Role != "" && input.Role != domain.RoleAdmin && u.Role == domain.RoleAdmin) || (!input.IsActive && u.IsActive && u.Role == domain.RoleAdmin) {
+		activeAdmins, _ := s.countActiveAdmins(ctx)
+		if activeAdmins <= 1 {
+			return nil, fmt.Errorf("cannot demote or deactivate the last active administrator")
+		}
 	}
 
 	if input.Username != "" {
@@ -156,7 +178,23 @@ func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*d
 	return u, nil
 }
 
-func (s *UserService) DeleteUser(ctx context.Context, id string) error {
+func (s *UserService) DeleteUser(ctx context.Context, id string, callerUserID string) error {
+	if callerUserID != "" && id == callerUserID {
+		return fmt.Errorf("cannot delete your own account")
+	}
+
+	target, err := s.userRepo.GetByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if target.Role == domain.RoleAdmin {
+		activeAdmins, _ := s.countActiveAdmins(ctx)
+		if activeAdmins <= 1 {
+			return fmt.Errorf("cannot delete the last active administrator")
+		}
+	}
+
 	_ = s.userRepo.RevokeAllUserSessions(ctx, id)
 	return s.userRepo.Delete(ctx, id)
 }

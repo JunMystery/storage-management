@@ -149,7 +149,7 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 		return nil, err
 	}
 
-	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+	if err := s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
 		ID:               uuid.New().String(),
 		MovementType:     domain.MovementDeployment,
 		AssetID:          &assetID,
@@ -159,7 +159,9 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 		PerformedBy:      performedBy,
 		Notes:            fmt.Sprintf("Mounted into %s at U%d (%s face)", rack.Name, uStart, face),
 		Timestamp:        time.Now().UTC(),
-	})
+	}); err != nil {
+		return nil, fmt.Errorf("failed to record movement ledger: %w", err)
+	}
 
 	return asset, nil
 }
@@ -179,7 +181,7 @@ func (s *AssetService) UnmountAsset(ctx context.Context, assetID string, targetS
 		return nil, err
 	}
 
-	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+	if err := s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
 		ID:               uuid.New().String(),
 		MovementType:     domain.MovementUnmount,
 		AssetID:          &assetID,
@@ -189,7 +191,9 @@ func (s *AssetService) UnmountAsset(ctx context.Context, assetID string, targetS
 		PerformedBy:      performedBy,
 		Notes:            "Unmounted asset to staging storage",
 		Timestamp:        time.Now().UTC(),
-	})
+	}); err != nil {
+		return nil, fmt.Errorf("failed to record movement ledger: %w", err)
+	}
 
 	return asset, nil
 }
@@ -208,7 +212,7 @@ func (s *AssetService) RelocateAsset(ctx context.Context, assetID string, destLo
 		return nil, err
 	}
 
-	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+	if err := s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
 		ID:               uuid.New().String(),
 		MovementType:     domain.MovementRelocation,
 		AssetID:          &assetID,
@@ -218,7 +222,9 @@ func (s *AssetService) RelocateAsset(ctx context.Context, assetID string, destLo
 		PerformedBy:      performedBy,
 		Notes:            reason,
 		Timestamp:        time.Now().UTC(),
-	})
+	}); err != nil {
+		return nil, fmt.Errorf("failed to record movement ledger: %w", err)
+	}
 
 	return asset, nil
 }

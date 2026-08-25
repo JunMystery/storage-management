@@ -18,8 +18,11 @@ import (
 
 func main() {
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		log.Fatalf("Configuration error: %v", err)
+	}
 
-	log.Printf("Starting Storage Management Server on %s:%d...", cfg.Host, cfg.Port)
+	log.Printf("Starting Storage Management Server on %s:%d (env: %s)...", cfg.Host, cfg.Port, cfg.AppEnv)
 
 	// 1. Initialize SQLite Database
 	db, err := sqlite.Open(cfg.SQLitePath)
@@ -96,6 +99,7 @@ func main() {
 		LedgerService:      ledgerService,
 		ProcurementService: procurementService,
 		AuditService:       auditService,
+		AllowedOrigins:     cfg.AllowedOrigins,
 	})
 
 	addr := fmt.Sprintf("%s:%d", cfg.Host, cfg.Port)

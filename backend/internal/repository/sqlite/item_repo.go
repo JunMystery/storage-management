@@ -158,6 +158,27 @@ func (r *ItemRepo) SetBalance(ctx context.Context, itemID, locationID string, on
 }
 
 func (r *ItemRepo) AdjustBalance(ctx context.Context, itemID, locationID string, deltaOnHand int) error {
+	now := time.Now().UTC()
+	if deltaOnHand < 0 {
+		query := `
+			UPDATE consumable_balances
+			SET quantity_on_hand = quantity_on_hand + ?, updated_at = ?
+			WHERE item_id = ? AND location_id = ? AND (quantity_on_hand + ?) >= 0
+		`
+		res, err := r.db.ExecContext(ctx, query, deltaOnHand, now, itemID, locationID, deltaOnHand)
+		if err != nil {
+			return err
+		}
+		rows, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if rows == 0 {
+			return domain.ErrInsufficientBalance
+		}
+		return nil
+	}
+
 	query := `
 		INSERT INTO consumable_balances (id, item_id, location_id, quantity_on_hand, quantity_reserved, updated_at)
 		VALUES (?, ?, ?, ?, 0, ?)
@@ -165,7 +186,6 @@ func (r *ItemRepo) AdjustBalance(ctx context.Context, itemID, locationID string,
 			quantity_on_hand = quantity_on_hand + excluded.quantity_on_hand,
 			updated_at = excluded.updated_at
 	`
-	now := time.Now().UTC()
 	_, err := r.db.ExecContext(ctx, query, uuid.New().String(), itemID, locationID, deltaOnHand, now)
 	return err
 }

@@ -22,7 +22,7 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 
 	// Create prerequisite user & location & item
 	userID := uuid.NewString()
-	_ = userRepo.Create(ctx, &domain.User{
+	if err := userRepo.Create(ctx, &domain.User{
 		ID:           userID,
 		Username:     "auditor",
 		Email:        "auditor@test.local",
@@ -30,28 +30,34 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 		FullName:     "Lead Auditor",
 		Role:         domain.RoleAdmin,
 		IsActive:     true,
-	})
+	}); err != nil {
+		t.Fatalf("failed to create test user: %v", err)
+	}
 
 	locID := uuid.NewString()
-	_ = locRepo.Create(ctx, &domain.Location{
+	if err := locRepo.Create(ctx, &domain.Location{
 		ID:           locID,
 		Name:         "Room 101",
 		Code:         "RM101",
 		LocationType: "room",
 		IsActive:     true,
-	})
+	}); err != nil {
+		t.Fatalf("failed to create test location: %v", err)
+	}
 
 	itemID := uuid.NewString()
-	_ = itemRepo.Create(ctx, &domain.Item{
+	if err := itemRepo.Create(ctx, &domain.Item{
 		ID:            itemID,
 		SKU:           "CAT6-BLUE-1M",
 		Name:          "Cat6 Ethernet Cable 1m",
 		Category:      "cables",
 		UnitOfMeasure: "pcs",
-	})
+	}); err != nil {
+		t.Fatalf("failed to create test item: %v", err)
+	}
 
 	assetID := uuid.NewString()
-	_ = assetRepo.Create(ctx, &domain.Asset{
+	if err := assetRepo.Create(ctx, &domain.Asset{
 		ID:           assetID,
 		AssetTag:     "SRV-001",
 		SerialNumber: "SN123456",
@@ -60,9 +66,12 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 		ModelName:    "PowerEdge R740",
 		DeviceType:   "server",
 		LocationID:   &locID,
+		RackFace:     "front",
 		Status:       domain.AssetStatusDeployed,
 		Condition:    "good",
-	})
+	}); err != nil {
+		t.Fatalf("failed to create test asset: %v", err)
+	}
 
 	// 1. Test Invoice Creation & Listing
 	inv := &domain.Invoice{

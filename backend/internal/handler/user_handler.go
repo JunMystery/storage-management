@@ -70,7 +70,12 @@ func (h *UserHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	if err := h.userService.DeleteUser(r.Context(), id); err != nil {
+	callerUserID := ""
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		callerUserID = claims.UserID
+	}
+
+	if err := h.userService.DeleteUser(r.Context(), id, callerUserID); err != nil {
 		Error(w, err)
 		return
 	}

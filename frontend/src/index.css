@@ -23,3 +23,25 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #374151;
 }
+
+@layer utilities {
+  .card-hover {
+    @apply transition-all duration-200 transform-gpu hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-500/5 hover:border-slate-600;
+  }
+  .glass-panel {
+    @apply bg-surface/90 backdrop-blur-md border border-border/80 shadow-2xl;
+  }
+  .hardware-chassis {
+    background: linear-gradient(180deg, #161e2e 0%, #0d131f 100%);
+  }
+}
+
+/* Accessibility: Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

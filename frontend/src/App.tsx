@@ -44,15 +44,17 @@ export const AppContent: React.FC = () => {
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
       <main className="flex-1 min-w-0 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
-        {currentView === 'dashboard' && <DashboardView onNavigate={(v) => setCurrentView(v)} />}
-        {currentView === 'locations' && <LocationsView />}
-        {currentView === 'assets' && <AssetsView />}
-        {currentView === 'inventory' && <InventoryView />}
-        {currentView === 'transactions' && <TransactionsView />}
-        {currentView === 'procurement' && <ProcurementView />}
-        {currentView === 'audits' && <AuditView />}
-        {currentView === 'scanner' && <ScannerView />}
-        {currentView === 'users' && <UsersView />}
+        <div key={currentView} className="animate-view-fade">
+          {currentView === 'dashboard' && <DashboardView onNavigate={(v) => setCurrentView(v)} />}
+          {currentView === 'locations' && <LocationsView />}
+          {currentView === 'assets' && <AssetsView />}
+          {currentView === 'inventory' && <InventoryView />}
+          {currentView === 'transactions' && <TransactionsView />}
+          {currentView === 'procurement' && <ProcurementView />}
+          {currentView === 'audits' && <AuditView />}
+          {currentView === 'scanner' && <ScannerView />}
+          {currentView === 'users' && <UsersView />}
+        </div>
       </main>
 
       {/* Global Floating Detail Modals */}

@@ -29,7 +29,17 @@ func NewSPAHandler() *SPAHandler {
 	}
 }
 
+func (h *SPAHandler) applySecurityHeaders(w http.ResponseWriter) {
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+	w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';")
+}
+
 func (h *SPAHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h.applySecurityHeaders(w)
+
 	if h.fileSystem == nil {
 		http.NotFound(w, r)
 		return

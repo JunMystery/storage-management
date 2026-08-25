@@ -32,9 +32,10 @@ func (s *ProcurementService) CreateOrder(ctx context.Context, order *domain.Orde
 	if order.OrderType == "" {
 		order.OrderType = domain.OrderTypeInboundPO
 	}
-	if order.Status == "" {
-		order.Status = domain.OrderStatusPendingApproval
-	}
+	// Security: Enforce initial pending approval status server-side; client cannot self-approve
+	order.Status = domain.OrderStatusPendingApproval
+	order.ApprovedByUserID = nil
+
 	if err := s.orderRepo.CreateOrder(ctx, order); err != nil {
 		return nil, fmt.Errorf("failed to create order: %w", err)
 	}
@@ -103,37 +104,44 @@ func (s *ProcurementService) ReceiveOrderItem(
 		return errors.New("target receiving location must be specified")
 	}
 
-	// 1. Update line item fulfillment
-	if err := s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, quantity); err != nil {
-		return fmt.Errorf("failed to increment fulfillment: %w", err)
+	// 1. Build immutable movement ledger entry
+	entry := &domain.MovementLedgerEntry{
+		ID:             uuid.NewString(),
+		MovementType:   domain.MovementInbound,
+		ItemID:         &targetItem.ItemID,
+		DestLocationID: &locID,
+		Quantity:       quantity,
+		OrderID:        &order.ID,
+		PerformedBy:    userID,
+		Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
+		Timestamp:      time.Now().UTC(),
 	}
 
-	// 2. Adjust consumable balance at destination location
-	if s.itemRepo != nil {
-		if err := s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, quantity); err != nil {
-			return fmt.Errorf("failed to adjust inventory balance: %w", err)
+	// 2. Execute atomic receipt transaction (fulfillment + balance + ledger log in 1 TX)
+	if txRepo, ok := s.orderRepo.(interface {
+		ReceiveOrderItemTx(ctx context.Context, orderID, orderItemID, itemID, targetLocationID string, quantity int, ledgerEntry *domain.MovementLedgerEntry) error
+	}); ok {
+		if err := txRepo.ReceiveOrderItemTx(ctx, orderID, orderItemID, targetItem.ItemID, locID, quantity, entry); err != nil {
+			return fmt.Errorf("atomic receive failed: %w", err)
+		}
+	} else {
+		// Fallback for standalone repo mocks
+		if err := s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, quantity); err != nil {
+			return fmt.Errorf("failed to increment fulfillment: %w", err)
+		}
+		if s.itemRepo != nil {
+			if err := s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, quantity); err != nil {
+				return fmt.Errorf("failed to adjust inventory balance: %w", err)
+			}
+		}
+		if s.ledgerRepo != nil {
+			if err := s.ledgerRepo.Record(ctx, entry); err != nil {
+				return fmt.Errorf("failed to record movement ledger: %w", err)
+			}
 		}
 	}
 
-	// 3. Write immutable movement ledger entry
-	if s.ledgerRepo != nil {
-		entry := &domain.MovementLedgerEntry{
-			ID:             uuid.NewString(),
-			MovementType:   domain.MovementInbound,
-			ItemID:         &targetItem.ItemID,
-			DestLocationID: &locID,
-			Quantity:       quantity,
-			OrderID:        &order.ID,
-			PerformedBy:    userID,
-			Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
-			Timestamp:      time.Now().UTC(),
-		}
-		if err := s.ledgerRepo.Record(ctx, entry); err != nil {
-			return fmt.Errorf("failed to record movement ledger: %w", err)
-		}
-	}
-
-	// 4. Check if whole order is fulfilled
+	// 3. Check if whole order is fulfilled
 	refreshed, err := s.orderRepo.GetOrderByID(ctx, orderID)
 	if err == nil {
 		allFulfilled := true

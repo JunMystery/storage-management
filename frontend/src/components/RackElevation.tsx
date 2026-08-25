@@ -24,13 +24,26 @@ export const RackElevation: React.FC<RackElevationProps> = ({
   const getAssetColor = (status: string) => {
     switch (status) {
       case 'deployed':
-        return 'border-emerald-500/60 bg-emerald-950/40 text-emerald-300 hover:border-emerald-400';
+        return 'border-emerald-500/60 hardware-chassis text-emerald-300 hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/10';
       case 'reserved':
-        return 'border-amber-500/60 bg-amber-950/40 text-amber-300 hover:border-amber-400';
+        return 'border-amber-500/60 hardware-chassis text-amber-300 hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/10';
       case 'in_repair':
-        return 'border-rose-500/60 bg-rose-950/40 text-rose-300 hover:border-rose-400';
+        return 'border-rose-500/60 hardware-chassis text-rose-300 hover:border-rose-400 hover:shadow-lg hover:shadow-rose-500/10';
       default:
-        return 'border-slate-600 bg-slate-800/40 text-slate-300 hover:border-slate-400';
+        return 'border-slate-600 hardware-chassis text-slate-300 hover:border-slate-400';
+    }
+  };
+
+  const getStatusLed = (status: string) => {
+    switch (status) {
+      case 'deployed':
+        return <span className="w-2 h-2 rounded-full bg-emerald-400 animate-led-pulse shadow-sm shadow-emerald-400/50"></span>;
+      case 'reserved':
+        return <span className="w-2 h-2 rounded-full bg-amber-400 animate-led-pulse shadow-sm shadow-amber-400/50"></span>;
+      case 'in_repair':
+        return <span className="w-2 h-2 rounded-full bg-rose-400 animate-led-pulse shadow-sm shadow-rose-400/50"></span>;
+      default:
+        return <span className="w-2 h-2 rounded-full bg-slate-500"></span>;
     }
   };
 
@@ -70,7 +83,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
           {onMountSlot && (
             <button
               onClick={() => onMountSlot(1)}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition transform-gpu active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" /> Mount Device
             </button>
@@ -80,7 +93,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
           <div className="bg-surface-elevated p-1 rounded-lg border border-border flex text-xs">
             <button
               onClick={() => setSelectedFace('front')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-md font-medium transition-all transform-gpu ${
                 selectedFace === 'front' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -88,7 +101,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
             </button>
             <button
               onClick={() => setSelectedFace('rear')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-md font-medium transition-all transform-gpu ${
                 selectedFace === 'rear' ? 'bg-emerald-500 text-white shadow' : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -99,7 +112,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
           {/* Edit Mode Lock Button */}
           <button
             onClick={() => setIsEditMode(!isEditMode)}
-            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+            className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-all transform-gpu active:scale-95 ${
               isEditMode
                 ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30'
                 : 'bg-surface-elevated text-slate-400 border-border hover:text-white'
@@ -113,7 +126,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
 
       {/* 2D Elevation Canvas */}
       <div className="flex-1 overflow-y-auto mt-4 pr-1">
-        <div className="border-2 border-slate-700 rounded-lg bg-[#0B0F17] p-2">
+        <div className="border-2 border-slate-700/80 rounded-lg bg-[#0B0F17] p-2.5 shadow-inner">
           {uSlots.map((u) => {
             if (isSlotCovered(u)) {
               return null;
@@ -130,7 +143,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
                   key={u}
                   style={{ height: `${slotHeightPx}px` }}
                   onClick={() => onSelectAsset(asset)}
-                  className={`relative flex items-center justify-between px-3 mb-1 rounded border shadow-md cursor-pointer transition-all ${getAssetColor(
+                  className={`relative flex items-center justify-between px-3.5 mb-1.5 rounded-md border shadow-md cursor-pointer transition-all duration-150 transform-gpu hover:scale-[1.008] ${getAssetColor(
                     asset.status
                   )}`}
                 >
@@ -149,8 +162,9 @@ export const RackElevation: React.FC<RackElevationProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center space-x-2">
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-black/40 border border-white/10">
+                  <div className="flex items-center space-x-2.5">
+                    {getStatusLed(asset.status)}
+                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-black/50 border border-white/10">
                       {asset.status}
                     </span>
                   </div>
@@ -163,8 +177,8 @@ export const RackElevation: React.FC<RackElevationProps> = ({
               <div
                 key={u}
                 onClick={() => onMountSlot && (isEditMode ? onMountSlot(u) : undefined)}
-                className={`h-9 mb-1 flex items-center justify-between px-3 rounded border border-dashed border-slate-800 bg-[#0E131F]/50 transition-colors group ${
-                  isEditMode ? 'cursor-pointer hover:border-emerald-500/60 hover:bg-emerald-950/20' : 'text-slate-600'
+                className={`h-9 mb-1.5 flex items-center justify-between px-3 rounded border border-dashed border-slate-800/80 bg-[#0E131F]/40 transition-all group ${
+                  isEditMode ? 'cursor-pointer hover:border-emerald-500/60 hover:bg-emerald-950/30' : 'text-slate-600'
                 }`}
               >
                 <span className="font-mono text-xs font-semibold w-8 text-slate-500">U{u}</span>
@@ -177,7 +191,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
                         e.stopPropagation();
                         onMountSlot(u);
                       }}
-                      className="opacity-0 group-hover:opacity-100 px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
+                      className="opacity-0 group-hover:opacity-100 px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-semibold transition transform-gpu"
                     >
                       <Layers className="w-3 h-3 inline mr-1" />
                       Mount Here

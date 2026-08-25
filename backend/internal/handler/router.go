@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
 	"github.com/JunMystery/storage-management/backend/internal/service"
@@ -20,18 +21,30 @@ type RouterDependencies struct {
 	LedgerService      *service.LedgerService
 	ProcurementService *service.ProcurementService
 	AuditService       *service.AuditService
+	AllowedOrigins     []string
 }
 
 func NewRouter(deps RouterDependencies) *chi.Mux {
 	r := chi.NewRouter()
+
+	allowedOrigins := deps.AllowedOrigins
+	if len(allowedOrigins) == 0 {
+		allowedOrigins = []string{"http://localhost:5173", "http://localhost:11259", "http://127.0.0.1:5173", "http://127.0.0.1:11259"}
+	}
 
 	// 1. Global Middleware
 	r.Use(chiMiddleware.RequestID)
 	r.Use(chiMiddleware.RealIP)
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
+			next.ServeHTTP(w, r)
+		})
+	})
 	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"*"},
+		AllowedOrigins:   allowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
 		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
 		ExposedHeaders:   []string{"Link"},
@@ -41,6 +54,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 
 	// 2. Handlers Initialization
 	mw := NewMiddleware(deps.AuthService)
+	authLimiter := NewIPRateLimiter(30, time.Minute)
 	authH := NewAuthHandler(deps.AuthService)
 	userH := NewUserHandler(deps.UserService)
 	locH := NewLocationHandler(deps.LocationService)
@@ -59,8 +73,8 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	r.Route("/api/v1", func(api chi.Router) {
 		api.Route("/auth", func(auth chi.Router) {
 			auth.Get("/status", authH.GetStatus)
-			auth.Post("/setup", authH.Setup)
-			auth.Post("/login", authH.Login)
+			auth.With(authLimiter.Limit).Post("/setup", authH.Setup)
+			auth.With(authLimiter.Limit).Post("/login", authH.Login)
 			auth.Post("/refresh", authH.Refresh)
 			auth.Post("/logout", authH.Logout)
 			auth.With(mw.Authenticate).Get("/me", authH.Me)

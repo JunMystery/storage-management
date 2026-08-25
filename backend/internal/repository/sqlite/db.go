@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -40,6 +41,10 @@ func Open(dbPath string) (*DB, error) {
 			return nil, fmt.Errorf("failed to execute pragma '%s': %w", pragma, err)
 		}
 	}
+
+	db.SetMaxOpenConns(25)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(time.Hour)
 
 	return &DB{DB: db}, nil
 }
