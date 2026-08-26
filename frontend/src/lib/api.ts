@@ -37,6 +37,41 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
   return resData.data as T;
 }
 
+export interface BatchReceiveAssetsRequest {
+  order_id: string;
+  order_item_id?: string;
+  item_sku?: string;
+  target_location_id: string;
+  serial_numbers: string[];
+  asset_tag_prefix?: string;
+  manufacturer?: string;
+  model_name?: string;
+  device_type?: string;
+  form_factor_u?: number;
+  power_watts?: number;
+  purchase_cost?: number;
+  warranty_expiry?: string;
+  notes?: string;
+}
+
+export interface BatchReceiveAssetsResponse {
+  created_assets_count: number;
+  asset_ids: string[];
+  asset_tags: string[];
+  order_id: string;
+  order_status: string;
+}
+
+export interface GenerateAdHocPORequest {
+  item_sku?: string;
+  item_name?: string;
+  quantity: number;
+  unit_price?: number;
+  vendor_name?: string;
+  location_id?: string;
+  notes?: string;
+}
+
 export const api = {
   // Orders & Invoicing
   listOrders: (type?: string, status?: string) => {
@@ -51,6 +86,16 @@ export const api = {
     request<import('../types').Order>('/api/v1/orders', {
       method: 'POST',
       body: JSON.stringify(order),
+    }),
+  generateAdHocPO: (req: GenerateAdHocPORequest) =>
+    request<import('../types').Order>('/api/v1/orders/generate-adhoc-po', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
+  receiveAssets: (req: BatchReceiveAssetsRequest) =>
+    request<BatchReceiveAssetsResponse>('/api/v1/orders/receive-assets', {
+      method: 'POST',
+      body: JSON.stringify(req),
     }),
   approveOrder: (id: string) =>
     request<{ message: string }>(`/api/v1/orders/${id}/approve`, {

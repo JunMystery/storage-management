@@ -1,77 +1,113 @@
 import React from 'react';
 import { Order } from '../../types';
+import { usePagination } from '../../hooks/usePagination';
+import { Pagination } from '../common/Pagination';
+import { StatusBadge } from '../common/StatusBadge';
+import { Eye, CheckCircle, PackageCheck } from 'lucide-react';
 
 interface ProcurementOrdersTableProps {
   orders: Order[];
   onApprove: (id: string) => void;
   onReceive: (ord: Order) => void;
+  onSelectOrder?: (ord: Order) => void;
 }
 
 export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
   orders,
   onApprove,
   onReceive,
+  onSelectOrder,
 }) => {
+  const {
+    paginatedItems,
+    currentPage,
+    totalPages,
+    totalItems,
+    startIndex,
+    endIndex,
+    pageSize,
+    goToPage,
+    setPageSize,
+  } = usePagination(orders, { initialPageSize: 20 });
+
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-lg">
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-slate-300">
-          <thead className="bg-slate-800/60 text-slate-400 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-800">
+        <table className="w-full text-left text-xs text-slate-300">
+          <thead className="bg-surface-elevated/80 text-slate-400 uppercase text-[10px] tracking-wider font-semibold border-b border-border">
             <tr>
-              <th className="px-6 py-4">Order #</th>
-              <th className="px-6 py-4">Type</th>
-              <th className="px-6 py-4">Status</th>
-              <th className="px-6 py-4">Line Items</th>
-              <th className="px-6 py-4">Date</th>
-              <th className="px-6 py-4 text-right">Actions</th>
+              <th className="px-5 py-3.5">Order #</th>
+              <th className="px-5 py-3.5">Type</th>
+              <th className="px-5 py-3.5">Status</th>
+              <th className="px-5 py-3.5">Line Items</th>
+              <th className="px-5 py-3.5">Created Date</th>
+              <th className="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/60">
-            {orders.length === 0 ? (
+          <tbody className="divide-y divide-border text-slate-200">
+            {totalItems === 0 ? (
               <tr>
-                <td colSpan={6} className="text-center py-8 text-slate-500">
-                  No orders found
+                <td colSpan={6} className="text-center py-10 text-slate-500 italic">
+                  No purchase or dispatch orders found.
                 </td>
               </tr>
             ) : (
-              orders.map((ord) => (
-                <tr key={ord.id} className="hover:bg-slate-800/30 transition">
-                  <td className="px-6 py-4 font-mono font-medium text-slate-200">{ord.order_number}</td>
-                  <td className="px-6 py-4">
-                    <span className="text-xs uppercase text-slate-400">{ord.order_type}</span>
+              paginatedItems.map((ord) => (
+                <tr
+                  key={ord.id}
+                  onClick={() => onSelectOrder?.(ord)}
+                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                >
+                  <td className="px-5 py-3.5 font-mono font-bold text-white group-hover:text-sky-400 transition-colors">
+                    {ord.order_number}
                   </td>
-                  <td className="px-6 py-4">
-                    <span
-                      className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                        ord.status === 'completed'
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : ord.status === 'approved'
-                          ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
-                          : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      }`}
-                    >
-                      {ord.status}
-                    </span>
+                  <td className="px-5 py-3.5">
+                    <StatusBadge status={ord.order_type} size="sm" />
                   </td>
-                  <td className="px-6 py-4 text-xs text-slate-400">{ord.items?.length || 0} line item(s)</td>
-                  <td className="px-6 py-4 text-xs text-slate-400">{new Date(ord.created_at).toLocaleDateString()}</td>
-                  <td className="px-6 py-4 text-right space-x-2">
+                  <td className="px-5 py-3.5">
+                    <StatusBadge status={ord.status} size="sm" />
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-slate-300 font-mono">
+                    {ord.items?.length || 0} line item(s)
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-slate-400">
+                    {new Date(ord.created_at).toLocaleDateString()}
+                  </td>
+                  <td className="px-5 py-3.5 text-right space-x-2">
                     {ord.status === 'pending_approval' && (
                       <button
-                        onClick={() => onApprove(ord.id)}
-                        className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold transition"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onApprove(ord.id);
+                        }}
+                        className="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-all"
                       >
+                        <CheckCircle className="w-3.5 h-3.5 inline mr-1" />
                         Approve
                       </button>
                     )}
                     {ord.status !== 'completed' && (
                       <button
-                        onClick={() => onReceive(ord)}
-                        className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReceive(ord);
+                        }}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm shadow-emerald-900/30 transition-all"
                       >
+                        <PackageCheck className="w-3.5 h-3.5 inline mr-1" />
                         Receive
                       </button>
                     )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectOrder?.(ord);
+                      }}
+                      className="p-1 rounded-lg bg-surface-elevated hover:bg-surface border border-border text-slate-400 hover:text-white transition-colors"
+                      title="View Full Order Details"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
                   </td>
                 </tr>
               ))
@@ -79,6 +115,17 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        pageSize={pageSize}
+        onPageChange={goToPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 };

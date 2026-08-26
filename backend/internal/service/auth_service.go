@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/argon2"
 )
@@ -28,13 +27,6 @@ type AuthTokens struct {
 	RefreshToken     string       `json:"refresh_token"`
 	ExpiresInSeconds int64        `json:"expires_in_seconds"`
 	User             *domain.User `json:"user"`
-}
-
-type JWTClaims struct {
-	UserID   string      `json:"sub"`
-	Username string      `json:"username"`
-	Role     domain.Role `json:"role"`
-	jwt.RegisteredClaims
 }
 
 func NewAuthService(userRepo domain.UserRepository, jwtSecret string, tokenTTLHour int) *AuthService {

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Asset } from '../../types';
+import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 
 interface UnmountedAssetSelectorProps {
   initialAsset?: Asset | null;
@@ -14,6 +15,12 @@ export const UnmountedAssetSelector: React.FC<UnmountedAssetSelectorProps> = ({
   selectedAssetId,
   onSelectAssetId,
 }) => {
+  const assetOptions: ComboBoxOption[] = availableAssets.map((a) => ({
+    value: a.id,
+    label: `${a.asset_tag} — ${a.manufacturer} ${a.model_name} (${a.form_factor_u}U)`,
+    sublabel: `SN: ${a.serial_number}${a.primary_ip ? ` | IP: ${a.primary_ip}` : ''}`,
+  }));
+
   return (
     <div>
       <label className="text-xs font-semibold text-slate-300 block mb-1.5">Select Hardware Device</label>
@@ -27,17 +34,13 @@ export const UnmountedAssetSelector: React.FC<UnmountedAssetSelectorProps> = ({
           No unmounted or in-stock hardware devices available. Register a device first.
         </div>
       ) : (
-        <select
+        <ComboBox
+          options={assetOptions}
           value={selectedAssetId}
-          onChange={(e) => onSelectAssetId(e.target.value)}
-          className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-        >
-          {availableAssets.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.asset_tag} — {a.manufacturer} {a.model_name} ({a.form_factor_u}U, SN: {a.serial_number})
-            </option>
-          ))}
-        </select>
+          onChange={onSelectAssetId}
+          placeholder="Search and select a hardware device..."
+          searchPlaceholder="Search tag, model, serial, or IP..."
+        />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { Location } from '../../types';
-import { Folder, MapPin, Plus, Edit2, Trash2, ChevronRight } from 'lucide-react';
+import { searchCollection } from '../../lib/searchEngine';
+import { Folder, MapPin, Plus, Edit2, Trash2, ChevronRight, Search } from 'lucide-react';
 
 interface FacilityTopologyNavProps {
   locations: Location[];
@@ -12,6 +13,10 @@ interface FacilityTopologyNavProps {
   onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
 }
 
+const LOCATION_SEARCH_EXTRACTORS = [
+  (l: Location) => [l.name, l.code, l.location_type, l.name_path, l.id_path],
+];
+
 export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
   locations,
   selectedLocation,
@@ -21,11 +26,17 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
   onOpenEditModal,
   onDeleteLocation,
 }) => {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const filteredLocations = useMemo(() => {
+    return searchCollection(locations, searchQuery, LOCATION_SEARCH_EXTRACTORS);
+  }, [locations, searchQuery]);
+
   return (
-    <div className="bg-surface rounded-xl border border-border p-5 shadow-lg flex flex-col h-full overflow-hidden">
-      <div className="flex items-center justify-between pb-4 border-b border-border">
-        <h3 className="font-bold text-white tracking-wide flex items-center space-x-2">
-          <Folder className="w-5 h-5 text-emerald-400" />
+    <div className="bg-surface rounded-xl border border-border p-4 sm:p-5 shadow-lg flex flex-col h-full overflow-hidden">
+      <div className="flex items-center justify-between pb-3 border-b border-border">
+        <h3 className="font-bold text-white tracking-wide flex items-center space-x-2 text-sm">
+          <Folder className="w-4 h-4 text-emerald-400" />
           <span>Facility Topology</span>
         </h3>
         <button
@@ -36,28 +47,44 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto mt-4 space-y-1 pr-1">
+      {/* Instant Search Bar */}
+      <div className="mt-3 relative">
+        <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Filter topology tree..."
+          className="w-full bg-surface-elevated border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
+        />
+      </div>
+
+      <div className="flex-1 overflow-y-auto mt-3 space-y-1 pr-1">
         {isLoading ? (
           <div className="text-xs text-slate-400 py-4 text-center">Loading spatial tree...</div>
-        ) : locations.length === 0 ? (
+        ) : filteredLocations.length === 0 ? (
           <div className="text-xs text-slate-400 py-8 text-center space-y-3">
-            <p>No locations configured yet.</p>
-            <button
-              onClick={() => onOpenAddModal()}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold"
-            >
-              + Create Site / Room
-            </button>
+            <p>{searchQuery ? 'No matching locations found.' : 'No locations configured yet.'}</p>
+            {!searchQuery && (
+              <button
+                onClick={() => onOpenAddModal()}
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold"
+              >
+                + Create Site / Room
+              </button>
+            )}
           </div>
         ) : (
-          locations.map((loc) => {
+          filteredLocations.map((loc) => {
             const isRack = loc.location_type === 'rack';
             const isSelected = selectedLocation?.id === loc.id;
+            const indentPadding = searchQuery ? 8 : (loc.level_depth || 0) * 14 + 8;
+
             return (
               <div
                 key={loc.id}
                 onClick={() => onSelectLocation(loc)}
-                style={{ paddingLeft: `${loc.level_depth * 14 + 8}px` }}
+                style={{ paddingLeft: `${indentPadding}px` }}
                 className={`group py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
                   isSelected
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'

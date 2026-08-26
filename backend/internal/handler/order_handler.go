@@ -67,6 +67,48 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	JSON(w, http.StatusCreated, order)
 }
 
+func (h *OrderHandler) GenerateAdHocPO(w http.ResponseWriter, r *http.Request) {
+	var req domain.GenerateAdHocPORequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	userID := "system"
+	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	if claims != nil {
+		userID = claims.UserID
+	}
+
+	order, err := h.procurementService.GenerateAdHocPO(r.Context(), req, userID)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, order)
+}
+
+func (h *OrderHandler) ReceiveAssets(w http.ResponseWriter, r *http.Request) {
+	var req domain.BatchReceiveAssetsRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	userID := "system"
+	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	if claims != nil {
+		userID = claims.UserID
+	}
+
+	res, err := h.procurementService.BatchReceiveAssets(r.Context(), req, userID)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, res)
+}
+
 func (h *OrderHandler) ApproveOrder(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	userID := "system"

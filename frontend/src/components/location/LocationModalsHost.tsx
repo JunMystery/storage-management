@@ -71,6 +71,7 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
       {showRelocateModal && (
         <RelocateAssetModal
           initialAsset={relocateAssetTarget}
+          targetLocation={selectedLocation}
           locationsList={locations}
           onClose={onCloseRelocateModal}
           onSuccess={onRelocateSuccess}

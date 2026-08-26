@@ -100,6 +100,41 @@ type Transfer struct {
 	CompletedAt        *time.Time     `json:"completed_at,omitempty"`
 }
 
+type BatchReceiveAssetsRequest struct {
+	OrderID          string   `json:"order_id"`
+	OrderItemID      string   `json:"order_item_id"`
+	ItemSKU          string   `json:"item_sku"`
+	TargetLocationID string   `json:"target_location_id"`
+	SerialNumbers    []string `json:"serial_numbers"`
+	AssetTagPrefix   string   `json:"asset_tag_prefix"`
+	Manufacturer     string   `json:"manufacturer"`
+	ModelName        string   `json:"model_name"`
+	DeviceType       string   `json:"device_type"`
+	FormFactorU      int      `json:"form_factor_u"`
+	PowerWatts       int      `json:"power_watts"`
+	PurchaseCost     float64  `json:"purchase_cost"`
+	WarrantyExpiry   *string  `json:"warranty_expiry"`
+	Notes            string   `json:"notes"`
+}
+
+type BatchReceiveAssetsResponse struct {
+	CreatedAssetsCount int      `json:"created_assets_count"`
+	AssetIDs           []string `json:"asset_ids"`
+	AssetTags          []string `json:"asset_tags"`
+	OrderID            string   `json:"order_id"`
+	OrderStatus        string   `json:"order_status"`
+}
+
+type GenerateAdHocPORequest struct {
+	ItemSKU     string  `json:"item_sku"`
+	ItemName    string  `json:"item_name"`
+	Quantity    int     `json:"quantity"`
+	UnitPrice   float64 `json:"unit_price"`
+	VendorName  string  `json:"vendor_name"`
+	LocationID  string  `json:"location_id"`
+	Notes       string  `json:"notes"`
+}
+
 type OrderRepository interface {
 	CreateOrder(ctx context.Context, order *Order) error
 	GetOrderByID(ctx context.Context, id string) (*Order, error)

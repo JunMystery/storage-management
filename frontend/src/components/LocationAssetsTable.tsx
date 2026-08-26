@@ -1,19 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { Location, Asset } from '../types';
 import { request } from '../lib/api';
-import { MapPin, Plus, Layers, ArrowRightLeft, Eye } from 'lucide-react';
+import { MapPin, Plus, Layers, ArrowRightLeft, Edit, Trash2 } from 'lucide-react';
+import { SpatialLocationVisualizer } from './location/SpatialLocationVisualizer';
 
 interface LocationAssetsTableProps {
   location: Location;
+  childLocations?: Location[];
+  allAssets?: Asset[];
+  onSelectLocation?: (loc: Location) => void;
   onSelectAsset: (asset: Asset) => void;
   onOpenRelocate: (asset?: Asset) => void;
-  onOpenMount: (asset?: Asset) => void;
+  onOpenMount: (asset?: Asset, rack?: Location) => void;
   onEditLocation: () => void;
   onDeleteLocation: () => void;
 }
 
 export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
   location,
+  childLocations = [],
+  allAssets = [],
+  onSelectLocation,
   onSelectAsset,
   onOpenRelocate,
   onOpenMount,
@@ -39,117 +46,147 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
     fetchLocationAssets();
   }, [location.id]);
 
+  const hasSubLocations = childLocations.length > 0;
+
   return (
-    <div className="bg-surface rounded-xl border border-border p-6 shadow-xl flex flex-col h-full overflow-hidden">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-border">
+    <div className="bg-surface rounded-xl border border-border p-5 shadow-xl flex flex-col h-full overflow-y-auto space-y-4">
+      {/* Top Header & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
-          <div className="flex items-center space-x-3">
-            <h2 className="text-xl font-bold text-white tracking-wide">{location.name}</h2>
-            <span className="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-xs px-2.5 py-0.5 rounded-full capitalize font-semibold">
+          <div className="flex items-center space-x-2.5">
+            <h2 className="text-lg font-bold text-white tracking-wide">{location.name}</h2>
+            <span className="bg-sky-500/10 text-sky-400 border border-sky-500/30 text-[11px] px-2.5 py-0.5 rounded-full capitalize font-semibold">
               {location.location_type}
             </span>
           </div>
-          <span className="text-xs text-slate-400 font-mono mt-0.5 block">{location.name_path}</span>
+          <span className="text-xs text-slate-400 font-mono mt-0.5 block">{location.name_path || location.name}</span>
         </div>
 
         <div className="flex items-center space-x-2">
           <button
             onClick={() => onOpenRelocate()}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-900/20 transition"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95"
+            title="Place multiple or single hardware assets here"
           >
-            <Plus className="w-4 h-4" /> Place Asset Here
+            <Plus className="w-3.5 h-3.5" /> Place Asset(s) Here
           </button>
           <button
             onClick={onEditLocation}
-            className="px-3 py-2 bg-surface-elevated hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition"
+            className="p-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+            title="Edit Location Profile"
           >
-            Edit
+            <Edit className="w-4 h-4" />
           </button>
           <button
             onClick={onDeleteLocation}
-            className="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl text-xs font-semibold transition"
+            className="p-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 rounded-xl text-xs font-semibold transition"
+            title="Delete Location"
           >
-            Delete
+            <Trash2 className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Assets Table */}
-      <div className="flex-1 overflow-y-auto mt-4 rounded-xl border border-border/80 bg-surface-elevated/30">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-surface-elevated text-slate-400 font-semibold border-b border-border uppercase tracking-wider sticky top-0">
-            <tr>
-              <th className="py-3 px-4">Asset Tag</th>
-              <th className="py-3 px-4">Make & Model</th>
-              <th className="py-3 px-4">Category</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {isLoading ? (
+      {/* 1. Rich Spatial Layout for Sub-Bays (Racks, Shelves, Rooms) */}
+      {hasSubLocations && onSelectLocation && (
+        <SpatialLocationVisualizer
+          location={location}
+          childLocations={childLocations}
+          locationAssets={assets}
+          allAssets={allAssets}
+          onSelectLocation={onSelectLocation}
+          onSelectAsset={onSelectAsset}
+          onOpenRelocate={() => onOpenRelocate()}
+          onOpenMount={(rack) => onOpenMount(undefined, rack)}
+        />
+      )}
+
+      {/* 2. Direct Hardware Assets Placed on this Location Node */}
+      <div className="space-y-2 pt-2">
+        <div className="flex items-center justify-between">
+          <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">
+            Directly Placed Equipment ({assets.length})
+          </span>
+        </div>
+
+        <div className="rounded-xl border border-border/80 bg-surface-elevated/30 overflow-hidden">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surface-elevated text-slate-400 font-semibold border-b border-border uppercase tracking-wider">
               <tr>
-                <td colSpan={5} className="py-8 text-center text-slate-400">Loading location assets...</td>
+                <th className="py-2.5 px-3">Asset Tag</th>
+                <th className="py-2.5 px-3">Make & Model</th>
+                <th className="py-2.5 px-3">Category</th>
+                <th className="py-2.5 px-3">Status</th>
+                <th className="py-2.5 px-3 text-right">Actions</th>
               </tr>
-            ) : assets.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-12 text-center text-slate-400 space-y-3">
-                  <MapPin className="w-8 h-8 text-slate-600 mx-auto" />
-                  <p>No hardware assets placed at this location yet.</p>
-                  <button
-                    onClick={() => onOpenRelocate()}
-                    className="px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow transition"
-                  >
-                    + Place Asset on {location.name}
-                  </button>
-                </td>
-              </tr>
-            ) : (
-              assets.map((asset) => (
-                <tr key={asset.id} className="hover:bg-surface-elevated/60 transition-colors">
-                  <td className="py-3.5 px-4 font-mono font-bold text-white">{asset.asset_tag}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="font-semibold text-white block">{asset.manufacturer} {asset.model_name}</span>
-                    <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 capitalize">{asset.device_type} ({asset.form_factor_u}U)</td>
-                  <td className="py-3.5 px-4">
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      {asset.status}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right space-x-1.5">
+            </thead>
+            <tbody className="divide-y divide-border">
+              {isLoading ? (
+                <tr>
+                  <td colSpan={5} className="py-6 text-center text-slate-400">Loading location assets...</td>
+                </tr>
+              ) : assets.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-8 text-center text-slate-400 space-y-2">
+                    <MapPin className="w-6 h-6 text-slate-600 mx-auto" />
+                    <p className="text-xs">No direct equipment assigned to {location.name}.</p>
                     <button
-                      onClick={() => onOpenMount(asset)}
-                      title="Mount to Rack"
-                      className="px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded text-[11px] font-semibold transition"
+                      onClick={() => onOpenRelocate()}
+                      className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow transition"
                     >
-                      <Layers className="w-3 h-3 inline mr-1" />
-                      Mount
-                    </button>
-                    <button
-                      onClick={() => onOpenRelocate(asset)}
-                      title="Relocate to another shelf or room"
-                      className="px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded text-[11px] font-semibold transition"
-                    >
-                      <ArrowRightLeft className="w-3 h-3 inline mr-1" />
-                      Move
-                    </button>
-                    <button
-                      onClick={() => onSelectAsset(asset)}
-                      title="View Details"
-                      className="px-2.5 py-1 bg-surface-elevated hover:bg-slate-700 text-slate-300 rounded text-[11px] font-semibold transition"
-                    >
-                      <Eye className="w-3 h-3 inline mr-1" />
-                      View
+                      + Place Asset on {location.name}
                     </button>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                assets.map((asset) => (
+                  <tr
+                    key={asset.id}
+                    onClick={() => onSelectAsset(asset)}
+                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                    title="Click to view detailed asset profile"
+                  >
+                    <td className="py-2.5 px-3 font-mono font-bold text-emerald-400 group-hover:underline">{asset.asset_tag}</td>
+                    <td className="py-2.5 px-3">
+                      <span className="font-semibold text-white block">{asset.manufacturer} {asset.model_name}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-300 capitalize">{asset.device_type} ({asset.form_factor_u}U)</td>
+                    <td className="py-2.5 px-3">
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        {asset.status}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right space-x-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenMount(asset);
+                        }}
+                        title="Mount to Rack"
+                        className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
+                      >
+                        <Layers className="w-3 h-3 inline mr-0.5" /> Mount
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenRelocate(asset);
+                        }}
+                        title="Relocate"
+                        className="px-2 py-0.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded text-[10px] font-semibold transition"
+                      >
+                        <ArrowRightLeft className="w-3 h-3 inline mr-0.5" /> Move
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

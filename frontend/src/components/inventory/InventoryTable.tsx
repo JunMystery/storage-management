@@ -1,18 +1,34 @@
 import React from 'react';
 import { Item } from '../../types';
+import { usePagination } from '../../hooks/usePagination';
+import { Pagination } from '../common/Pagination';
 import { Package, ArrowUpDown } from 'lucide-react';
 
 interface InventoryTableProps {
   items: Item[];
   isLoading: boolean;
   onAdjustItem: (item: Item) => void;
+  onSelectItem?: (item: Item) => void;
 }
 
 export const InventoryTable: React.FC<InventoryTableProps> = ({
   items,
   isLoading,
   onAdjustItem,
+  onSelectItem,
 }) => {
+  const {
+    paginatedItems,
+    currentPage,
+    totalPages,
+    totalItems,
+    startIndex,
+    endIndex,
+    pageSize,
+    goToPage,
+    setPageSize,
+  } = usePagination(items, { initialPageSize: 20 });
+
   return (
     <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
       <div className="overflow-x-auto">
@@ -35,7 +51,7 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                   Loading inventory catalog...
                 </td>
               </tr>
-            ) : items.length === 0 ? (
+            ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <Package className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -43,16 +59,20 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                 </td>
               </tr>
             ) : (
-              items.map((item) => {
+              paginatedItems.map((item) => {
                 const maxCap = item.max_stock_level > 0 ? item.max_stock_level : 100;
                 const pct = Math.min(100, Math.round((item.total_on_hand / maxCap) * 100));
                 const isLow = item.total_on_hand <= item.min_stock_alert && item.total_on_hand > 0;
                 const isOut = item.total_on_hand <= 0;
 
                 return (
-                  <tr key={item.id} className="hover:bg-surface-elevated/40 transition-colors">
+                  <tr
+                    key={item.id}
+                    onClick={() => onSelectItem?.(item)}
+                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                  >
                     <td className="px-4 py-3.5">
-                      <div className="font-mono font-bold text-emerald-400 text-sm">{item.sku}</div>
+                      <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{item.sku}</div>
                       <div className="text-white font-medium mt-0.5">{item.name}</div>
                     </td>
                     <td className="px-4 py-3.5">
@@ -91,7 +111,10 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <button
-                        onClick={() => onAdjustItem(item)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onAdjustItem(item);
+                        }}
                         className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 border border-border hover:border-emerald-500/30 text-emerald-400 text-xs font-semibold transition-all"
                       >
                         <ArrowUpDown className="w-3 h-3 inline mr-1" />
@@ -105,6 +128,17 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        pageSize={pageSize}
+        onPageChange={goToPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 };

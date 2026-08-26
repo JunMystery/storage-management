@@ -86,7 +86,7 @@ func main() {
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
-	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo)
+	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
 
 	// 5. Assemble Router & Server

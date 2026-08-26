@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Location, Asset } from '../types';
 import { request, api } from '../lib/api';
 import { RackElevation } from '../components/RackElevation';
@@ -10,6 +10,7 @@ import { MapPin } from 'lucide-react';
 
 export const LocationsView: React.FC = () => {
   const [locations, setLocations] = useState<Location[]>([]);
+  const [allAssets, setAllAssets] = useState<Asset[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
   const [rackAssets, setRackAssets] = useState<Asset[]>([]);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
@@ -23,21 +24,27 @@ export const LocationsView: React.FC = () => {
   const [showMountModal, setShowMountModal] = useState<boolean>(false);
   const [mountSlot, setMountSlot] = useState<number>(1);
   const [mountAssetTarget, setMountAssetTarget] = useState<Asset | null>(null);
+  const [targetRackForMount, setTargetRackForMount] = useState<Location | null>(null);
 
   const [showRelocateModal, setShowRelocateModal] = useState<boolean>(false);
   const [relocateAssetTarget, setRelocateAssetTarget] = useState<Asset | null>(null);
 
-  const loadTree = async () => {
+  const loadData = async () => {
     try {
       setIsLoading(true);
-      const res = await request<Location[]>('/api/v1/locations/tree');
-      setLocations(res || []);
-      if (!selectedLocation && res && res.length > 0) {
-        const firstRack = res.find((l) => l.location_type === 'rack') || res[0];
+      const [locsRes, assetsRes] = await Promise.all([
+        request<Location[]>('/api/v1/locations/tree'),
+        request<Asset[]>('/api/v1/assets'),
+      ]);
+      const locList = locsRes || [];
+      setLocations(locList);
+      setAllAssets(assetsRes || []);
+      if (!selectedLocation && locList.length > 0) {
+        const firstRack = locList.find((l) => l.location_type === 'rack') || locList[0];
         setSelectedLocation(firstRack);
       }
     } catch (err) {
-      console.error('Failed to load locations:', err);
+      console.error('Failed to load locations & assets:', err);
     } finally {
       setIsLoading(false);
     }
@@ -53,7 +60,7 @@ export const LocationsView: React.FC = () => {
   };
 
   useEffect(() => {
-    loadTree();
+    loadData();
   }, []);
 
   useEffect(() => {
@@ -62,15 +69,21 @@ export const LocationsView: React.FC = () => {
     }
   }, [selectedLocation]);
 
+  const childLocations = useMemo(() => {
+    if (!selectedLocation) return [];
+    return locations.filter((l) => l.parent_id === selectedLocation.id);
+  }, [locations, selectedLocation]);
+
   const handleUnmount = async (assetId: string) => {
     try {
       await request(`/api/v1/assets/${assetId}/unmount`, { method: 'POST' });
       if (selectedLocation?.location_type === 'rack') {
         loadRackElevation(selectedLocation.id);
       }
+      loadData();
       setSelectedAsset(null);
-    } catch (err) {
-      alert((err as Error).message);
+    } catch (err: any) {
+      alert(err.message || 'Failed to unmount asset');
     }
   };
 
@@ -84,7 +97,7 @@ export const LocationsView: React.FC = () => {
       if (selectedLocation?.id === loc.id) {
         setSelectedLocation(null);
       }
-      loadTree();
+      loadData();
     } catch (err: any) {
       alert(err.message || 'Failed to delete location');
     }
@@ -102,9 +115,10 @@ export const LocationsView: React.FC = () => {
     setShowLocationModal(true);
   };
 
-  const openMountSlot = (u: number, asset?: Asset) => {
+  const openMountSlot = (u: number, asset?: Asset, rackOverride?: Location) => {
     setMountSlot(u);
     setMountAssetTarget(asset || null);
+    setTargetRackForMount(rackOverride || (selectedLocation?.location_type === 'rack' ? selectedLocation : null));
     setShowMountModal(true);
   };
 
@@ -114,7 +128,7 @@ export const LocationsView: React.FC = () => {
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[calc(100vh-8rem)]">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 h-[calc(100vh-7.5rem)]">
       <FacilityTopologyNav
         locations={locations}
         selectedLocation={selectedLocation}
@@ -125,7 +139,7 @@ export const LocationsView: React.FC = () => {
         onDeleteLocation={handleDeleteLocation}
       />
 
-      <div className="lg:col-span-2 h-full flex flex-col">
+      <div className="lg:col-span-2 h-full flex flex-col min-w-0">
         {selectedLocation?.location_type === 'rack' ? (
           <RackElevation
             rack={selectedLocation}
@@ -136,9 +150,12 @@ export const LocationsView: React.FC = () => {
         ) : selectedLocation ? (
           <LocationAssetsTable
             location={selectedLocation}
+            childLocations={childLocations}
+            allAssets={allAssets}
+            onSelectLocation={(loc) => setSelectedLocation(loc)}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
             onOpenRelocate={(asset) => openRelocate(asset)}
-            onOpenMount={(asset) => openMountSlot(1, asset)}
+            onOpenMount={(asset, rack) => openMountSlot(1, asset, rack)}
             onEditLocation={() => openEditModal(null, selectedLocation)}
             onDeleteLocation={() => handleDeleteLocation(null, selectedLocation)}
           />
@@ -170,20 +187,21 @@ export const LocationsView: React.FC = () => {
         locations={locations}
         defaultParentId={defaultParentId}
         onCloseLocationModal={() => setShowLocationModal(false)}
-        onLocationSuccess={loadTree}
+        onLocationSuccess={loadData}
         showMountModal={showMountModal}
         mountAssetTarget={mountAssetTarget}
-        selectedLocation={selectedLocation}
+        selectedLocation={targetRackForMount || selectedLocation}
         mountSlot={mountSlot}
         onCloseMountModal={() => {
           setShowMountModal(false);
           setMountAssetTarget(null);
+          setTargetRackForMount(null);
         }}
         onMountSuccess={() => {
           if (selectedLocation?.location_type === 'rack') {
             loadRackElevation(selectedLocation.id);
           }
-          loadTree();
+          loadData();
         }}
         showRelocateModal={showRelocateModal}
         relocateAssetTarget={relocateAssetTarget}
@@ -195,7 +213,7 @@ export const LocationsView: React.FC = () => {
           if (selectedLocation?.location_type === 'rack') {
             loadRackElevation(selectedLocation.id);
           }
-          loadTree();
+          loadData();
         }}
       />
     </div>

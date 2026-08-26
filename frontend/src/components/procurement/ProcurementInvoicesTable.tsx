@@ -1,11 +1,25 @@
 import React from 'react';
 import { Invoice } from '../../types';
+import { usePagination } from '../../hooks/usePagination';
+import { Pagination } from '../common/Pagination';
 
 interface ProcurementInvoicesTableProps {
   invoices: Invoice[];
 }
 
 export const ProcurementInvoicesTable: React.FC<ProcurementInvoicesTableProps> = ({ invoices }) => {
+  const {
+    paginatedItems,
+    currentPage,
+    totalPages,
+    totalItems,
+    startIndex,
+    endIndex,
+    pageSize,
+    goToPage,
+    setPageSize,
+  } = usePagination(invoices, { initialPageSize: 20 });
+
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
       <div className="overflow-x-auto">
@@ -20,14 +34,14 @@ export const ProcurementInvoicesTable: React.FC<ProcurementInvoicesTableProps> =
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60">
-            {invoices.length === 0 ? (
+            {totalItems === 0 ? (
               <tr>
                 <td colSpan={5} className="text-center py-8 text-slate-500">
                   No invoices recorded
                 </td>
               </tr>
             ) : (
-              invoices.map((inv) => (
+              paginatedItems.map((inv) => (
                 <tr key={inv.id} className="hover:bg-slate-800/30 transition">
                   <td className="px-6 py-4 font-mono font-medium text-slate-200">{inv.invoice_number}</td>
                   <td className="px-6 py-4 text-slate-300">{inv.entity_name}</td>
@@ -46,6 +60,17 @@ export const ProcurementInvoicesTable: React.FC<ProcurementInvoicesTableProps> =
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        pageSize={pageSize}
+        onPageChange={goToPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 };

@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Users, UserPlus, Search, RefreshCw } from 'lucide-react';
 import { User } from '../types';
 import { request } from '../lib/api';
+import { searchCollection } from '../lib/searchEngine';
 import { CreateUserModal, EditUserModal } from '../components/UserModals';
 import { UserTable } from '../components/user/UserTable';
+
+const USER_SEARCH_EXTRACTORS = [
+  (u: User) => [u.username, u.full_name, u.email, u.role],
+];
 
 export const UsersView: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -40,32 +45,25 @@ export const UsersView: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter((u) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      u.username.toLowerCase().includes(q) ||
-      u.full_name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
-      u.role.toLowerCase().includes(q)
-    );
-  });
+  const filteredUsers = useMemo(() => {
+    return searchCollection(users, searchQuery, USER_SEARCH_EXTRACTORS);
+  }, [users, searchQuery]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3.5">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-white tracking-wide flex items-center space-x-2.5">
-            <Users className="w-6 h-6 text-emerald-400" />
+            <Users className="w-5 h-5 text-emerald-400" />
             <span>User Management & Permissions</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-400 mt-0.5">
             Create users, assign access roles, and toggle show/hide screen visibility permissions per user.
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2.5">
           <button
             onClick={loadUsers}
             title="Refresh user list"
@@ -75,7 +73,7 @@ export const UsersView: React.FC = () => {
           </button>
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 transition-all"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 transition-all"
           >
             <UserPlus className="w-4 h-4" />
             <span>New User</span>
@@ -84,9 +82,9 @@ export const UsersView: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-surface border border-border rounded-xl p-4 shadow-md flex items-center justify-between">
+      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex items-center justify-between">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-2 text-slate-400" />
           <input
             type="text"
             placeholder="Search by username, name, email, or role..."
@@ -96,7 +94,7 @@ export const UsersView: React.FC = () => {
           />
         </div>
         <div className="text-xs text-slate-400">
-          Total Users: <span className="font-mono text-white font-bold">{users.length}</span>
+          Total Users: <span className="font-mono text-white font-bold">{filteredUsers.length}</span>
         </div>
       </div>
 

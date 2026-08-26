@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from './context/AuthContext';
+import { NavigationProvider, useAppNavigation } from './context/NavigationContext';
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
 import { LocationsView } from './views/LocationsView';
@@ -13,11 +14,13 @@ import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
 import { EntityDetailProvider } from './components/details/EntityDetailContext';
 import { AssetDetailModal } from './components/details/AssetDetailModal';
-import { ItemDetailModal } from './components/details/ItemDetailModal';
+import { ItemQuickModal } from './components/details/ItemQuickModal';
+import { OrderQuickModal } from './components/details/OrderQuickModal';
+import { TransactionQuickModal } from './components/details/TransactionQuickModal';
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
-  const [currentView, setCurrentView] = useState<string>('dashboard');
+  const { currentView, navigateToView } = useAppNavigation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   if (isLoading) {
@@ -39,13 +42,13 @@ export const AppContent: React.FC = () => {
     <div className="min-h-screen bg-background flex">
       <Sidebar
         currentView={currentView}
-        onNavigate={(v) => setCurrentView(v)}
+        onNavigate={(v) => navigateToView(v)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      <main className="flex-1 min-w-0 p-6 overflow-y-auto max-w-7xl mx-auto w-full">
+      <main className="flex-1 min-w-0 p-4 sm:p-5 overflow-y-auto max-w-7xl mx-auto w-full">
         <div key={currentView} className="animate-view-fade">
-          {currentView === 'dashboard' && <DashboardView onNavigate={(v) => setCurrentView(v)} />}
+          {currentView === 'dashboard' && <DashboardView onNavigate={(v) => navigateToView(v)} />}
           {currentView === 'locations' && <LocationsView />}
           {currentView === 'assets' && <AssetsView />}
           {currentView === 'inventory' && <InventoryView />}
@@ -57,17 +60,21 @@ export const AppContent: React.FC = () => {
         </div>
       </main>
 
-      {/* Global Floating Detail Modals */}
+      {/* Global Quick Preview Peeks */}
       <AssetDetailModal />
-      <ItemDetailModal />
+      <ItemQuickModal />
+      <OrderQuickModal />
+      <TransactionQuickModal />
     </div>
   );
 };
 
 export const App: React.FC = () => {
   return (
-    <EntityDetailProvider>
-      <AppContent />
-    </EntityDetailProvider>
+    <NavigationProvider>
+      <EntityDetailProvider>
+        <AppContent />
+      </EntityDetailProvider>
+    </NavigationProvider>
   );
 };

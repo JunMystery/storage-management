@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { Location } from '../types';
+import { ComboBox, ComboBoxOption } from './common/ComboBox';
 
 export interface BatchDeviceRow {
   id: string;
@@ -21,12 +22,30 @@ interface BatchDeviceTableProps {
   onRemoveRow: (id: string) => void;
 }
 
+const BATCH_DEVICE_TYPE_OPTIONS: ComboBoxOption[] = [
+  { value: 'server', label: 'Server' },
+  { value: 'switch', label: 'Switch' },
+  { value: 'router', label: 'Router' },
+  { value: 'storage', label: 'Storage' },
+  { value: 'firewall', label: 'Firewall' },
+  { value: 'pdu', label: 'PDU' },
+];
+
 export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
   rows,
   locationsList,
   onUpdateRow,
   onRemoveRow,
 }) => {
+  const batchLocationOptions: ComboBoxOption[] = [
+    { value: '', label: '(Unassigned)' },
+    ...locationsList.map((l) => ({
+      value: l.id,
+      label: `${l.name} (${l.location_type})`,
+      sublabel: l.name_path || undefined,
+    })),
+  ];
+
   return (
     <div className="overflow-x-auto border border-slate-800 rounded-xl">
       <table className="w-full text-left text-xs text-slate-300">
@@ -36,10 +55,10 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
             <th className="py-2.5 px-3">Serial Number *</th>
             <th className="py-2.5 px-3">Make</th>
             <th className="py-2.5 px-3">Model</th>
-            <th className="py-2.5 px-3">Type</th>
+            <th className="py-2.5 px-3 w-32">Type</th>
             <th className="py-2.5 px-3 w-16">U</th>
             <th className="py-2.5 px-3">Primary IP</th>
-            <th className="py-2.5 px-3">Location</th>
+            <th className="py-2.5 px-3 w-48">Location</th>
             <th className="py-2.5 px-2 text-center w-10"></th>
           </tr>
         </thead>
@@ -80,18 +99,13 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
                 />
               </td>
               <td className="p-2">
-                <select
+                <ComboBox
+                  options={BATCH_DEVICE_TYPE_OPTIONS}
                   value={row.device_type}
-                  onChange={(e) => onUpdateRow(row.id, 'device_type', e.target.value)}
-                  className="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="server">Server</option>
-                  <option value="switch">Switch</option>
-                  <option value="router">Router</option>
-                  <option value="storage">Storage</option>
-                  <option value="firewall">Firewall</option>
-                  <option value="pdu">PDU</option>
-                </select>
+                  onChange={(val) => onUpdateRow(row.id, 'device_type', val)}
+                  size="sm"
+                  placeholder="Type"
+                />
               </td>
               <td className="p-2">
                 <input
@@ -113,16 +127,14 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
                 />
               </td>
               <td className="p-2">
-                <select
+                <ComboBox
+                  options={batchLocationOptions}
                   value={row.location_id}
-                  onChange={(e) => onUpdateRow(row.id, 'location_id', e.target.value)}
-                  className="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 focus:outline-none focus:border-emerald-500 text-[11px]"
-                >
-                  <option value="">(Unassigned)</option>
-                  {locationsList.map((l) => (
-                    <option key={l.id} value={l.id}>{l.name} ({l.location_type})</option>
-                  ))}
-                </select>
+                  onChange={(val) => onUpdateRow(row.id, 'location_id', val)}
+                  size="sm"
+                  placeholder="(Unassigned)"
+                  searchPlaceholder="Search loc..."
+                />
               </td>
               <td className="p-2 text-center">
                 <button

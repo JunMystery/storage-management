@@ -1,5 +1,7 @@
 import React from 'react';
 import { User } from '../../types';
+import { usePagination } from '../../hooks/usePagination';
+import { Pagination } from '../common/Pagination';
 import { Shield, Edit3, Trash2 } from 'lucide-react';
 import { AVAILABLE_VIEWS } from '../UserModals';
 
@@ -16,6 +18,18 @@ export const UserTable: React.FC<UserTableProps> = ({
   onEditUser,
   onDeleteUser,
 }) => {
+  const {
+    paginatedItems,
+    currentPage,
+    totalPages,
+    totalItems,
+    startIndex,
+    endIndex,
+    pageSize,
+    goToPage,
+    setPageSize,
+  } = usePagination(users, { initialPageSize: 20 });
+
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case 'admin':
@@ -51,7 +65,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                   Loading accounts...
                 </td>
               </tr>
-            ) : users.length === 0 ? (
+            ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <Shield className="w-8 h-8 mx-auto mb-2 opacity-40" />
@@ -59,7 +73,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                 </td>
               </tr>
             ) : (
-              users.map((u) => {
+              paginatedItems.map((u) => {
                 const allowedList = u.allowed_views && u.allowed_views.length > 0
                   ? u.allowed_views
                   : AVAILABLE_VIEWS.map((v) => v.id);
@@ -129,6 +143,17 @@ export const UserTable: React.FC<UserTableProps> = ({
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        startIndex={startIndex}
+        endIndex={endIndex}
+        pageSize={pageSize}
+        onPageChange={goToPage}
+        onPageSizeChange={setPageSize}
+      />
     </div>
   );
 };

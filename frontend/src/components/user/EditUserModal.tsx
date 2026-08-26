@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, AlertCircle } from 'lucide-react';
+import { AlertCircle, UserCheck } from 'lucide-react';
 import { User, Role } from '../../types';
 import { request } from '../../lib/api';
+import { Modal } from '../common/Modal';
 import { AVAILABLE_VIEWS } from '../UserModals';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
+import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 
 interface EditUserModalProps {
   isOpen: boolean;
@@ -11,6 +13,18 @@ interface EditUserModalProps {
   onClose: () => void;
   onSuccess: () => void;
 }
+
+const ROLE_OPTIONS: ComboBoxOption[] = [
+  { value: 'admin', label: 'Administrator', sublabel: 'Full Access' },
+  { value: 'manager', label: 'Manager', sublabel: 'Approve & Audit' },
+  { value: 'operator', label: 'Operator', sublabel: 'Operations' },
+  { value: 'viewer', label: 'Viewer', sublabel: 'Read-Only' },
+];
+
+const STATUS_OPTIONS: ComboBoxOption[] = [
+  { value: 'true', label: 'Active Account', sublabel: 'Allowed to Login' },
+  { value: 'false', label: 'Disabled / Revoked', sublabel: 'Access Blocked' },
+];
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, onSuccess }) => {
   const [fullName, setFullName] = useState('');
@@ -73,102 +87,96 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
     }
   };
 
+  const footerContent = (
+    <div className="flex justify-end space-x-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        onClick={handleSubmit}
+        disabled={isSubmitting}
+        className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
+      >
+        {isSubmitting ? 'Saving...' : 'Save Changes'}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-surface border border-border rounded-xl w-full max-w-xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-surface-elevated/40">
-          <div>
-            <h3 className="text-base font-bold text-white tracking-wide">⚙️ Edit User & Permissions</h3>
-            <p className="text-xs text-slate-400">Account: @{user.username}</p>
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Edit User: @${user.username}`}
+      subtitle="Modify profile identity, role level, and feature visibility"
+      icon={<UserCheck className="w-5 h-5 text-emerald-400" />}
+      maxWidth="xl"
+      footer={footerContent}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        {error && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white">
-            <X className="w-5 h-5" />
-          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+            <input
+              type="text"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            />
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          {error && (
-            <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
-              />
-            </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Role Hierarchy</label>
+            <ComboBox
+              options={ROLE_OPTIONS}
+              value={role}
+              onChange={(v) => setRole(v as Role)}
+              placeholder="Select role"
+              searchPlaceholder="Search role..."
+            />
           </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Role Hierarchy</label>
-              <select
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
-                className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="admin">Administrator (Full Access)</option>
-                <option value="manager">Manager (Approve & Audit)</option>
-                <option value="operator">Operator (Operations)</option>
-                <option value="viewer">Viewer (Read-Only)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Account Status</label>
-              <select
-                value={isActive ? 'true' : 'false'}
-                onChange={(e) => setIsActive(e.target.value === 'true')}
-                className="w-full bg-surface-elevated border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="true">Active Account (Allowed to Login)</option>
-                <option value="false">Disabled / Revoked</option>
-              </select>
-            </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">Account Status</label>
+            <ComboBox
+              options={STATUS_OPTIONS}
+              value={isActive ? 'true' : 'false'}
+              onChange={(v) => setIsActive(v === 'true')}
+              placeholder="Account status"
+            />
           </div>
+        </div>
 
-          <ViewPermissionsSelector
-            allowedViews={allowedViews}
-            onToggleView={toggleView}
-            onSelectAll={selectAllViews}
-            onReset={clearAllViews}
-          />
-
-          <div className="flex justify-end space-x-3 pt-4 border-t border-border">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-surface-elevated"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-5 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50"
-            >
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <ViewPermissionsSelector
+          allowedViews={allowedViews}
+          onToggleView={toggleView}
+          onSelectAll={selectAllViews}
+          onReset={clearAllViews}
+        />
+      </form>
+    </Modal>
   );
 };

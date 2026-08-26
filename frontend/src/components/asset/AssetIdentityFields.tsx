@@ -1,5 +1,6 @@
 import React from 'react';
 import { Location } from '../../types';
+import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 
 interface AssetIdentityFieldsProps {
   assetTag: string;
@@ -21,6 +22,17 @@ interface AssetIdentityFieldsProps {
   locationsList: Location[];
 }
 
+const DEVICE_TYPE_OPTIONS: ComboBoxOption[] = [
+  { value: 'server', label: 'Server' },
+  { value: 'switch', label: 'Switch' },
+  { value: 'router', label: 'Router' },
+  { value: 'firewall', label: 'Firewall' },
+  { value: 'storage', label: 'Storage Array' },
+  { value: 'pdu', label: 'PDU' },
+  { value: 'patch_panel', label: 'Patch Panel' },
+  { value: 'other', label: 'Other' },
+];
+
 export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   assetTag,
   setAssetTag,
@@ -40,6 +52,15 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   setLocationId,
   locationsList,
 }) => {
+  const locationOptions: ComboBoxOption[] = [
+    { value: '', label: '(Unassigned Storage)' },
+    ...locationsList.map((loc) => ({
+      value: loc.id,
+      label: `${loc.name_path || loc.name} (${loc.location_type})`,
+      sublabel: loc.code ? `Code: ${loc.code}` : undefined,
+    })),
+  ];
+
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
@@ -95,20 +116,13 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
       <div className="grid grid-cols-3 gap-3">
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1">Device Type</label>
-          <select
+          <ComboBox
+            options={DEVICE_TYPE_OPTIONS}
             value={deviceType}
-            onChange={(e) => setDeviceType(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
-          >
-            <option value="server">Server</option>
-            <option value="switch">Switch</option>
-            <option value="router">Router</option>
-            <option value="firewall">Firewall</option>
-            <option value="storage">Storage Array</option>
-            <option value="pdu">PDU</option>
-            <option value="patch_panel">Patch Panel</option>
-            <option value="other">Other</option>
-          </select>
+            onChange={setDeviceType}
+            placeholder="Select type"
+            searchPlaceholder="Search type..."
+          />
         </div>
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1">Form Factor (U)</label>
@@ -135,18 +149,13 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
 
       <div>
         <label className="block font-semibold text-slate-400 uppercase mb-1">Location</label>
-        <select
+        <ComboBox
+          options={locationOptions}
           value={locationId}
-          onChange={(e) => setLocationId(e.target.value)}
-          className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
-        >
-          <option value="">(Unassigned Storage)</option>
-          {locationsList.map((loc) => (
-            <option key={loc.id} value={loc.id}>
-              {loc.name_path || loc.name} ({loc.location_type})
-            </option>
-          ))}
-        </select>
+          onChange={setLocationId}
+          placeholder="(Unassigned Storage)"
+          searchPlaceholder="Search location or rack..."
+        />
       </div>
     </>
   );

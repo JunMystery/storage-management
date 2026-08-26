@@ -1,6 +1,8 @@
 import React from 'react';
 import { Plus, PackageCheck } from 'lucide-react';
 import { Order } from '../types';
+import { Modal } from './common/Modal';
+import { ComboBox, ComboBoxOption } from './common/ComboBox';
 
 interface ReceiveModalProps {
   order: Order;
@@ -27,58 +29,83 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-        <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-          <PackageCheck className="w-5 h-5 text-emerald-400" /> Receive Inbound Shipment ({order.order_number})
-        </h3>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Select Line Item</label>
-            <select
-              value={selectedItemId}
-              onChange={(e) => setSelectedItemId(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-            >
-              {order.items?.map((it) => (
-                <option key={it.id} value={it.id}>
-                  {it.item_name || it.item_sku || it.item_id} (Fulfilled: {it.quantity_fulfilled}/{it.quantity_requested})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Qty Received</label>
-              <input
-                type="number"
-                min={1}
-                value={receiveQty}
-                onChange={(e) => setReceiveQty(Number(e.target.value))}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Target Loc ID</label>
-              <input
-                type="text"
-                placeholder="Location UUID"
-                value={receiveLoc}
-                onChange={(e) => setReceiveLoc(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition">Cancel</button>
-            <button type="submit" disabled={submitting} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg transition">
-              {submitting ? 'Receiving...' : 'Confirm Receipt'}
-            </button>
-          </div>
-        </form>
-      </div>
+  const lineItemOptions: ComboBoxOption[] = (order.items || []).map((it) => ({
+    value: it.id,
+    label: `${it.item_name || it.item_sku || it.item_id}`,
+    sublabel: `Fulfilled: ${it.quantity_fulfilled}/${it.quantity_requested} | Unit: $${it.unit_price}`,
+  }));
+
+  const footerContent = (
+    <div className="flex justify-end gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        onClick={onSubmit}
+        disabled={submitting}
+        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg transition"
+      >
+        {submitting ? 'Receiving...' : 'Confirm Receipt'}
+      </button>
     </div>
+  );
+
+  return (
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={`Receive Inbound Shipment (${order.order_number})`}
+      subtitle="Verify delivery quantity and assign intake storage location"
+      icon={<PackageCheck className="w-5 h-5 text-emerald-400" />}
+      maxWidth="lg"
+      footer={footerContent}
+    >
+      <form onSubmit={onSubmit} className="space-y-4 text-xs">
+        <div>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+            Select Line Item
+          </label>
+          <ComboBox
+            options={lineItemOptions}
+            value={selectedItemId}
+            onChange={setSelectedItemId}
+            placeholder="Select line item to receive..."
+            searchPlaceholder="Search item name or SKU..."
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Qty Received
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={receiveQty}
+              onChange={(e) => setReceiveQty(Number(e.target.value))}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Target Loc ID
+            </label>
+            <input
+              type="text"
+              placeholder="Location UUID (Optional)"
+              value={receiveLoc}
+              onChange={(e) => setReceiveLoc(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+            />
+          </div>
+        </div>
+      </form>
+    </Modal>
   );
 };
 
@@ -98,6 +125,11 @@ interface CreatePOModalProps {
   onClose: () => void;
 }
 
+const ORDER_TYPE_OPTIONS: ComboBoxOption[] = [
+  { value: 'inbound_po', label: 'Inbound PO (Procurement)' },
+  { value: 'outbound_dispatch', label: 'Outbound Dispatch' },
+];
+
 export const CreatePOModal: React.FC<CreatePOModalProps> = ({
   newOrderNum,
   setNewOrderNum,
@@ -113,76 +145,106 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  const itemOptions: ComboBoxOption[] = itemsList.map((it) => ({
+    value: it.id,
+    label: `${it.name} (${it.sku})`,
+    sublabel: `SKU: ${it.sku}`,
+  }));
+
+  const footerContent = (
+    <div className="flex justify-end gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        onClick={onSubmit}
+        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg transition"
+      >
+        Create PO
+      </button>
+    </div>
+  );
+
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 space-y-4 shadow-2xl">
-        <h3 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-          <Plus className="w-5 h-5 text-emerald-400" /> Create Purchase Order
-        </h3>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Order #</label>
-              <input
-                type="text"
-                placeholder="PO-2026-XXXX (Optional)"
-                value={newOrderNum}
-                onChange={(e) => setNewOrderNum(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Order Type</label>
-              <select
-                value={newOrderType}
-                onChange={(e) => setNewOrderType(e.target.value as any)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              >
-                <option value="inbound_po">Inbound PO</option>
-                <option value="outbound_dispatch">Outbound Dispatch</option>
-              </select>
-            </div>
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Create Purchase Order"
+      subtitle="Register procurement requisition or dispatch order"
+      icon={<Plus className="w-5 h-5 text-emerald-400" />}
+      maxWidth="lg"
+      footer={footerContent}
+    >
+      <form onSubmit={onSubmit} className="space-y-4 text-xs">
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Order #
+            </label>
+            <input
+              type="text"
+              placeholder="PO-2026-XXXX (Optional)"
+              value={newOrderNum}
+              onChange={(e) => setNewOrderNum(e.target.value)}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+            />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Select Item</label>
-            <select
-              value={selectedItemForPO}
-              onChange={(e) => setSelectedItemForPO(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-            >
-              {itemsList.map((it) => (
-                <option key={it.id} value={it.id}>{it.name} ({it.sku})</option>
-              ))}
-            </select>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Order Type
+            </label>
+            <ComboBox
+              options={ORDER_TYPE_OPTIONS}
+              value={newOrderType}
+              onChange={(v) => setNewOrderType(v as any)}
+              placeholder="Order type"
+            />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Quantity</label>
-              <input
-                type="number"
-                min={1}
-                value={poQty}
-                onChange={(e) => setPoQty(Number(e.target.value))}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-400 uppercase mb-1">Unit Price ($)</label>
-              <input
-                type="number"
-                step="0.01"
-                value={poUnitPrice}
-                onChange={(e) => setPoUnitPrice(Number(e.target.value))}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
+        </div>
+        <div>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+            Select Item
+          </label>
+          <ComboBox
+            options={itemOptions}
+            value={selectedItemForPO}
+            onChange={setSelectedItemForPO}
+            placeholder="Search & select item catalog SKU..."
+            searchPlaceholder="Search by item name or SKU..."
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Quantity
+            </label>
+            <input
+              type="number"
+              min={1}
+              value={poQty}
+              onChange={(e) => setPoQty(Number(e.target.value))}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+            />
           </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={onClose} className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition">Cancel</button>
-            <button type="submit" className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg transition">Create PO</button>
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              Unit Price ($)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              value={poUnitPrice}
+              onChange={(e) => setPoUnitPrice(Number(e.target.value))}
+              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+            />
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+      </form>
+    </Modal>
   );
 };
