@@ -3,6 +3,8 @@ import { ShoppingCart, FileText, Plus, PackageCheck, AlertCircle, Loader2 } from
 import { Order, Invoice } from '../types';
 import { api, request } from '../lib/api';
 import { ReceiveModal, CreatePOModal } from '../components/ProcurementModals';
+import { ProcurementOrdersTable } from '../components/procurement/ProcurementOrdersTable';
+import { ProcurementInvoicesTable } from '../components/procurement/ProcurementInvoicesTable';
 
 export const ProcurementView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'orders' | 'invoices'>('orders');
@@ -102,7 +104,6 @@ export const ProcurementView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* View Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-900 border border-slate-800 p-6 rounded-2xl">
         <div>
           <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
@@ -150,93 +151,18 @@ export const ProcurementView: React.FC = () => {
       {loading ? (
         <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 text-emerald-500 animate-spin" /></div>
       ) : activeTab === 'orders' ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-800/60 text-slate-400 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-800">
-                <tr>
-                  <th className="px-6 py-4">Order #</th>
-                  <th className="px-6 py-4">Type</th>
-                  <th className="px-6 py-4">Status</th>
-                  <th className="px-6 py-4">Line Items</th>
-                  <th className="px-6 py-4">Date</th>
-                  <th className="px-6 py-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {orders.length === 0 ? (
-                  <tr><td colSpan={6} className="text-center py-8 text-slate-500">No orders found</td></tr>
-                ) : (
-                  orders.map((ord) => (
-                    <tr key={ord.id} className="hover:bg-slate-800/30 transition">
-                      <td className="px-6 py-4 font-mono font-medium text-slate-200">{ord.order_number}</td>
-                      <td className="px-6 py-4"><span className="text-xs uppercase text-slate-400">{ord.order_type}</span></td>
-                      <td className="px-6 py-4">
-                        <span className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${
-                          ord.status === 'completed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                          ord.status === 'approved' ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20' :
-                          'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                        }`}>{ord.status}</span>
-                      </td>
-                      <td className="px-6 py-4 text-xs text-slate-400">{ord.items?.length || 0} line item(s)</td>
-                      <td className="px-6 py-4 text-xs text-slate-400">{new Date(ord.created_at).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 text-right space-x-2">
-                        {ord.status === 'pending_approval' && (
-                          <button onClick={() => handleApprove(ord.id)} className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold transition">Approve</button>
-                        )}
-                        {ord.status !== 'completed' && (
-                          <button
-                            onClick={() => {
-                              setReceivingOrder(ord);
-                              if (ord.items && ord.items.length > 0) setSelectedItemId(ord.items[0].id);
-                            }}
-                            className="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold transition"
-                          >
-                            Receive
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ProcurementOrdersTable
+          orders={orders}
+          onApprove={handleApprove}
+          onReceive={(ord) => {
+            setReceivingOrder(ord);
+            if (ord.items && ord.items.length > 0) setSelectedItemId(ord.items[0].id);
+          }}
+        />
       ) : (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-slate-800/60 text-slate-400 uppercase text-[10px] tracking-wider font-semibold border-b border-slate-800">
-                <tr>
-                  <th className="px-6 py-4">Invoice #</th>
-                  <th className="px-6 py-4">Entity</th>
-                  <th className="px-6 py-4">Amount</th>
-                  <th className="px-6 py-4">Payment</th>
-                  <th className="px-6 py-4">Issue Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {invoices.length === 0 ? (
-                  <tr><td colSpan={5} className="text-center py-8 text-slate-500">No invoices recorded</td></tr>
-                ) : (
-                  invoices.map((inv) => (
-                    <tr key={inv.id} className="hover:bg-slate-800/30 transition">
-                      <td className="px-6 py-4 font-mono font-medium text-slate-200">{inv.invoice_number}</td>
-                      <td className="px-6 py-4 text-slate-300">{inv.entity_name}</td>
-                      <td className="px-6 py-4 font-mono text-emerald-400">${inv.total_amount.toLocaleString(undefined, { minimumFractionDigits: 2 })} {inv.currency}</td>
-                      <td className="px-6 py-4"><span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">{inv.payment_status}</span></td>
-                      <td className="px-6 py-4 text-xs text-slate-400">{new Date(inv.issue_date).toLocaleDateString()}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <ProcurementInvoicesTable invoices={invoices} />
       )}
 
-      {/* Receive Modal */}
       {receivingOrder && (
         <ReceiveModal
           order={receivingOrder}
@@ -252,7 +178,6 @@ export const ProcurementView: React.FC = () => {
         />
       )}
 
-      {/* Create PO Modal */}
       {showCreateModal && (
         <CreatePOModal
           newOrderNum={newOrderNum}

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { History, Download, RefreshCw, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { MovementLedgerEntry } from '../types';
 import { request } from '../lib/api';

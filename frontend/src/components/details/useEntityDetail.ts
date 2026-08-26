@@ -1,4 +1,4 @@
-﻿import { useContext } from 'react';
+import { useContext } from 'react';
 import { EntityDetailContext } from './EntityDetailContext';
 
 export const useEntityDetail = () => {

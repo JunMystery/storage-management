@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Layers } from 'lucide-react';
 import { Item } from '../../types';
 import { useEntityDetail } from './useEntityDetail';

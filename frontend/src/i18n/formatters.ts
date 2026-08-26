@@ -1,4 +1,4 @@
-﻿import { SupportedLanguage } from './types';
+import { SupportedLanguage } from './types';
 
 export function formatDate(
   date: string | Date | null | undefined,

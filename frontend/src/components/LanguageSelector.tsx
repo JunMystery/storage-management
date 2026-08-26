@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useI18n } from '../i18n/useI18n';
 import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../i18n/types';
 import { Globe, Check } from 'lucide-react';

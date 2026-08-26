@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { useI18n } from '../../i18n/useI18n';
 
 export const TransactionBadge: React.FC<{ type: string }> = ({ type }) => {

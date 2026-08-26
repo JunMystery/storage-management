@@ -1,0 +1,81 @@
+import React from 'react';
+import { Location, Asset } from '../../types';
+import { LocationModal } from '../LocationModal';
+import { MountAssetModal } from '../MountAssetModal';
+import { RelocateAssetModal } from '../RelocateAssetModal';
+
+interface LocationModalsHostProps {
+  showLocationModal: boolean;
+  editingLocation: Location | null;
+  locations: Location[];
+  defaultParentId: string;
+  onCloseLocationModal: () => void;
+  onLocationSuccess: () => void;
+
+  showMountModal: boolean;
+  mountAssetTarget: Asset | null;
+  selectedLocation: Location | null;
+  mountSlot: number;
+  onCloseMountModal: () => void;
+  onMountSuccess: () => void;
+
+  showRelocateModal: boolean;
+  relocateAssetTarget: Asset | null;
+  onCloseRelocateModal: () => void;
+  onRelocateSuccess: () => void;
+}
+
+export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
+  showLocationModal,
+  editingLocation,
+  locations,
+  defaultParentId,
+  onCloseLocationModal,
+  onLocationSuccess,
+
+  showMountModal,
+  mountAssetTarget,
+  selectedLocation,
+  mountSlot,
+  onCloseMountModal,
+  onMountSuccess,
+
+  showRelocateModal,
+  relocateAssetTarget,
+  onCloseRelocateModal,
+  onRelocateSuccess,
+}) => {
+  return (
+    <>
+      {showLocationModal && (
+        <LocationModal
+          initialLocation={editingLocation}
+          locationsList={locations}
+          defaultParentId={defaultParentId}
+          onClose={onCloseLocationModal}
+          onSuccess={onLocationSuccess}
+        />
+      )}
+
+      {showMountModal && (
+        <MountAssetModal
+          initialAsset={mountAssetTarget}
+          targetRack={selectedLocation?.location_type === 'rack' ? selectedLocation : null}
+          initialUSlot={mountSlot}
+          locationsList={locations}
+          onClose={onCloseMountModal}
+          onSuccess={onMountSuccess}
+        />
+      )}
+
+      {showRelocateModal && (
+        <RelocateAssetModal
+          initialAsset={relocateAssetTarget}
+          locationsList={locations}
+          onClose={onCloseRelocateModal}
+          onSuccess={onRelocateSuccess}
+        />
+      )}
+    </>
+  );
+};

@@ -1,4 +1,4 @@
-﻿import React, { createContext, useState, useCallback } from 'react';
+import React, { createContext, useState, useCallback } from 'react';
 import { Asset, Item } from '../../types';
 import { request } from '../../lib/api';
 
