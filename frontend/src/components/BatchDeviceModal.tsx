@@ -1,16 +1,23 @@
 import React, { useState } from 'react';
-import { Table, FileSpreadsheet, Plus, Upload, Check, AlertCircle, Sparkles } from 'lucide-react';
 import { Location } from '../types';
 import { api } from '../lib/api';
 import { Modal } from './common/Modal';
 import { BatchDeviceTable, BatchDeviceRow } from './BatchDeviceTable';
+import { BatchCsvInput } from './batch/BatchCsvInput';
 import {
-  getInitialBatchRows,
   getSampleBatchRows,
   parseCsvToBatchRows,
   buildBatchPayload,
 } from './batchDeviceGenerator';
-import { BatchCsvInput } from './batch/BatchCsvInput';
+import {
+  FileSpreadsheet,
+  Plus,
+  Upload,
+  Sparkles,
+  Check,
+  AlertCircle,
+  Table,
+} from 'lucide-react';
 
 interface BatchDeviceModalProps {
   locationsList: Location[];
@@ -18,33 +25,31 @@ interface BatchDeviceModalProps {
   onSuccess: () => void;
 }
 
+const createEmptyBatchRow = (): BatchDeviceRow => ({
+  id: Math.random().toString(),
+  asset_tag: '',
+  serial_number: '',
+  manufacturer: '',
+  model_name: '',
+  device_type: 'server',
+  form_factor_u: 1,
+  primary_ip: '',
+  location_id: '',
+});
+
 export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
   locationsList,
   onClose,
   onSuccess,
 }) => {
   const [activeTab, setActiveTab] = useState<'table' | 'csv'>('table');
-  const [csvText, setCsvText] = useState('');
-  const [rows, setRows] = useState<BatchDeviceRow[]>(getInitialBatchRows());
-  const [submitting, setSubmitting] = useState(false);
+  const [rows, setRows] = useState<BatchDeviceRow[]>([createEmptyBatchRow()]);
+  const [csvText, setCsvText] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const addRow = () => {
-    const newIdx = rows.length + 1;
-    setRows([
-      ...rows,
-      {
-        id: Math.random().toString(),
-        asset_tag: `ASSET-${newIdx.toString().padStart(3, '0')}`,
-        serial_number: '',
-        manufacturer: 'Dell',
-        model_name: 'PowerEdge R650',
-        device_type: 'server',
-        form_factor_u: 1,
-        primary_ip: '',
-        location_id: '',
-      },
-    ]);
+    setRows([...rows, createEmptyBatchRow()]);
   };
 
   const removeRow = (id: string) => {
@@ -105,12 +110,12 @@ export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
   const footerContent = (
     <div className="flex items-center justify-between">
       <span className="text-xs text-slate-400 font-medium">
-        Ready to import <strong className="text-slate-100">{rows.length}</strong> device(s)
+        Ready to import <strong className="text-foreground">{rows.length}</strong> device(s)
       </span>
       <div className="flex gap-3">
         <button
           onClick={onClose}
-          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+          className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
         >
           Cancel
         </button>
@@ -132,17 +137,17 @@ export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
       onClose={onClose}
       title="Batch Device Information Importer"
       subtitle="Input multiple devices via interactive spreadsheet table or raw CSV import."
-      icon={<FileSpreadsheet className="w-5 h-5" />}
+      icon={<FileSpreadsheet className="w-5 h-5 text-emerald-400" />}
       maxWidth="5xl"
       footer={footerContent}
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <div className="flex bg-surface-elevated p-1 rounded-xl border border-border">
             <button
               onClick={() => setActiveTab('table')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'table' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
+                activeTab === 'table' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-foreground'
               }`}
             >
               <Table className="w-3.5 h-3.5" /> Interactive Spreadsheet ({rows.length})
@@ -150,7 +155,7 @@ export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
             <button
               onClick={() => setActiveTab('csv')}
               className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold transition ${
-                activeTab === 'csv' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-slate-200'
+                activeTab === 'csv' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-foreground'
               }`}
             >
               <Upload className="w-3.5 h-3.5" /> Paste / Upload CSV
@@ -161,7 +166,7 @@ export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={fillSampleData}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs font-medium transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-lg text-xs font-medium transition"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Fill Samples
               </button>
@@ -181,23 +186,21 @@ export const BatchDeviceModal: React.FC<BatchDeviceModalProps> = ({
           </div>
         )}
 
-        <div className="overflow-y-auto max-h-[55vh]">
-          {activeTab === 'table' ? (
-            <BatchDeviceTable
-              rows={rows}
-              locationsList={locationsList}
-              onUpdateRow={updateRow}
-              onRemoveRow={removeRow}
-            />
-          ) : (
-            <BatchCsvInput
-              csvText={csvText}
-              onCsvTextChange={setCsvText}
-              onFileUpload={handleFileUpload}
-              onParseCsv={handleParseCsv}
-            />
-          )}
-        </div>
+        {activeTab === 'table' ? (
+          <BatchDeviceTable
+            rows={rows}
+            locationsList={locationsList}
+            onUpdateRow={updateRow}
+            onRemoveRow={removeRow}
+          />
+        ) : (
+          <BatchCsvInput
+            csvText={csvText}
+            onCsvTextChange={setCsvText}
+            onFileUpload={handleFileUpload}
+            onParseCsv={handleParseCsv}
+          />
+        )}
       </div>
     </Modal>
   );

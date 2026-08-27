@@ -1,9 +1,9 @@
-import React from 'react';
-import { User } from '../../types';
-import { usePagination } from '../../hooks/usePagination';
+import React, { useState } from 'react';
+import { User, Role } from '../../types';
+import { Edit3, Trash2, Shield } from 'lucide-react';
 import { Pagination } from '../common/Pagination';
-import { Shield, Edit3, Trash2 } from 'lucide-react';
 import { AVAILABLE_VIEWS } from '../UserModals';
+import { useI18n } from '../../i18n/useI18n';
 
 interface UserTableProps {
   users: User[];
@@ -18,58 +18,62 @@ export const UserTable: React.FC<UserTableProps> = ({
   onEditUser,
   onDeleteUser,
 }) => {
-  const {
-    paginatedItems,
-    currentPage,
-    totalPages,
-    totalItems,
-    startIndex,
-    endIndex,
-    pageSize,
-    goToPage,
-    setPageSize,
-  } = usePagination(users, { initialPageSize: 20 });
+  const { t } = useI18n();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
-  const getRoleBadgeColor = (role: string) => {
+  const totalItems = users.length;
+  const totalPages = Math.ceil(totalItems / pageSize) || 1;
+  const startIndex = (currentPage - 1) * pageSize;
+  const endIndex = Math.min(startIndex + pageSize, totalItems);
+  const paginatedItems = users.slice(startIndex, endIndex);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(Math.max(1, Math.min(page, totalPages)));
+  };
+
+  const getRoleBadgeColor = (role: Role) => {
     switch (role) {
       case 'admin':
-        return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
-      case 'manager':
         return 'bg-purple-500/10 text-purple-400 border-purple-500/30';
+      case 'manager':
+        return 'bg-amber-500/10 text-amber-400 border-amber-500/30';
       case 'operator':
         return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
+      case 'viewer':
+        return 'bg-sky-500/10 text-sky-400 border-sky-500/30';
       default:
         return 'bg-slate-800 text-slate-300 border-slate-700';
     }
   };
 
   return (
-    <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
+    <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-surface-elevated/80 border-b border-border text-slate-400 font-semibold uppercase tracking-wider">
+          <thead className="table-head-row">
             <tr>
-              <th className="px-4 py-3">User & Identity</th>
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Allowed Views / Features</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="table-head-cell">{t('users.userIdentity')}</th>
+              <th className="table-head-cell">{t('users.email')}</th>
+              <th className="table-head-cell">{t('users.role')}</th>
+              <th className="table-head-cell">{t('common.status')}</th>
+              <th className="table-head-cell">{t('users.allowedViews')}</th>
+              <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border text-slate-300">
+          <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                  Loading accounts...
+                  {t('users.loadingAccounts')}
                 </td>
               </tr>
             ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <Shield className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  No users found.
+                  {t('users.noUsers')}
                 </td>
               </tr>
             ) : (
@@ -79,14 +83,21 @@ export const UserTable: React.FC<UserTableProps> = ({
                   : AVAILABLE_VIEWS.map((v) => v.id);
 
                 return (
-                  <tr key={u.id} className="hover:bg-surface-elevated/40 transition-colors">
-                    <td className="px-4 py-3.5">
-                      <div className="font-bold text-white">{u.full_name || u.username}</div>
-                      <div className="text-[11px] font-mono text-emerald-400 mt-0.5">@{u.username}</div>
+                  <tr key={u.id} className="table-row-hover">
+                    <td className="px-4 py-3.5 font-medium text-foreground">
+                      <div className="flex items-center space-x-2.5">
+                        <div className="w-7 h-7 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-slate-300 font-bold text-xs uppercase">
+                          {u.username ? u.username.slice(0, 2).toUpperCase() : 'U'}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-foreground">{u.username}</div>
+                          <div className="text-[11px] text-slate-400">{u.full_name || '-'}</div>
+                        </div>
+                      </div>
                     </td>
-                    <td className="px-4 py-3.5 text-slate-300">{u.email}</td>
+                    <td className="px-4 py-3.5 text-slate-300 font-mono text-xs">{u.email || '-'}</td>
                     <td className="px-4 py-3.5">
-                      <span className={`px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase border ${getRoleBadgeColor(u.role)}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${getRoleBadgeColor(u.role)}`}>
                         {u.role}
                       </span>
                     </td>
@@ -94,47 +105,42 @@ export const UserTable: React.FC<UserTableProps> = ({
                       {u.is_active ? (
                         <span className="inline-flex items-center text-emerald-400 font-semibold text-[11px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span>
-                          Active
+                          {t('users.active')}
                         </span>
                       ) : (
                         <span className="inline-flex items-center text-rose-400 font-semibold text-[11px]">
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1.5"></span>
-                          Disabled
+                          {t('users.inactive')}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap gap-1 max-w-xs">
+                      <div className="tag-cluster">
                         {allowedList.map((viewId) => (
                           <span
                             key={viewId}
-                            className="px-2 py-0.5 rounded bg-surface-elevated border border-border text-[10px] text-slate-300 font-mono capitalize"
+                            className="badge-tag"
                           >
                             {viewId}
                           </span>
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
-                      <div className="flex items-center justify-end space-x-2">
-                        <button
-                          onClick={() => onEditUser(u)}
-                          className="px-2.5 py-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 border border-border hover:border-emerald-500/30 text-emerald-400 text-xs font-medium transition-all"
-                          title="Edit User & Permissions"
-                        >
-                          <Edit3 className="w-3.5 h-3.5 inline mr-1" />
-                          Edit
-                        </button>
-                        {u.role !== 'admin' && (
-                          <button
-                            onClick={() => onDeleteUser(u)}
-                            className="p-1.5 rounded-lg bg-surface-elevated hover:bg-rose-500/10 border border-border hover:border-rose-500/30 text-rose-400 transition-all"
-                            title="Delete User"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
+                    <td className="px-4 py-3.5 text-right space-x-1.5">
+                      <button
+                        onClick={() => onEditUser(u)}
+                        className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-300 hover:text-emerald-400 border border-border transition-all"
+                        title={t('users.editUser')}
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => onDeleteUser(u)}
+                        className="p-1.5 rounded-lg bg-surface-elevated hover:bg-rose-500/10 text-slate-300 hover:text-rose-400 border border-border transition-all"
+                        title={t('users.deleteUser')}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </td>
                   </tr>
                 );

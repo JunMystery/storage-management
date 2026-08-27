@@ -6,7 +6,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 export const TransactionQuickModal: React.FC = () => {
   const { activeTransaction, closeDetails, onNavigateToFullTransaction } = useEntityDetail();
-  const { formatDateTime } = useI18n();
+  const { t, formatDateTime } = useI18n();
 
   if (!activeTransaction) return null;
 
@@ -46,16 +46,16 @@ export const TransactionQuickModal: React.FC = () => {
 
           <div className="bg-surface-elevated p-3 rounded-lg border border-border space-y-2">
             <div className="text-[11px] text-slate-300 flex items-center gap-1.5 truncate">
-              <span className="text-slate-400 truncate">{activeTransaction.source_name_path || 'Origin'}</span>
+              <span className="text-slate-400 truncate">{activeTransaction.source_name_path || t('transactions.origin')}</span>
               <ArrowRight className="w-3 h-3 text-slate-500 shrink-0" />
-              <span className="text-emerald-400 font-medium truncate">{activeTransaction.dest_name_path || 'Destination'}</span>
+              <span className="text-emerald-400 font-medium truncate">{activeTransaction.dest_name_path || t('transactions.destination')}</span>
             </div>
             <div className="flex justify-between border-t border-border/50 pt-2">
-              <span className="text-slate-400">Timestamp:</span>
+              <span className="text-slate-400">{t('transactions.timestamp')}:</span>
               <span className="font-mono text-slate-300">{formatDateTime(activeTransaction.timestamp)}</span>
             </div>
             <div className="flex justify-between border-t border-border/50 pt-2">
-              <span className="text-slate-400">Operator:</span>
+              <span className="text-slate-400">{t('transactions.operator')}:</span>
               <span className="text-slate-300">{activeTransaction.user_name || 'System'}</span>
             </div>
           </div>
@@ -66,14 +66,14 @@ export const TransactionQuickModal: React.FC = () => {
             onClick={closeDetails}
             className="px-3 py-1.5 text-slate-400 hover:text-white text-xs font-semibold"
           >
-            Close
+            {t('details.close')}
           </button>
           {onNavigateToFullTransaction && (
             <button
               onClick={handleOpenFull}
               className="flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-all"
             >
-              <span>View Full Ledger</span>
+              <span>{t('transactions.viewFullHistory')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           )}

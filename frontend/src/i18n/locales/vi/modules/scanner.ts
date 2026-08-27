@@ -1,0 +1,27 @@
+import { ScannerTranslations } from '../../../types/modules/scanner';
+
+export const viScanner: ScannerTranslations = {
+  title: 'Máy Quét Mã Vạch Sàn Kho',
+  subtitle: 'Tra cứu, xác minh và nhận diện tài sản tức thì qua camera hoặc máy quét laser',
+  cameraMode: 'Quét Bằng Camera',
+  manualMode: 'Nhập Thủ Công / Máy Quét Laser',
+  startCamera: 'Bật Camera',
+  stopCamera: 'Tắt Camera',
+  enterBarcode: 'Nhập hoặc quét mã vạch...',
+  scanSuccess: 'Đã Tìm Thấy Thiết Bị',
+  scanNotFound: 'Không tìm thấy thiết bị nào khớp với mã vạch này',
+  history: 'Lịch Sử Quét Gần Đây',
+  serializedAsset: 'Tài Sản Có Serial',
+  locationNode: 'Vị Trí Không Gian',
+  unregisteredBarcode: 'Mã Vạch Chưa Đăng Ký',
+  autoIntake: 'Tự Động Nhập Kho',
+  auditMode: 'Chế Độ Kiểm Kê',
+  queryMode: 'Tra Cứu',
+  testChime: 'Kiểm Tra Âm Thanh',
+  chime: 'Âm Báo',
+  hardwareListenerActive: 'ĐANG LẮNG NGHE MÁY QUÉT CỨNG',
+  hardwareListenerDesc: 'Trình lắng nghe bàn phím thu nhận mã vạch trực tiếp không cần bấm chuột.',
+  scannedCount: 'Đã Quét {count}',
+  awaitingScan: 'Đang chờ lượt quét mã vạch đầu tiên...',
+  supportedFormats: 'Hỗ trợ Code128, QR Code, DataMatrix',
+};

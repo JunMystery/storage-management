@@ -1,27 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { History, Search, RefreshCw, Filter } from 'lucide-react';
+import { History, Search, RefreshCw } from 'lucide-react';
 import { MovementLedgerEntry } from '../types';
 import { request } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
 import { TransactionTable } from '../components/transactions/TransactionTable';
 import { TransactionDetailView } from './details/TransactionDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
-import { Button } from '../components/common/Button';
-import { TextInput } from '../components/common/TextInput';
 import { Select } from '../components/common/Select';
-import { typography } from '../theme';
-
-const TYPE_OPTIONS = [
-  { value: 'all', label: 'All Movement Types' },
-  { value: 'mount', label: 'Mount' },
-  { value: 'unmount', label: 'Unmount' },
-  { value: 'relocate', label: 'Relocate' },
-  { value: 'receive', label: 'Receive' },
-  { value: 'dispatch', label: 'Dispatch' },
-  { value: 'adjust', label: 'Stock Adjust' },
-  { value: 'audit_reconciliation', label: 'Audit Reconcile' },
-  { value: 'decommission', label: 'Decommission' },
-];
 
 export const TransactionsView: React.FC = () => {
   const { t } = useI18n();
@@ -30,6 +15,18 @@ export const TransactionsView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [selectedTx, setSelectedTx] = useState<MovementLedgerEntry | null>(null);
+
+  const typeOptions = [
+    { value: 'all', label: t('transactions.allTypes') },
+    { value: 'mount', label: t('transactions.deployment') },
+    { value: 'unmount', label: t('transactions.unmount') },
+    { value: 'relocate', label: t('transactions.relocation') },
+    { value: 'receive', label: t('transactions.inbound') },
+    { value: 'dispatch', label: t('transactions.outbound') },
+    { value: 'adjust', label: t('transactions.adjustment') },
+    { value: 'audit_reconciliation', label: t('audits.reconcile') },
+    { value: 'decommission', label: t('assets.decommissioned') },
+  ];
 
   const { registerNavigationHandlers } = useEntityDetail();
 
@@ -59,17 +56,10 @@ export const TransactionsView: React.FC = () => {
         const found = transactions.find((t) => t.id === txId);
         if (found) {
           setSelectedTx(found);
-        } else {
-          request<MovementLedgerEntry[]>('/api/v1/ledger')
-            .then((list) => {
-              const match = Array.isArray(list) ? list.find((t) => t.id === txId) : null;
-              if (match) setSelectedTx(match);
-            })
-            .catch(() => {});
         }
       },
     });
-  }, [transactions, registerNavigationHandlers]);
+  }, [transactions]);
 
   const filteredTransactions = transactions.filter((tx) => {
     if (!searchQuery) return true;
@@ -78,8 +68,7 @@ export const TransactionsView: React.FC = () => {
       (tx.notes && tx.notes.toLowerCase().includes(q)) ||
       (tx.asset_tag && tx.asset_tag.toLowerCase().includes(q)) ||
       (tx.item_sku && tx.item_sku.toLowerCase().includes(q)) ||
-      (tx.user_name && tx.user_name.toLowerCase().includes(q)) ||
-      (tx.reference_ticket && tx.reference_ticket.toLowerCase().includes(q))
+      (tx.user_name && tx.user_name.toLowerCase().includes(q))
     );
   });
 
@@ -93,56 +82,57 @@ export const TransactionsView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-3.5">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-xl p-4 shadow-md">
         <div>
-          <h1 className={typography.pageTitle + ' flex items-center space-x-2.5'}>
+          <h1 className="text-xl font-bold text-foreground tracking-tight flex items-center space-x-2.5">
             <History className="w-5 h-5 text-emerald-400" />
             <span>{t('transactions.title')}</span>
           </h1>
-          <p className={typography.caption + ' mt-0.5'}>{t('transactions.subtitle')}</p>
+          <p className="text-xs text-slate-400 mt-1">
+            {t('transactions.subtitle')}
+          </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
-          <Button
-            variant="secondary"
-            onClick={loadTransactions}
-            title={t('common.refresh')}
-            icon={<RefreshCw className={'w-4 h-4 ' + (isLoading ? 'animate-spin' : '')} />}
-          />
-        </div>
+        <button
+          onClick={loadTransactions}
+          title={t('common.refresh')}
+          className="p-2 rounded-xl bg-surface-elevated border border-border text-slate-400 hover:text-foreground active:scale-90 transition-all self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="w-full md:w-80">
-          <TextInput
-            placeholder={t('transactions.searchPlaceholder')}
+      {/* Filter and Search Bar */}
+      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative w-full sm:w-80">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+          <input
+            type="text"
+            placeholder={t('common.search')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            icon={<Search className="w-4 h-4 text-slate-400" />}
+            className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
-        <div className="w-full md:w-auto">
+        <div className="w-full sm:w-56">
           <Select
-            options={TYPE_OPTIONS}
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            icon={<Filter className="w-3.5 h-3.5 text-slate-400" />}
+            options={typeOptions}
+            className="w-full text-xs"
           />
         </div>
       </div>
 
-      {/* Table Component */}
-      <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
-        <TransactionTable
-          transactions={filteredTransactions}
-          isLoading={isLoading}
-          onSelectTransaction={(tx) => setSelectedTx(tx)}
-        />
-      </div>
+      {/* Main Ledger Table */}
+      <TransactionTable
+        transactions={filteredTransactions}
+        isLoading={isLoading}
+        onSelectTransaction={(tx) => setSelectedTx(tx)}
+      />
     </div>
   );
 };

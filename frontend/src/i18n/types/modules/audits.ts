@@ -1,0 +1,33 @@
+export interface AuditsTranslations {
+  title: string;
+  subtitle: string;
+  startCount: string;
+  auditNumber: string;
+  auditor: string;
+  startedAt: string;
+  targetLocation: string;
+  scanItems: string;
+  recordScan: string;
+  expected: string;
+  counted: string;
+  discrepancy: string;
+  matched: string;
+  pending: string;
+  resolved: string;
+  reconcile: string;
+  loadingSessions: string;
+  noSessionsFound: string;
+  datacenterFloor: string;
+  viewSessionDetails: string;
+  backToSessions: string;
+  reconcileAndClose: string;
+  matchedCount: string;
+  discrepancyCount: string;
+  scanPlaceholder: string;
+  tagSku: string;
+  nameModel: string;
+  resolution: string;
+  noItems: string;
+  locationRequired: string;
+  startError: string;
+}

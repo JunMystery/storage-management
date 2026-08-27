@@ -37,9 +37,9 @@ const CATEGORY_OPTIONS: ComboBoxOption[] = [
 
 const STOCK_LEVEL_OPTIONS: ComboBoxOption[] = [
   { value: 'all', label: 'All Stock Levels' },
-  { value: 'low_stock', label: '⚠️ Low Stock Alerts' },
-  { value: 'out_of_stock', label: '⛔ Out of Stock (0 Balance)' },
-  { value: 'in_stock', label: '🟢 Optimal Stock (> Min Alert)' },
+  { value: 'low_stock', label: 'Low Stock Alerts' },
+  { value: 'out_of_stock', label: 'Out of Stock (0 Balance)' },
+  { value: 'in_stock', label: 'Optimal Stock (> Min Alert)' },
 ];
 
 const UOM_OPTIONS: ComboBoxOption[] = [

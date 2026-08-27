@@ -26,7 +26,7 @@ export const ItemDetailModal: React.FC = () => {
                     : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
                 }`}
               >
-                {isLowStock ? `⚠️ ${t('inventory.lowStock')}` : `✅ ${t('inventory.optimalStock')}`}
+                {isLowStock ? t('inventory.lowStock') : t('inventory.optimalStock')}
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">{activeItem.name}</p>

@@ -105,7 +105,7 @@ func (s *ProcurementService) ReceiveOrderItem(
 		MovementType:   domain.MovementInbound,
 		ItemID:         &targetItem.ItemID,
 		DestLocationID: &locID,
-		Quantity:       quantity,
+		Quantity:       float64(quantity),
 		OrderID:        &order.ID,
 		PerformedBy:    userID,
 		Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
@@ -121,7 +121,7 @@ func (s *ProcurementService) ReceiveOrderItem(
 	} else {
 		_ = s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, quantity)
 		if s.itemRepo != nil {
-			_ = s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, quantity)
+			_ = s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, float64(quantity))
 		}
 		if s.ledgerRepo != nil {
 			_ = s.ledgerRepo.Record(ctx, entry)

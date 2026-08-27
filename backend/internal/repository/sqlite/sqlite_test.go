@@ -16,25 +16,35 @@ func setupTestDB(t *testing.T) *DB {
 		t.Fatalf("failed to open memory db: %v", err)
 	}
 
-	migrationFiles := []string{
-		"../../../migrations/001_initial_schema.sql",
-		"../../migrations/001_initial_schema.sql",
-		"migrations/001_initial_schema.sql",
-		"backend/migrations/001_initial_schema.sql",
+	migrationDirs := []string{
+		"../../../migrations",
+		"../../migrations",
+		"migrations",
+		"backend/migrations",
 	}
-	var migrationBytes []byte
-	for _, f := range migrationFiles {
-		if b, err := os.ReadFile(f); err == nil && len(b) > 0 {
-			migrationBytes = b
+	var migrationDir string
+	for _, d := range migrationDirs {
+		if stat, err := os.Stat(d); err == nil && stat.IsDir() {
+			migrationDir = d
 			break
 		}
 	}
-	if len(migrationBytes) == 0 {
-		t.Fatalf("failed to read migration file")
+	if migrationDir == "" {
+		t.Fatalf("failed to find migration directory")
 	}
 
-	if err := db.Migrate(context.Background(), string(migrationBytes)); err != nil {
-		t.Fatalf("migration failed: %v", err)
+	files := []string{
+		"001_initial_schema.sql",
+		"003_add_asset_statuses.sql",
+		"004_continuous_uom_and_spools.sql",
+	}
+	for _, f := range files {
+		path := migrationDir + "/" + f
+		if b, err := os.ReadFile(path); err == nil && len(b) > 0 {
+			if err := db.Migrate(context.Background(), string(b)); err != nil {
+				t.Fatalf("migration %s failed: %v", f, err)
+			}
+		}
 	}
 
 	return db
@@ -170,7 +180,7 @@ func TestSQLite_FullIntegration(t *testing.T) {
 
 	bal, err := itemRepo.GetBalance(ctx, itemID, facID)
 	if err != nil || bal.QuantityOnHand != 50 {
-		t.Fatalf("expected 50 on hand, got %d (err: %v)", bal.QuantityOnHand, err)
+		t.Fatalf("expected 50 on hand, got %.0f (err: %v)", bal.QuantityOnHand, err)
 	}
 
 	// 5. Test Ledger Repo

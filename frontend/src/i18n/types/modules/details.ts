@@ -1,0 +1,31 @@
+export interface DetailsTranslations {
+  assetTitle: string;
+  skuTitle: string;
+  tabOverview: string;
+  tabNetwork: string;
+  tabSpecs: string;
+  tabInventory: string;
+  openConsole: string;
+  stockByLocation: string;
+  specifications: string;
+  powerWatts: string;
+  warrantyStatus: string;
+  warrantyValid: string;
+  warrantyExpired: string;
+  mountFace: string;
+  coordinates: string;
+  deviceAttributes: string;
+  assignedOwner: string;
+  assignedProject: string;
+  totalStockOnHand: string;
+  reservedUnits: string;
+  alertThresholds: string;
+  wattsUnit: string;
+  nominalPower: string;
+  oemCoverage: string;
+  rackUnitsLabel: string;
+  outOfBand: string;
+  stockLocationNotice: string;
+  depotStockNotice: string;
+  auditHistoryLive: string;
+}

@@ -1,26 +1,24 @@
 import React from 'react';
-import { Plus, PackageCheck } from 'lucide-react';
+import { Plus, Check, MapPin } from 'lucide-react';
 import { Order } from '../types';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
 
-interface ReceiveModalProps {
+interface ReceiveItemModalProps {
   order: Order;
   selectedItemId: string;
   setSelectedItemId: (id: string) => void;
   receiveQty: number;
-  setReceiveQty: (qty: number) => void;
+  setReceiveQty: (q: number) => void;
   receiveLoc: string;
-  setReceiveLoc: (loc: string) => void;
-  submitting: boolean;
+  setReceiveLoc: (l: string) => void;
+  submitting?: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
 }
 
-export const ReceiveModal: React.FC<ReceiveModalProps> = ({
+export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
   order,
-  selectedItemId,
-  setSelectedItemId,
   receiveQty,
   setReceiveQty,
   receiveLoc,
@@ -29,18 +27,14 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
   onSubmit,
   onClose,
 }) => {
-  const lineItemOptions: ComboBoxOption[] = (order.items || []).map((it) => ({
-    value: it.id,
-    label: `${it.item_name || it.item_sku || it.item_id}`,
-    sublabel: `Fulfilled: ${it.quantity_fulfilled}/${it.quantity_requested} | Unit: $${it.unit_price}`,
-  }));
+  if (!order) return null;
 
   const footerContent = (
     <div className="flex justify-end gap-3">
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+        className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
       >
         Cancel
       </button>
@@ -48,8 +42,9 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
         type="button"
         onClick={onSubmit}
         disabled={submitting}
-        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg transition"
+        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-lg transition"
       >
+        <Check className="w-4 h-4" />
         {submitting ? 'Receiving...' : 'Confirm Receipt'}
       </button>
     </div>
@@ -59,24 +54,20 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title={`Receive Inbound Shipment (${order.order_number})`}
-      subtitle="Verify delivery quantity and assign intake storage location"
-      icon={<PackageCheck className="w-5 h-5 text-emerald-400" />}
-      maxWidth="lg"
+      title={`Receive Inventory: Order #${order.order_number}`}
+      subtitle="Fulfill incoming purchased goods into stock location"
+      icon={<MapPin className="w-5 h-5 text-emerald-400" />}
+      maxWidth="md"
       footer={footerContent}
     >
       <form onSubmit={onSubmit} className="space-y-4 text-xs">
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-            Select Line Item
+            Item SKU & Name
           </label>
-          <ComboBox
-            options={lineItemOptions}
-            value={selectedItemId}
-            onChange={setSelectedItemId}
-            placeholder="Select line item to receive..."
-            searchPlaceholder="Search item name or SKU..."
-          />
+          <div className="p-2.5 bg-surface-elevated rounded-xl border border-border text-foreground font-mono">
+            {order.notes || `PO #${order.order_number}`}
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
@@ -88,7 +79,7 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
               min={1}
               value={receiveQty}
               onChange={(e) => setReceiveQty(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
           <div>
@@ -100,7 +91,7 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
               placeholder="Location UUID (Optional)"
               value={receiveLoc}
               onChange={(e) => setReceiveLoc(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
         </div>
@@ -108,6 +99,8 @@ export const ReceiveModal: React.FC<ReceiveModalProps> = ({
     </Modal>
   );
 };
+
+export const ReceiveModal = ReceiveItemModal;
 
 interface CreatePOModalProps {
   newOrderNum: string;
@@ -156,7 +149,7 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+        className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
       >
         Cancel
       </button>
@@ -191,7 +184,7 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
               placeholder="PO-2026-XXXX (Optional)"
               value={newOrderNum}
               onChange={(e) => setNewOrderNum(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
           <div>
@@ -228,7 +221,7 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
               min={1}
               value={poQty}
               onChange={(e) => setPoQty(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
           <div>
@@ -240,7 +233,7 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
               step="0.01"
               value={poUnitPrice}
               onChange={(e) => setPoUnitPrice(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
         </div>

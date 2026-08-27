@@ -25,7 +25,7 @@ type MovementLedgerEntry struct {
 	ItemID           *string      `json:"item_id,omitempty"`
 	SourceLocationID *string      `json:"source_location_id,omitempty"`
 	DestLocationID   *string      `json:"dest_location_id,omitempty"`
-	Quantity         int          `json:"quantity"`
+	Quantity         float64      `json:"quantity"`
 	OrderID          *string      `json:"order_id,omitempty"`
 	TransferID       *string      `json:"transfer_id,omitempty"`
 	InvoiceID        *string      `json:"invoice_id,omitempty"`

@@ -1,0 +1,27 @@
+import { ScannerTranslations } from '../../../types/modules/scanner';
+
+export const zhTWScanner: ScannerTranslations = {
+  title: '庫房條碼掃描槍',
+  subtitle: '透過攝影機或雷射掃描槍即時查詢、核對和登記資產',
+  cameraMode: '攝影機掃描',
+  manualMode: '手動 / 雷射輸入',
+  startCamera: '開啟攝影機',
+  stopCamera: '關閉攝影機',
+  enterBarcode: '輸入或掃描條碼...',
+  scanSuccess: '已成功定位設備',
+  scanNotFound: '未找到與此條碼相符的設備',
+  history: '最近掃描歷史',
+  serializedAsset: '序號管理設備',
+  locationNode: '空間位置節點',
+  unregisteredBarcode: '未註冊條碼',
+  autoIntake: '自動入庫',
+  auditMode: '盤點模式',
+  queryMode: '查詢',
+  testChime: '測試提示音',
+  chime: '提示音',
+  hardwareListenerActive: '硬體掃描槍監聽已啟動',
+  hardwareListenerDesc: '鍵盤 Wedge 監聽器可直接擷取條碼，無需滑鼠點擊或聚焦輸入框。',
+  scannedCount: '已掃描 {count} 項',
+  awaitingScan: '等待首次條碼掃描...',
+  supportedFormats: '支援 Code128, QR Code, DataMatrix',
+};

@@ -1,0 +1,27 @@
+import { ScannerTranslations } from '../../../types/modules/scanner';
+
+export const enScanner: ScannerTranslations = {
+  title: 'Floor Barcode Scanner',
+  subtitle: 'Instant asset lookup, verification, and check-in via camera or laser scanner',
+  cameraMode: 'Camera Scanner',
+  manualMode: 'Manual / Laser Input',
+  startCamera: 'Start Camera',
+  stopCamera: 'Stop Camera',
+  enterBarcode: 'Type or scan barcode...',
+  scanSuccess: 'Asset Located Successfully',
+  scanNotFound: 'No matching equipment found for this barcode',
+  history: 'Recent Scan History',
+  serializedAsset: 'Serialized Asset',
+  locationNode: 'Location Node',
+  unregisteredBarcode: 'Unregistered Barcode',
+  autoIntake: 'Auto-Intake',
+  auditMode: 'Audit Mode',
+  queryMode: 'Query',
+  testChime: 'Test Audio Chime',
+  chime: 'Chime',
+  hardwareListenerActive: 'HARDWARE LISTENER ACTIVE',
+  hardwareListenerDesc: 'Keyboard wedge listener captures barcodes directly without clicking or focus inputs.',
+  scannedCount: '{count} Scanned',
+  awaitingScan: 'Awaiting first barcode scan...',
+  supportedFormats: 'Ready for Code128, QR, DataMatrix',
+};

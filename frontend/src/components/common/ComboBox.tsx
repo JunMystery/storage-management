@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useId, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Search, X, Check } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 export interface ComboBoxOption {
   value: string;
@@ -29,8 +30,8 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   options,
   value,
   onChange,
-  placeholder = 'Select an option...',
-  searchPlaceholder = 'Search...',
+  placeholder,
+  searchPlaceholder,
   disabled = false,
   size = 'md',
   icon,
@@ -40,6 +41,9 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   name,
   required,
 }) => {
+  const { t } = useI18n();
+  const actualPlaceholder = placeholder || t('common.selectOption');
+  const actualSearchPlaceholder = searchPlaceholder || t('common.searchPlaceholder');
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
@@ -101,26 +105,19 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   }, [isOpen, updatePosition]);
 
   useEffect(() => {
+    if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      const target = e.target as Node;
       if (
-        containerRef.current && !containerRef.current.contains(target) &&
-        popoverRef.current && !popoverRef.current.contains(target)
+        containerRef.current && !containerRef.current.contains(e.target as Node) &&
+        popoverRef.current && !popoverRef.current.contains(e.target as Node)
       ) {
         setIsOpen(false);
         setSearchQuery('');
       }
     };
-    if (isOpen) document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen]);
-
-  useEffect(() => {
-    if (isOpen) {
-      const idx = filteredOptions.findIndex((opt) => opt.value === value);
-      setHighlightedIndex(idx >= 0 ? idx : 0);
-    }
-  }, [isOpen, filteredOptions, value]);
 
   const handleSelect = (opt: ComboBoxOption) => {
     if (opt.disabled) return;
@@ -130,14 +127,15 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (disabled) return;
     if (!isOpen) {
-      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
+        updatePosition();
         setIsOpen(true);
       }
       return;
     }
+
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlightedIndex((prev) => (prev < filteredOptions.length - 1 ? prev + 1 : 0));
@@ -158,25 +156,27 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   const popover = isOpen && typeof document !== 'undefined' && createPortal(
     <div
       ref={popoverRef}
-      style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 9999 }}
-      className="bg-slate-900 border border-slate-700/90 rounded-xl shadow-2xl overflow-hidden backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
+      style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 99999 }}
+      className="bg-surface border border-border rounded-xl shadow-2xl overflow-hidden backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
     >
-      <div className="p-2 border-b border-slate-800 bg-slate-900/95">
+      <div className="p-2 border-b border-border bg-surface-elevated/40">
         <div className="relative flex items-center">
           <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
+            role="searchbox"
             value={searchQuery}
             onChange={(e) => { setSearchQuery(e.target.value); setHighlightedIndex(0); }}
-            placeholder={searchPlaceholder}
-            className="w-full bg-slate-800 border border-slate-700/70 rounded-lg pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            placeholder={actualSearchPlaceholder}
+            className="w-full bg-surface border border-border rounded-lg pl-8 pr-7 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-sans"
+            onClick={(e) => e.stopPropagation()}
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
-              className="absolute right-2 text-slate-400 hover:text-slate-200"
+              className="absolute right-2 text-slate-400 hover:text-foreground"
             >
               <X className="w-3 h-3" />
             </button>
@@ -184,9 +184,9 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
         </div>
       </div>
 
-      <ul role="listbox" tabIndex={-1} className="max-h-[175px] overflow-y-auto p-1.5 space-y-0.5 text-xs focus:outline-none scrollbar-thin scrollbar-thumb-slate-700">
+      <ul role="listbox" tabIndex={-1} className="max-h-[175px] overflow-y-auto p-1.5 space-y-0.5 text-xs focus:outline-none custom-scrollbar">
         {filteredOptions.length === 0 ? (
-          <li className="p-3 text-center text-slate-500 text-xs">No matching options</li>
+          <li className="p-3 text-center text-slate-500 text-xs">{t('common.noMatchingOptions')}</li>
         ) : (
           filteredOptions.map((opt, index) => {
             const isSelected = opt.value === value;
@@ -201,7 +201,7 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
                 onMouseEnter={() => setHighlightedIndex(index)}
                 className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
                   opt.disabled ? 'opacity-40 cursor-not-allowed text-slate-500' :
-                  isHighlighted ? 'bg-slate-800 text-emerald-400' : 'text-slate-200 hover:bg-slate-800/60'
+                  isHighlighted ? 'bg-surface-elevated text-emerald-400' : 'text-foreground hover:bg-surface-elevated'
                 } ${isSelected ? 'font-semibold text-emerald-400 bg-emerald-500/10' : ''}`}
               >
                 <div className="flex flex-col min-w-0 pr-2">
@@ -233,14 +233,14 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
             setIsOpen(!isOpen);
           }
         }}
-        className={`w-full flex items-center justify-between gap-2 border text-slate-100 bg-slate-800/90 border-slate-700/80 transition-all focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 ${
-          disabled ? 'opacity-50 cursor-not-allowed bg-slate-800/40' : 'hover:border-slate-600'
+        className={`w-full flex items-center justify-between gap-2 border text-foreground bg-surface border-border transition-all focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 ${
+          disabled ? 'opacity-50 cursor-not-allowed bg-surface-elevated/40' : 'hover:border-slate-500'
         } ${sizeClasses}`}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {icon && <span className="text-slate-400 shrink-0">{icon}</span>}
-          <span className={`truncate ${selectedOption ? 'text-slate-100 font-medium' : 'text-slate-500'}`}>
-            {selectedOption ? selectedOption.label : placeholder}
+          <span className={`truncate ${selectedOption ? 'text-foreground font-medium' : 'text-slate-400'}`}>
+            {selectedOption ? selectedOption.label : actualPlaceholder}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0 text-slate-400">
@@ -248,19 +248,17 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
             <span
               role="button"
               tabIndex={0}
-              aria-label="Clear selection"
+              aria-label={t('common.clearSelection')}
               onClick={(e) => {
                 e.stopPropagation();
                 onChange('');
               }}
-              className="p-0.5 hover:text-slate-200 rounded"
+              className="p-0.5 hover:text-foreground rounded"
             >
               <X className="w-3.5 h-3.5" />
             </span>
           )}
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-400' : ''}`}
-          />
+          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-400' : ''}`} />
         </div>
       </button>
       {popover}

@@ -38,15 +38,15 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
   return (
     <div className="space-y-4">
       {/* Top Spatial Summary Banner */}
-      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-surface border border-border rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
         <div className="flex items-center space-x-3">
           <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
             <MapPin className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="text-sm font-bold text-white tracking-wide">{location.name}</span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full uppercase font-mono font-semibold bg-slate-800 text-sky-400 border border-slate-700">
+              <span className="text-sm font-bold text-foreground tracking-wide">{location.name}</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full uppercase font-mono font-semibold bg-surface-elevated text-sky-400 border border-border">
                 {location.location_type}
               </span>
             </div>
@@ -87,7 +87,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                 >
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-white text-xs group-hover:text-emerald-400 block transition">
+                      <span className="font-bold text-foreground text-xs group-hover:text-emerald-400 block transition">
                         {rack.name}
                       </span>
                       <span className="text-[10px] text-slate-400 font-mono">{rack.code || `${totalU}U Standard Rack`}</span>
@@ -97,7 +97,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
 
                   {/* 2D Mini Rack Bar */}
                   <div className="space-y-1">
-                    <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700/80">
+                    <div className="w-full bg-surface-elevated rounded-full h-2 overflow-hidden border border-border">
                       <div
                         className="bg-gradient-to-r from-emerald-500 to-sky-500 h-full rounded-full transition-all duration-300"
                         style={{ width: `${pct}%` }}
@@ -110,7 +110,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                   </div>
 
                   <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400 group-hover:text-slate-200 flex items-center gap-1 font-medium">
+                    <span className="text-slate-400 group-hover:text-foreground flex items-center gap-1 font-medium">
                       Open Rack Elevation <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                     <button
@@ -147,7 +147,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                   className="bg-surface hover:bg-surface-elevated border border-border hover:border-purple-500/40 rounded-xl p-3.5 shadow transition cursor-pointer group flex items-center justify-between"
                 >
                   <div>
-                    <span className="font-bold text-white text-xs group-hover:text-purple-400 block transition">
+                    <span className="font-bold text-foreground text-xs group-hover:text-purple-400 block transition">
                       {shelf.name}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono">Type: {shelf.location_type}</span>
@@ -176,12 +176,12 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                 className="bg-surface hover:bg-surface-elevated border border-border hover:border-sky-500/40 rounded-xl p-3.5 shadow transition cursor-pointer group flex items-center justify-between"
               >
                 <div>
-                  <span className="font-bold text-white text-xs group-hover:text-sky-400 block transition">
+                  <span className="font-bold text-foreground text-xs group-hover:text-sky-400 block transition">
                     {room.name}
                   </span>
                   <span className="text-[10px] text-slate-400 font-mono">{room.code || room.location_type}</span>
                 </div>
-                <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-sky-400 group-hover:translate-x-0.5 transition-transform" />
               </div>
             ))}
           </div>

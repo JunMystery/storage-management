@@ -3,7 +3,9 @@ import { Order } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
 import { StatusBadge } from '../common/StatusBadge';
-import { Eye, CheckCircle, PackageCheck } from 'lucide-react';
+import { CheckCircle, PackageCheck, Info, Copy } from 'lucide-react';
+import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
+import { useI18n } from '../../i18n/useI18n';
 
 interface ProcurementOrdersTableProps {
   orders: Order[];
@@ -18,6 +20,8 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
   onReceive,
   onSelectOrder,
 }) => {
+  const { t, formatDate } = useI18n();
+  const { openContextMenu } = useContextMenu();
   const {
     paginatedItems,
     currentPage,
@@ -30,25 +34,65 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
     setPageSize,
   } = usePagination(orders, { initialPageSize: 20 });
 
+  const getOrderRowActions = (ord: Order): ContextMenuAction[] => {
+    const actions: ContextMenuAction[] = [
+      {
+        id: 'inspect',
+        label: 'View Order Details',
+        icon: <Info className="w-4 h-4 text-emerald-400" />,
+        onClick: () => onSelectOrder?.(ord),
+        variant: 'primary',
+      },
+    ];
+
+    if (ord.status === 'pending_approval') {
+      actions.push({
+        id: 'approve',
+        label: 'Approve Order',
+        icon: <CheckCircle className="w-4 h-4 text-sky-400" />,
+        onClick: () => onApprove(ord.id),
+      });
+    }
+
+    if (ord.status !== 'completed') {
+      actions.push({
+        id: 'receive',
+        label: 'Receive Line Items',
+        icon: <PackageCheck className="w-4 h-4 text-emerald-400" />,
+        onClick: () => onReceive(ord),
+      });
+    }
+
+    actions.push({
+      id: 'copy-po',
+      label: `Copy PO Number (${ord.order_number})`,
+      icon: <Copy className="w-4 h-4 text-slate-400" />,
+      onClick: () => navigator.clipboard.writeText(ord.order_number),
+      divider: true,
+    });
+
+    return actions;
+  };
+
   return (
-    <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-lg">
+    <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs text-slate-300">
-          <thead className="bg-surface-elevated/80 text-slate-400 uppercase text-[10px] tracking-wider font-semibold border-b border-border">
+          <thead className="table-head-row">
             <tr>
-              <th className="px-5 py-3.5">Order #</th>
-              <th className="px-5 py-3.5">Type</th>
-              <th className="px-5 py-3.5">Status</th>
-              <th className="px-5 py-3.5">Line Items</th>
-              <th className="px-5 py-3.5">Created Date</th>
-              <th className="px-5 py-3.5 text-right">Actions</th>
+              <th className="table-head-cell">{t('procurement.orderNumber')}</th>
+              <th className="table-head-cell">{t('procurement.orderType')}</th>
+              <th className="table-head-cell">{t('common.status')}</th>
+              <th className="table-head-cell">{t('procurement.itemsCount')}</th>
+              <th className="table-head-cell">{t('procurement.createdDate')}</th>
+              <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border text-slate-200">
+          <tbody className="divide-y divide-border text-foreground">
             {totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-10 text-slate-500 italic">
-                  No purchase or dispatch orders found.
+                  {t('procurement.noOrdersFound')}
                 </td>
               </tr>
             ) : (
@@ -56,9 +100,10 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                 <tr
                   key={ord.id}
                   onClick={() => onSelectOrder?.(ord)}
-                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                  onContextMenu={(e) => openContextMenu(e, getOrderRowActions(ord), ord.order_number)}
+                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
                 >
-                  <td className="px-5 py-3.5 font-mono font-bold text-white group-hover:text-sky-400 transition-colors">
+                  <td className="px-5 py-3.5 font-mono font-bold text-emerald-400 group-hover:underline transition-colors">
                     {ord.order_number}
                   </td>
                   <td className="px-5 py-3.5">
@@ -68,46 +113,30 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                     <StatusBadge status={ord.status} size="sm" />
                   </td>
                   <td className="px-5 py-3.5 text-xs text-slate-300 font-mono">
-                    {ord.items?.length || 0} line item(s)
+                    {t('procurement.lineItemsCount', { count: ord.items?.length || 0 })}
                   </td>
-                  <td className="px-5 py-3.5 text-xs text-slate-400">
-                    {new Date(ord.created_at).toLocaleDateString()}
+                  <td className="px-5 py-3.5 text-xs text-slate-400 font-mono">
+                    {formatDate(ord.created_at)}
                   </td>
-                  <td className="px-5 py-3.5 text-right space-x-2">
+                  <td className="px-5 py-3.5 text-right space-x-2" onClick={(e) => e.stopPropagation()}>
                     {ord.status === 'pending_approval' && (
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onApprove(ord.id);
-                        }}
-                        className="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-all"
+                        onClick={() => onApprove(ord.id)}
+                        className="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow-sm active:scale-90 transition-all"
                       >
                         <CheckCircle className="w-3.5 h-3.5 inline mr-1" />
-                        Approve
+                        {t('procurement.approveOrder')}
                       </button>
                     )}
                     {ord.status !== 'completed' && (
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onReceive(ord);
-                        }}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm shadow-emerald-900/30 transition-all"
+                        onClick={() => onReceive(ord)}
+                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm shadow-emerald-900/30 active:scale-90 transition-all"
                       >
                         <PackageCheck className="w-3.5 h-3.5 inline mr-1" />
-                        Receive
+                        {t('procurement.receiveItem')}
                       </button>
                     )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectOrder?.(ord);
-                      }}
-                      className="p-1 rounded-lg bg-surface-elevated hover:bg-surface border border-border text-slate-400 hover:text-white transition-colors"
-                      title="View Full Order Details"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
                   </td>
                 </tr>
               ))

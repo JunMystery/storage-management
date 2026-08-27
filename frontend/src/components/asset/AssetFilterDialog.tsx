@@ -40,10 +40,12 @@ const DEVICE_TYPE_OPTIONS: ComboBoxOption[] = [
 
 const STATUS_OPTIONS: ComboBoxOption[] = [
   { value: 'all', label: 'All Lifecycle Statuses' },
-  { value: 'in_stock', label: 'In Stock (Warehouse)' },
+  { value: 'available', label: 'Available / In Stock' },
   { value: 'deployed', label: 'Deployed (Mounted)' },
-  { value: 'maintenance', label: 'Maintenance / RMA' },
-  { value: 'decommissioned', label: 'Decommissioned' },
+  { value: 'on_maintenance', label: 'On Maintenance / In Repair' },
+  { value: 'broken', label: 'Broken / Faulty' },
+  { value: 'reserved', label: 'Reserved' },
+  { value: 'disposed', label: 'Disposed / Decommissioned' },
 ];
 
 const U_OPTIONS: ComboBoxOption[] = [

@@ -34,12 +34,14 @@ func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
 
 func (h *ItemHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		SKU           string `json:"sku"`
-		Name          string `json:"name"`
-		Category      string `json:"category"`
-		UnitOfMeasure string `json:"unit_of_measure"`
-		MinStockAlert int    `json:"min_stock_alert"`
-		MaxStockLevel int    `json:"max_stock_level"`
+		SKU           string   `json:"sku"`
+		Name          string   `json:"name"`
+		Category      string   `json:"category"`
+		UnitOfMeasure string   `json:"unit_of_measure"`
+		PackageUnit   *string  `json:"package_unit"`
+		PackageSize   float64  `json:"package_size"`
+		MinStockAlert float64  `json:"min_stock_alert"`
+		MaxStockLevel float64  `json:"max_stock_level"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
@@ -51,12 +53,35 @@ func (h *ItemHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	item, err := h.itemService.CreateItem(r.Context(), req.SKU, req.Name, req.Category, req.UnitOfMeasure, req.MinStockAlert, req.MaxStockLevel)
+	if req.UnitOfMeasure == "" {
+		req.UnitOfMeasure = "pcs"
+	}
+
+	item, err := h.itemService.CreateItem(r.Context(), req.SKU, req.Name, req.Category, req.UnitOfMeasure, req.PackageUnit, req.PackageSize, req.MinStockAlert, req.MaxStockLevel)
 	if err != nil {
 		Error(w, err)
 		return
 	}
 	JSON(w, http.StatusCreated, item)
+}
+
+func (h *ItemHandler) BulkCreate(w http.ResponseWriter, r *http.Request) {
+	var req []domain.Item
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+	if len(req) == 0 {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	created, err := h.itemService.BulkCreateItems(r.Context(), req)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, created)
 }
 
 func (h *ItemHandler) GetByID(w http.ResponseWriter, r *http.Request) {
@@ -72,9 +97,9 @@ func (h *ItemHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 func (h *ItemHandler) Adjust(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	var req struct {
-		LocationID string `json:"location_id"`
-		DeltaQty   int    `json:"delta_qty"`
-		Reason     string `json:"reason"`
+		LocationID string  `json:"location_id"`
+		DeltaQty   float64 `json:"delta_qty"`
+		Reason     string  `json:"reason"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
@@ -91,4 +116,65 @@ func (h *ItemHandler) Adjust(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	JSON(w, http.StatusOK, map[string]string{"message": "stock adjusted successfully"})
+}
+
+func (h *ItemHandler) Issue(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		LocationID      string  `json:"location_id"`
+		Quantity        float64 `json:"quantity"`
+		Reason          string  `json:"reason"`
+		ReferenceTicket string  `json:"reference_ticket"`
+		AssetTag        string  `json:"asset_tag"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	if req.Quantity <= 0 {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	if err := h.itemService.IssueStock(r.Context(), id, req.LocationID, req.Quantity, performedBy, req.Reason, req.ReferenceTicket, req.AssetTag); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "parts issued successfully"})
+}
+
+func (h *ItemHandler) Intake(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		LocationID string  `json:"location_id"`
+		Quantity   float64 `json:"quantity"`
+		Reason     string  `json:"reason"`
+		PONumber   string  `json:"po_number"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	if req.Quantity <= 0 {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	if err := h.itemService.IntakeStock(r.Context(), id, req.LocationID, req.Quantity, performedBy, req.Reason, req.PONumber); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "stock intake confirmed"})
 }

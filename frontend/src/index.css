@@ -3,36 +3,187 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-background: 9 13 22; /* #090D16 */
+    --color-surface: 17 24 39; /* #111827 */
+    --color-surface-elevated: 31 41 55; /* #1F2937 */
+    --color-surface-light: 40 53 72;
+    --color-border: 55 65 81; /* #374151 */
+    --color-foreground: 241 245 249; /* text-slate-100 */
+    color-scheme: dark;
+  }
+
+  html.light, [data-theme='light'] {
+    --color-background: 248 250 252; /* #f8fafc */
+    --color-surface: 255 255 255; /* #ffffff */
+    --color-surface-elevated: 241 245 249; /* #f1f5f9 */
+    --color-surface-light: 226 232 240; /* #e2e8f0 */
+    --color-border: 203 213 225; /* #cbd5e1 */
+    --color-foreground: 15 23 42; /* text-slate-900 */
+    color-scheme: light;
+  }
+
   body {
-    @apply bg-background text-slate-100 min-h-screen font-sans;
+    @apply bg-background text-foreground min-h-screen font-sans antialiased transition-colors duration-200;
   }
 }
 
-/* Custom Datacenter Dark Scrollbar */
+/* Light Theme High-Contrast Typography & Surface Styles */
+html.light .text-slate-400 {
+  color: #475569 !important; /* slate-600 */
+}
+html.light .text-slate-500 {
+  color: #475569 !important; /* slate-600 */
+}
+html.light .text-slate-300 {
+  color: #1e293b !important; /* slate-800 */
+}
+html.light .text-slate-200 {
+  color: #0f172a !important; /* slate-900 */
+}
+html.light .text-slate-100 {
+  color: #0f172a !important; /* slate-900 */
+}
+html.light .text-white {
+  color: #0f172a !important; /* slate-900 */
+}
+
+/* Fallbacks for dark utility classes in Light Mode */
+html.light .bg-slate-950,
+html.light .bg-slate-900 {
+  background-color: #ffffff !important;
+}
+html.light .bg-slate-800 {
+  background-color: #f1f5f9 !important;
+}
+html.light .border-slate-800,
+html.light .border-slate-700 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Enforce crisp white text on primary/action buttons and active badges in light mode */
+html.light .bg-emerald-600,
+html.light .bg-emerald-500,
+html.light .bg-sky-600,
+html.light .bg-sky-500,
+html.light .bg-rose-600,
+html.light .bg-rose-500,
+html.light .btn-primary,
+html.light .keep-white,
+html.light button.bg-emerald-600 *,
+html.light button.bg-sky-600 *,
+html.light button.bg-rose-600 * {
+  color: #ffffff !important;
+}
+
+/* Form Controls in Light Mode */
+html.light input:not([type="checkbox"]),
+html.light select,
+html.light textarea {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0f19;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1f2937;
+  background: rgb(var(--color-border) / 0.8);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #374151;
+  background: rgb(var(--color-border) / 1);
+}
+
+@layer components {
+  /* Unified Table Classes */
+  .table-container {
+    @apply bg-surface border border-border rounded-xl shadow-lg overflow-hidden;
+  }
+  .table-head-row {
+    @apply bg-surface-elevated/80 border-b border-border text-slate-400 font-semibold uppercase tracking-wider text-[10px];
+  }
+  .table-head-cell {
+    @apply px-4 py-3;
+  }
+  .table-row-hover {
+    @apply hover:bg-surface-elevated/60 transition-colors cursor-pointer select-none;
+  }
+  .table-cell-mono {
+    @apply font-mono text-[11px] text-slate-400 whitespace-nowrap;
+  }
+
+  /* Unified KPI & Metric Cards */
+  .kpi-grid {
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3;
+  }
+  .kpi-card {
+    @apply bg-surface border border-border rounded-xl p-3.5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-default;
+  }
+  .kpi-card-interactive {
+    @apply bg-surface hover:bg-surface-elevated rounded-xl border border-border hover:border-emerald-500/40 p-4 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex flex-col justify-between;
+  }
+  .kpi-title {
+    @apply text-xs text-slate-400 font-semibold uppercase tracking-wider;
+  }
+  .kpi-value {
+    @apply text-2xl font-black text-foreground font-mono mt-1.5;
+  }
+  .kpi-subtext {
+    @apply text-[11px] text-slate-400 block mt-1;
+  }
+
+  /* Unified Badges, Tags & Clusters */
+  .tag-cluster {
+    @apply flex flex-wrap gap-1 max-w-sm;
+  }
+  .badge-tag {
+    @apply px-2 py-0.5 rounded bg-surface-elevated text-slate-300 border border-border text-[10px] font-mono;
+  }
+  .badge-emerald {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-mono;
+  }
+  .badge-amber {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase font-mono;
+  }
+  .badge-sky {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase font-mono;
+  }
+  .badge-purple {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase font-mono;
+  }
+  .badge-rose {
+    @apply px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20 uppercase font-mono;
+  }
+
+  /* Unified Form Inputs */
+  .input-control {
+    @apply w-full bg-surface-elevated border border-border rounded-lg px-3 py-1.5 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500;
+  }
+  .input-control-mono {
+    @apply w-full bg-surface-elevated border border-border rounded-lg px-3 py-1.5 text-xs font-mono font-bold text-foreground focus:outline-none focus:border-emerald-500;
+  }
 }
 
 @layer utilities {
   .card-hover {
-    @apply transition-all duration-200 transform-gpu hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-500/5 hover:border-slate-600;
+    @apply transition-all duration-200 transform-gpu hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-500/5;
   }
   .glass-panel {
     @apply bg-surface/90 backdrop-blur-md border border-border/80 shadow-2xl;
   }
   .hardware-chassis {
-    background: linear-gradient(180deg, #161e2e 0%, #0d131f 100%);
+    background: linear-gradient(180deg, rgb(var(--color-surface-elevated)) 0%, rgb(var(--color-surface)) 100%);
   }
 }
 

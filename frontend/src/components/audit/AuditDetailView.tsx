@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { CycleCount, CycleCountItem } from '../../types';
 import { request } from '../../lib/api';
+import { useI18n } from '../../i18n/useI18n';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
@@ -20,6 +21,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   onBack,
   onRefresh,
 }) => {
+  const { t } = useI18n();
   const [scanCode, setScanCode] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [isReconciling, setIsReconciling] = useState(false);
@@ -73,7 +75,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
           className="flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>Back to All Sessions</span>
+          <span>{t('audits.backToSessions')}</span>
         </button>
 
         {audit.status === 'in_progress' && (
@@ -83,7 +85,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
             className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-900/30 transition-all disabled:opacity-50"
           >
             <FileCheck className="w-4 h-4" />
-            <span>{isReconciling ? 'Reconciling...' : 'Reconcile & Close Audit'}</span>
+            <span>{isReconciling ? t('common.loading') : t('audits.reconcileAndClose')}</span>
           </button>
         )}
       </div>
@@ -104,7 +106,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Target Location: <span className="text-white font-medium">{audit.location_name || audit.target_location_id}</span>
+            {t('audits.targetLocation')}: <span className="text-white font-medium">{audit.location_name || audit.target_location_id}</span>
           </p>
         </div>
 
@@ -112,11 +114,11 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
           <div className="text-right">
             <div className="text-[11px] text-emerald-400 font-semibold flex items-center justify-end space-x-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{matchedCount} Matched</span>
+              <span>{t('audits.matchedCount', { count: matchedCount })}</span>
             </div>
             <div className="text-[11px] text-amber-400 font-semibold flex items-center justify-end space-x-1 mt-0.5">
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{discrepancyCount} Discrepancies</span>
+              <span>{t('audits.discrepancyCount', { count: discrepancyCount })}</span>
             </div>
           </div>
         </div>
@@ -130,7 +132,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
               <Barcode className="w-5 h-5 absolute left-3 top-2.5 text-emerald-400" />
               <input
                 type="text"
-                placeholder="Scan or type barcode / serial number..."
+                placeholder={t('audits.scanPlaceholder')}
                 value={scanCode}
                 onChange={(e) => setScanCode(e.target.value)}
                 autoFocus
@@ -142,31 +144,31 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
               disabled={isScanning}
               className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50"
             >
-              {isScanning ? 'Recording...' : 'Record Scan'}
+              {isScanning ? t('common.loading') : t('audits.recordScan')}
             </button>
           </form>
         </div>
       )}
 
       {/* Line Items Table */}
-      <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
+      <div className="table-container">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-surface-elevated/80 border-b border-border text-slate-400 font-semibold uppercase tracking-wider">
+            <thead className="table-head-row">
               <tr>
-                <th className="px-4 py-3">Tag / SKU</th>
-                <th className="px-4 py-3">Name / Model</th>
-                <th className="px-4 py-3 text-center">Expected</th>
-                <th className="px-4 py-3 text-center">Counted</th>
-                <th className="px-4 py-3 text-center">Discrepancy</th>
-                <th className="px-4 py-3 text-right">Resolution</th>
+                <th className="table-head-cell">{t('audits.tagSku')}</th>
+                <th className="table-head-cell">{t('audits.nameModel')}</th>
+                <th className="table-head-cell text-center">{t('audits.expected')}</th>
+                <th className="table-head-cell text-center">{t('audits.counted')}</th>
+                <th className="table-head-cell text-center">{t('audits.discrepancy')}</th>
+                <th className="table-head-cell text-right">{t('audits.resolution')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-slate-300">
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="text-center py-10 text-slate-400">
-                    No items in this audit session.
+                    {t('audits.noItems')}
                   </td>
                 </tr>
               ) : (

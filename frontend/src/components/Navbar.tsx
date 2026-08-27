@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useI18n } from '../i18n/useI18n';
 import { Server, LayoutDashboard, MapPin, Package, ScanLine, ShoppingCart, ClipboardCheck, LogOut } from 'lucide-react';
 
 interface NavbarProps {
@@ -9,14 +10,15 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
   const { user, logout } = useAuth();
+  const { t } = useI18n();
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'locations', label: 'Locations & Racks', icon: MapPin },
-    { id: 'assets', label: 'Hardware Assets', icon: Package },
-    { id: 'procurement', label: 'Procurement', icon: ShoppingCart },
-    { id: 'audits', label: 'Cycle Count', icon: ClipboardCheck },
-    { id: 'scanner', label: 'Floor Scanner', icon: ScanLine },
+    { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { id: 'locations', label: t('nav.locations'), icon: MapPin },
+    { id: 'assets', label: t('nav.assets'), icon: Package },
+    { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
+    { id: 'audits', label: t('nav.audits'), icon: ClipboardCheck },
+    { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
   ];
 
   return (
@@ -28,8 +30,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
               <Server className="w-6 h-6" />
             </div>
             <div>
-              <span className="font-bold text-white tracking-wide text-lg">STORAGE MANAGER</span>
-              <span className="text-xs block text-slate-400">IT Infrastructure Hub</span>
+              <span className="font-bold text-white tracking-wide text-lg">{t('nav.brand')}</span>
+              <span className="text-xs block text-slate-400">{t('nav.brandSub')}</span>
             </div>
           </div>
 
@@ -63,7 +65,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentView, onNavigate }) => {
 
           <button
             onClick={logout}
-            title="Sign Out"
+            title={t('auth.signOut')}
             className="p-2 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg border border-transparent hover:border-rose-500/30 transition-all"
           >
             <LogOut className="w-5 h-5" />

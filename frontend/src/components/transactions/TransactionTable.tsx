@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, User, RefreshCw, Eye } from 'lucide-react';
+import { ArrowRight, User, RefreshCw, Info, Copy } from 'lucide-react';
 import { MovementLedgerEntry } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { usePagination } from '../../hooks/usePagination';
@@ -7,6 +7,7 @@ import { Pagination } from '../common/Pagination';
 import { TransactionBadge } from './TransactionBadge';
 import { AssetChip } from '../details/AssetChip';
 import { SKUChip } from '../details/SKUChip';
+import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 
 interface TransactionTableProps {
   transactions: MovementLedgerEntry[];
@@ -20,6 +21,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
   onSelectTransaction,
 }) => {
   const { t, formatDateTime } = useI18n();
+  const { openContextMenu } = useContextMenu();
 
   const {
     paginatedItems,
@@ -33,26 +35,54 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     setPageSize,
   } = usePagination(transactions, { initialPageSize: 20 });
 
+  const handleRowContextMenu = (e: React.MouseEvent, tx: MovementLedgerEntry) => {
+    const actions: ContextMenuAction[] = [
+      {
+        id: 'inspect',
+        label: t('assets.inspect') || 'View Details',
+        icon: <Info className="w-4 h-4 text-emerald-400" />,
+        onClick: () => onSelectTransaction?.(tx),
+        variant: 'primary',
+      },
+      {
+        id: 'copy-id',
+        label: 'Copy Transaction ID',
+        icon: <Copy className="w-4 h-4 text-slate-400" />,
+        onClick: () => navigator.clipboard.writeText(tx.id),
+      },
+    ];
+
+    if (tx.asset_tag) {
+      actions.push({
+        id: 'copy-tag',
+        label: `Copy Asset Tag (${tx.asset_tag})`,
+        icon: <Copy className="w-4 h-4 text-slate-400" />,
+        onClick: () => navigator.clipboard.writeText(tx.asset_tag || ''),
+      });
+    }
+
+    openContextMenu(e, actions, `Tx: ${tx.movement_type.toUpperCase()}`);
+  };
+
   return (
-    <div>
+    <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-surface-elevated/70 text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-border">
+          <thead className="table-head-row">
             <tr>
-              <th className="py-3 px-4">{t('transactions.timestamp')}</th>
-              <th className="py-3 px-4">{t('transactions.type')}</th>
-              <th className="py-3 px-4">{t('transactions.entity')}</th>
-              <th className="py-3 px-4">{t('transactions.quantity')}</th>
-              <th className="py-3 px-4">{t('transactions.path')}</th>
-              <th className="py-3 px-4">{t('transactions.operator')}</th>
-              <th className="py-3 px-4">{t('transactions.notes')}</th>
-              <th className="py-3 px-4 text-right">Actions</th>
+              <th className="table-head-cell">{t('transactions.timestamp')}</th>
+              <th className="table-head-cell">{t('transactions.type')}</th>
+              <th className="table-head-cell">{t('transactions.entity')}</th>
+              <th className="table-head-cell">{t('transactions.quantity')}</th>
+              <th className="table-head-cell">{t('transactions.path')}</th>
+              <th className="table-head-cell">{t('transactions.operator')}</th>
+              <th className="table-head-cell text-right">{t('transactions.notes')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60 text-slate-200">
+          <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center gap-2">
                     <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
                     <span>{t('common.loading')}</span>
@@ -61,7 +91,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
               </tr>
             ) : totalItems === 0 ? (
               <tr>
-                <td colSpan={8} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   {t('transactions.noTransactions')}
                 </td>
               </tr>
@@ -70,7 +100,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 <tr
                   key={tx.id}
                   onClick={() => onSelectTransaction?.(tx)}
-                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                  onContextMenu={(e) => handleRowContextMenu(e, tx)}
+                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
                 >
                   <td className="py-3 px-4 font-mono text-[11px] text-slate-400 whitespace-nowrap">
                     {formatDateTime(tx.timestamp)}
@@ -98,8 +129,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                         <span className="text-slate-400 truncate max-w-[120px]">
                           {tx.source_name_path || t('transactions.origin')}
                         </span>
-                        <ArrowRight className="w-3 h-3 text-slate-500 shrink-0" />
-                        <span className="text-emerald-400 font-medium truncate max-w-[140px]">
+                        <ArrowRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
+                        <span className="text-emerald-400 truncate max-w-[120px]">
                           {tx.dest_name_path || t('transactions.destination')}
                         </span>
                       </div>
@@ -107,24 +138,14 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                       <span className="text-slate-500">-</span>
                     )}
                   </td>
-                  <td className="py-3 px-4 whitespace-nowrap text-slate-300">
-                    <div className="flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{tx.user_name || 'System'}</span>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-300 font-medium">
+                      <User className="w-3 h-3 text-slate-500" />
+                      <span>{tx.user_name || tx.performed_by_user_id || 'System'}</span>
                     </div>
                   </td>
-                  <td className="py-3 px-4 text-slate-400 max-w-sm truncate">{tx.notes || '-'}</td>
-                  <td className="py-3 px-4 text-right">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSelectTransaction?.(tx);
-                      }}
-                      className="p-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 border border-border hover:border-emerald-500/30 text-slate-400 hover:text-emerald-400 transition-colors"
-                      title="View Full Transaction"
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                    </button>
+                  <td className="py-3 px-4 text-right text-slate-400 text-[11px] max-w-[220px] truncate">
+                    {tx.notes || '-'}
                   </td>
                 </tr>
               ))

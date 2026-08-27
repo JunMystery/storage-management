@@ -4,6 +4,7 @@ import { Item, Location } from '../../types';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface AdjustStockModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useI18n();
   const [locations, setLocations] = useState<Location[]>([]);
   const [locationId, setLocationId] = useState('');
   const [deltaType, setDeltaType] = useState<'add' | 'deduct'>('add');
@@ -85,7 +87,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         onClick={onClose}
         className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors"
       >
-        Cancel
+        {t('common.cancel')}
       </button>
       <button
         type="button"
@@ -95,7 +97,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
           deltaType === 'add' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
         }`}
       >
-        {isSubmitting ? 'Updating...' : deltaType === 'add' ? 'Add to Stock' : 'Deduct from Stock'}
+        {isSubmitting ? t('common.loading') : deltaType === 'add' ? t('modules.inventory.intakeStock') : t('modules.inventory.issueParts')}
       </button>
     </div>
   );

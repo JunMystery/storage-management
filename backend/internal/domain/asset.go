@@ -9,10 +9,14 @@ type AssetStatus string
 
 const (
 	AssetStatusInStock        AssetStatus = "in_stock"
+	AssetStatusAvailable      AssetStatus = "available"
 	AssetStatusDeployed       AssetStatus = "deployed"
 	AssetStatusInRepair       AssetStatus = "in_repair"
+	AssetStatusOnMaintenance  AssetStatus = "on_maintenance"
+	AssetStatusBroken         AssetStatus = "broken"
 	AssetStatusReserved       AssetStatus = "reserved"
 	AssetStatusDecommissioned AssetStatus = "decommissioned"
+	AssetStatusDisposed       AssetStatus = "disposed"
 )
 
 type Asset struct {

@@ -160,7 +160,7 @@ func (s *AuditService) ReconcileAndComplete(
 					AssetID:        item.AssetID,
 					ItemID:         item.ItemID,
 					DestLocationID: &cc.TargetLocationID,
-					Quantity:       item.Discrepancy,
+					Quantity:       float64(item.Discrepancy),
 					PerformedBy:    approverUserID,
 					Notes:          fmt.Sprintf("Cycle Count %s adjustment: discrepancy %d", cc.CountNumber, item.Discrepancy),
 					Timestamp:      now,

@@ -1,5 +1,27 @@
 import { SupportedLanguage } from './types';
 
+const LOCALE_MAP: Record<SupportedLanguage, string> = {
+  en: 'en-US',
+  vi: 'vi-VN',
+  ja: 'ja-JP',
+  'zh-CN': 'zh-CN',
+  'zh-TW': 'zh-TW',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  es: 'es-ES',
+};
+
+const DEFAULT_CURRENCY_MAP: Record<SupportedLanguage, string> = {
+  en: 'USD',
+  vi: 'VND',
+  ja: 'JPY',
+  'zh-CN': 'CNY',
+  'zh-TW': 'TWD',
+  fr: 'EUR',
+  de: 'EUR',
+  es: 'EUR',
+};
+
 export function formatDate(
   date: string | Date | null | undefined,
   language: SupportedLanguage,
@@ -15,7 +37,7 @@ export function formatDate(
     day: 'numeric',
   };
 
-  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+  const locale = LOCALE_MAP[language] || 'en-US';
   return new Intl.DateTimeFormat(locale, defaultOptions).format(d);
 }
 
@@ -38,13 +60,13 @@ export function formatCurrency(
   currency?: string
 ): string {
   if (amount == null) return '-';
-  const targetCurrency = currency || (language === 'vi' ? 'VND' : 'USD');
-  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+  const targetCurrency = currency || DEFAULT_CURRENCY_MAP[language] || 'USD';
+  const locale = LOCALE_MAP[language] || 'en-US';
 
   return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: targetCurrency,
-    maximumFractionDigits: targetCurrency === 'VND' ? 0 : 2,
+    maximumFractionDigits: ['VND', 'JPY', 'KRW'].includes(targetCurrency) ? 0 : 2,
   }).format(amount);
 }
 
@@ -54,6 +76,6 @@ export function formatNumber(
   options?: Intl.NumberFormatOptions
 ): string {
   if (value == null) return '-';
-  const locale = language === 'vi' ? 'vi-VN' : 'en-US';
+  const locale = LOCALE_MAP[language] || 'en-US';
   return new Intl.NumberFormat(locale, options).format(value);
 }

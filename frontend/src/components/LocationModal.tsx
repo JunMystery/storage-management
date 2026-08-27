@@ -98,7 +98,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold transition"
+        className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
       >
         Cancel
       </button>
@@ -140,7 +140,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
             placeholder="e.g. Rack A-01 or Server Room 102"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
@@ -166,7 +166,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               placeholder="e.g. RCK-A01"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
@@ -195,7 +195,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
               max={54}
               value={capacityTotal}
               onChange={(e) => setCapacityTotal(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:border-emerald-500"
             />
             <span className="text-[10px] text-slate-400 mt-1 block">Standard rack heights: 42U, 45U, 48U, 24U, 12U.</span>
           </div>

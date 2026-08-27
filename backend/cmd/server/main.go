@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -32,17 +33,29 @@ func main() {
 	defer db.Close()
 
 	// 2. Auto-run Migration DDL & Seed
-	migrationFiles := []string{
-		"migrations/001_initial_schema.sql",
-		"backend/migrations/001_initial_schema.sql",
-	}
-	for _, mFile := range migrationFiles {
-		if bytes, err := os.ReadFile(mFile); err == nil && len(bytes) > 0 {
-			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
-				log.Fatalf("Migration %s failed: %v", mFile, err)
-			}
-			log.Printf("Applied schema migration: %s", mFile)
+	migrationDirs := []string{"migrations", "backend/migrations", "/app/migrations", "/app/backend/migrations"}
+	var migrationDir string
+	for _, d := range migrationDirs {
+		if stat, err := os.Stat(d); err == nil && stat.IsDir() {
+			migrationDir = d
 			break
+		}
+	}
+	if migrationDir != "" {
+		schemaFiles := []string{
+			"001_initial_schema.sql",
+			"003_add_asset_statuses.sql",
+			"004_continuous_uom_and_spools.sql",
+		}
+		for _, sf := range schemaFiles {
+			mPath := filepath.Join(migrationDir, sf)
+			if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
+				if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+					log.Printf("Migration %s notice: %v", sf, err)
+				} else {
+					log.Printf("Applied schema migration: %s", sf)
+				}
+			}
 		}
 	}
 

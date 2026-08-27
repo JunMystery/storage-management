@@ -9,21 +9,31 @@ export interface StatusConfig {
 export function resolveStatusVariant(status: string): StatusConfig {
   const s = (status || '').toLowerCase();
 
-  // Completed / Success / Approved
-  if (['completed', 'approved', 'paid', 'optimal', 'in_stock', 'active', 'matched'].includes(s)) {
+  // Completed / Success / Approved / Available
+  if (['completed', 'approved', 'paid', 'optimal', 'in_stock', 'available', 'active', 'matched'].includes(s)) {
     const v: ColorVariant = 'emerald';
     return {
-      label: s === 'in_stock' ? 'In Stock' : s.replace(/_/g, ' '),
+      label: s === 'in_stock' ? 'In Stock' : s === 'available' ? 'Available' : s.replace(/_/g, ' '),
       variant: v,
       colorClasses: `${colorTokens.variant[v].bg} ${colorTokens.variant[v].text} ${colorTokens.variant[v].border}`,
     };
   }
 
-  // In Progress / Pending / Warning
-  if (['pending_approval', 'in_progress', 'partially_paid', 'low_stock', 'reserved', 'in_repair'].includes(s)) {
-    const v: ColorVariant = s === 'low_stock' || s === 'pending_approval' ? 'amber' : 'sky';
+  // Deployed
+  if (['deployed'].includes(s)) {
+    const v: ColorVariant = 'sky';
     return {
-      label: s === 'low_stock' ? 'Low Stock' : s.replace(/_/g, ' '),
+      label: 'Deployed',
+      variant: v,
+      colorClasses: `${colorTokens.variant[v].bg} ${colorTokens.variant[v].text} ${colorTokens.variant[v].border}`,
+    };
+  }
+
+  // In Progress / Maintenance / Pending / Warning
+  if (['pending_approval', 'in_progress', 'partially_paid', 'low_stock', 'reserved', 'in_repair', 'on_maintenance'].includes(s)) {
+    const v: ColorVariant = s === 'low_stock' || s === 'pending_approval' || s === 'on_maintenance' || s === 'in_repair' ? 'amber' : 'sky';
+    return {
+      label: s === 'low_stock' ? 'Low Stock' : s === 'on_maintenance' ? 'On Maintenance' : s.replace(/_/g, ' '),
       variant: v,
       colorClasses: `${colorTokens.variant[v].bg} ${colorTokens.variant[v].text} ${colorTokens.variant[v].border}`,
     };
@@ -59,11 +69,11 @@ export function resolveStatusVariant(status: string): StatusConfig {
     };
   }
 
-  // Danger / Void / Out of stock
-  if (['cancelled', 'void', 'rejected', 'out_of_stock', 'decommissioned', 'decommission'].includes(s)) {
-    const v: ColorVariant = 'rose';
+  // Danger / Void / Out of stock / Broken / Disposed
+  if (['cancelled', 'void', 'rejected', 'out_of_stock', 'decommissioned', 'decommission', 'broken', 'disposed'].includes(s)) {
+    const v: ColorVariant = s === 'disposed' || s === 'decommissioned' ? 'slate' : 'rose';
     return {
-      label: s === 'out_of_stock' ? 'Out of Stock' : s.replace(/_/g, ' '),
+      label: s === 'out_of_stock' ? 'Out of Stock' : s === 'broken' ? 'Broken' : s === 'disposed' ? 'Disposed' : s.replace(/_/g, ' '),
       variant: v,
       colorClasses: `${colorTokens.variant[v].bg} ${colorTokens.variant[v].text} ${colorTokens.variant[v].border}`,
     };

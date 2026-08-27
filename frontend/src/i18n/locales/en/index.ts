@@ -5,4 +5,6 @@ import { enModules } from './modules';
 export const en: TranslationSchema = {
   ...enCore,
   ...enModules,
+  core: enCore,
+  modules: enModules,
 };

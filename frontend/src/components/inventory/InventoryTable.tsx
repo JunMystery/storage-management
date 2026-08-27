@@ -2,12 +2,17 @@ import React from 'react';
 import { Item } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
-import { Package, ArrowUpDown } from 'lucide-react';
+import { Package, ArrowUpDown, PackageMinus, PackagePlus, Info, Copy } from 'lucide-react';
+import { formatStockQty, formatSpoolBreakdown } from '../../lib/formatUom';
+import { useI18n } from '../../i18n/useI18n';
+import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 
 interface InventoryTableProps {
   items: Item[];
   isLoading: boolean;
   onAdjustItem: (item: Item) => void;
+  onIssueItem: (item: Item) => void;
+  onIntakeItem: (item: Item) => void;
   onSelectItem?: (item: Item) => void;
 }
 
@@ -15,8 +20,12 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
   items,
   isLoading,
   onAdjustItem,
+  onIssueItem,
+  onIntakeItem,
   onSelectItem,
 }) => {
+  const { t } = useI18n();
+  const { openContextMenu } = useContextMenu();
   const {
     paginatedItems,
     currentPage,
@@ -29,33 +38,69 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
     setPageSize,
   } = usePagination(items, { initialPageSize: 20 });
 
+  const getItemRowActions = (item: Item): ContextMenuAction[] => [
+    {
+      id: 'inspect',
+      label: t('assets.inspect') || 'View Details',
+      icon: <Info className="w-4 h-4 text-emerald-400" />,
+      onClick: () => onSelectItem?.(item),
+      variant: 'primary',
+    },
+    {
+      id: 'intake',
+      label: t('modules.inventory.intakeStock') || 'Intake Stock',
+      icon: <PackagePlus className="w-4 h-4 text-emerald-400" />,
+      onClick: () => onIntakeItem(item),
+    },
+    {
+      id: 'issue',
+      label: t('modules.inventory.issueParts') || 'Issue Parts',
+      icon: <PackageMinus className="w-4 h-4 text-amber-400" />,
+      onClick: () => onIssueItem(item),
+      disabled: item.total_on_hand <= 0,
+    },
+    {
+      id: 'adjust',
+      label: t('modules.inventory.adjustStock') || 'Adjust Balance',
+      icon: <ArrowUpDown className="w-4 h-4 text-sky-400" />,
+      onClick: () => onAdjustItem(item),
+    },
+    {
+      id: 'copy-sku',
+      label: `Copy SKU (${item.sku})`,
+      icon: <Copy className="w-4 h-4 text-slate-400" />,
+      onClick: () => navigator.clipboard.writeText(item.sku),
+      divider: true,
+    },
+  ];
+
   return (
-    <div className="bg-surface border border-border rounded-xl shadow-lg overflow-hidden">
+    <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-surface-elevated/80 border-b border-border text-slate-400 font-semibold uppercase tracking-wider">
+          <thead className="table-head-row">
             <tr>
-              <th className="px-4 py-3">SKU & Item Name</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Stock Gauge</th>
-              <th className="px-4 py-3">On Hand</th>
-              <th className="px-4 py-3">Thresholds</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="table-head-cell">{t('inventory.skuAndName')}</th>
+              <th className="table-head-cell">{t('inventory.category')}</th>
+              <th className="table-head-cell">{t('inventory.stockGauge')}</th>
+              <th className="table-head-cell">{t('inventory.onHand')}</th>
+              <th className="table-head-cell">{t('inventory.thresholds')}</th>
+              <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border text-slate-300">
+          <tbody className="divide-y divide-border text-foreground">
             {isLoading ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                  Loading inventory catalog...
+                  {t('inventory.loadingCatalog')}
                 </td>
               </tr>
             ) : totalItems === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-12 text-slate-400">
                   <Package className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  No consumable items found matching the selected filters.
+                  {t('inventory.noItemsFound')}
                 </td>
               </tr>
             ) : (
@@ -64,61 +109,78 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                 const pct = Math.min(100, Math.round((item.total_on_hand / maxCap) * 100));
                 const isLow = item.total_on_hand <= item.min_stock_alert && item.total_on_hand > 0;
                 const isOut = item.total_on_hand <= 0;
+                const spoolBreakdown = formatSpoolBreakdown(item.total_on_hand, item);
 
                 return (
                   <tr
                     key={item.id}
                     onClick={() => onSelectItem?.(item)}
-                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
+                    onContextMenu={(e) => openContextMenu(e, getItemRowActions(item), item.sku)}
+                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
                   >
                     <td className="px-4 py-3.5">
                       <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{item.sku}</div>
-                      <div className="text-white font-medium mt-0.5">{item.name}</div>
+                      <div className="text-foreground font-medium mt-0.5">{item.name}</div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-medium border border-border text-[11px]">
+                      <span className="px-2.5 py-1 rounded-full bg-surface-elevated text-foreground font-medium border border-border text-[11px]">
                         {item.category || 'General'}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 min-w-[160px]">
                       <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                        <span className={isOut ? 'text-rose-400 font-bold' : isLow ? 'text-amber-400 font-bold' : 'text-slate-300'}>
-                          {item.total_on_hand} / {maxCap} {item.unit_of_measure}
+                        <span className={isOut ? 'text-rose-400 font-bold' : isLow ? 'text-amber-400 font-bold' : 'text-foreground'}>
+                          {formatStockQty(item.total_on_hand)} / {maxCap} {item.unit_of_measure}
                         </span>
                         <span className="text-slate-400">{pct}%</span>
                       </div>
-                      <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div className="w-full bg-surface-elevated border border-border/40 h-2 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all ${
-                            isOut ? 'bg-rose-500' : isLow ? 'bg-amber-500' : 'bg-emerald-500'
+                          className={`h-full rounded-full transition-all duration-500 ease-out ${
+                            isOut
+                              ? 'bg-rose-500 w-full'
+                              : isLow
+                              ? 'bg-amber-500'
+                              : 'bg-emerald-500'
                           }`}
-                          style={{ width: `${pct}%` }}
+                          style={{ width: `${Math.max(5, pct)}%` }}
                         ></div>
                       </div>
                     </td>
-                    <td className="px-4 py-3.5 font-mono">
-                      <span className="text-sm font-bold text-white">{item.total_on_hand}</span>
-                      <span className="text-xs text-slate-400 ml-1">{item.unit_of_measure}</span>
-                      {item.total_reserved > 0 && (
-                        <div className="text-[10px] text-sky-400 font-sans mt-0.5">
-                          ({item.total_reserved} reserved)
-                        </div>
+                    <td className="px-4 py-3.5 font-mono text-xs">
+                      <div className="font-bold text-foreground">
+                        {formatStockQty(item.total_on_hand)} {item.unit_of_measure}
+                      </div>
+                      {spoolBreakdown && (
+                        <div className="text-[10px] text-emerald-400 font-sans mt-0.5">{spoolBreakdown}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-[11px] text-slate-400">
-                      <div>Min: <span className="text-amber-400 font-mono">{item.min_stock_alert}</span></div>
-                      <div>Max: <span className="text-slate-300 font-mono">{item.max_stock_level}</span></div>
+                    <td className="px-4 py-3.5 text-xs text-slate-400 font-mono">
+                      <div>Min: {formatStockQty(item.min_stock_alert)}</div>
+                      <div>Max: {item.max_stock_level > 0 ? formatStockQty(item.max_stock_level) : '∞'}</div>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-right space-x-1" onClick={(e) => e.stopPropagation()}>
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onAdjustItem(item);
-                        }}
-                        className="px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 border border-border hover:border-emerald-500/30 text-emerald-400 text-xs font-semibold transition-all"
+                        onClick={() => onIntakeItem(item)}
+                        className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 active:scale-90 transition-all inline-block"
+                        title={t('modules.inventory.intakeStock')}
                       >
-                        <ArrowUpDown className="w-3 h-3 inline mr-1" />
-                        Adjust
+                        <PackagePlus className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => onIssueItem(item)}
+                        disabled={item.total_on_hand <= 0}
+                        className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 active:scale-90 transition-all inline-block disabled:opacity-30 disabled:cursor-not-allowed"
+                        title={t('modules.inventory.issueParts')}
+                      >
+                        <PackageMinus className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => onAdjustItem(item)}
+                        className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-300 border border-border active:scale-90 transition-all inline-block"
+                        title={t('modules.inventory.adjustStock')}
+                      >
+                        <ArrowUpDown className="w-4 h-4" />
                       </button>
                     </td>
                   </tr>

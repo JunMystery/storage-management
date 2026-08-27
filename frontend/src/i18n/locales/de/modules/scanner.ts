@@ -1,0 +1,27 @@
+import { ScannerTranslations } from '../../../types/modules/scanner';
+
+export const deScanner: ScannerTranslations = {
+  title: 'Rechenzentrums-Barcodescanner',
+  subtitle: 'Sofortige Asset-Suche, Verifizierung und Einchecken über Kamera oder Laserscanner',
+  cameraMode: 'Kamerascanner',
+  manualMode: 'Manuell / Lasereingabe',
+  startCamera: 'Kamera starten',
+  stopCamera: 'Kamera stoppen',
+  enterBarcode: 'Barcode eingeben oder scannen...',
+  scanSuccess: 'Asset erfolgreich lokalisiert',
+  scanNotFound: 'Keine passende Ausrüstung für diesen Barcode gefunden',
+  history: 'Letzte Scan-Historie',
+  serializedAsset: 'Serialisiertes Asset',
+  locationNode: 'Standortknoten',
+  unregisteredBarcode: 'Nicht registrierter Barcode',
+  autoIntake: 'Automatischer Wareneingang',
+  auditMode: 'Audit-Modus',
+  queryMode: 'Abfrage',
+  testChime: 'Signalton testen',
+  chime: 'Signalton',
+  hardwareListenerActive: 'HARDWARE-SCANNER AKTIV',
+  hardwareListenerDesc: 'Keyboard-Wedge-Listener erfasst Barcodes direkt ohne Mausklick.',
+  scannedCount: '{count} Gescannt',
+  awaitingScan: 'Warte auf ersten Barcode-Scan...',
+  supportedFormats: 'Bereit für Code128, QR Code, DataMatrix',
+};

@@ -3,6 +3,7 @@ import { AlertCircle, ClipboardCheck } from 'lucide-react';
 import { Location } from '../../types';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface StartAuditModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useI18n();
   const locationOptions: ComboBoxOption[] = locations.map((loc) => ({
     value: loc.id,
     label: `${loc.name_path || loc.name} (${loc.location_type})`,
@@ -40,9 +42,9 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+        className="px-4 py-2 rounded-xl text-xs font-medium text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
       >
-        Cancel
+        {t('common.cancel')}
       </button>
       <button
         type="button"
@@ -50,7 +52,7 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
         disabled={isStarting}
         className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
       >
-        {isStarting ? 'Starting...' : 'Start Audit'}
+        {isStarting ? t('common.loading') : t('audits.startCount')}
       </button>
     </div>
   );
@@ -59,8 +61,8 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Start New Cycle Count"
-      subtitle="Initiate physical equipment audit and reconciliation"
+      title={t('audits.title')}
+      subtitle={t('audits.subtitle')}
       icon={<ClipboardCheck className="w-5 h-5 text-emerald-400" />}
       maxWidth="md"
       footer={footerContent}
@@ -73,23 +75,23 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Target Location / Room *</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('audits.targetLocation')} *</label>
           <ComboBox
             options={locationOptions}
             value={targetLocationId}
             onChange={onTargetLocationChange}
-            placeholder="Select target location or room..."
-            searchPlaceholder="Search facility, room, or rack..."
+            placeholder={t('locations.searchLocations')}
+            searchPlaceholder={t('locations.searchLocations')}
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Audit Notes</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('common.notes')}</label>
           <input
             type="text"
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
             placeholder="e.g. Q3 Physical Floor Audit"
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>
       </form>

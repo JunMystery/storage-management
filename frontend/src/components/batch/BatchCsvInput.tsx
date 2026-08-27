@@ -28,12 +28,12 @@ export const BatchCsvInput: React.FC<BatchCsvInputProps> = ({
         placeholder={`asset_tag, serial_number, manufacturer, model_name, device_type, form_factor_u, primary_ip\nSRV-001, SN-DELL-01, Dell, PowerEdge R750, server, 2, 10.0.1.15\nSW-001, SN-CSCO-01, Cisco, Catalyst 9300, switch, 1, 10.0.1.2`}
         value={csvText}
         onChange={(e) => onCsvTextChange(e.target.value)}
-        className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 font-mono text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+        className="w-full bg-surface border border-border rounded-xl p-3 font-mono text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
       />
       <button
         type="button"
         onClick={onParseCsv}
-        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold transition"
+        className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
       >
         Parse & Preview in Spreadsheet
       </button>

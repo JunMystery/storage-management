@@ -7,8 +7,10 @@ import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
 import { LocationModalsHost } from '../components/location/LocationModalsHost';
 import { MapPin } from 'lucide-react';
+import { useI18n } from '../i18n/useI18n';
 
 export const LocationsView: React.FC = () => {
+  const { t } = useI18n();
   const [locations, setLocations] = useState<Location[]>([]);
   const [allAssets, setAllAssets] = useState<Asset[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
@@ -162,12 +164,12 @@ export const LocationsView: React.FC = () => {
         ) : (
           <div className="bg-surface rounded-xl border border-border h-full flex flex-col items-center justify-center text-slate-400 text-sm p-6 space-y-3">
             <MapPin className="w-12 h-12 text-slate-600" />
-            <p>Select a location from the topology navigator or create a new location.</p>
+            <p>{t('locations.searchLocations')}</p>
             <button
               onClick={() => openAddModal()}
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold"
             >
-              + Create New Location
+              + {t('locations.addLocation')}
             </button>
           </div>
         )}

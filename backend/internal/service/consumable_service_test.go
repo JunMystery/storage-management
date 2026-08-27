@@ -30,27 +30,36 @@ func TestConsumableService_AtomicInsufficientBalance(t *testing.T) {
 		t.Fatalf("failed to create test location: %v", err)
 	}
 
+	spool := "spool"
 	itemID := uuid.NewString()
 	if err := itemRepo.Create(ctx, &domain.Item{
 		ID:            itemID,
-		SKU:           "TEST-CABLE",
-		Name:          "Test Cable",
-		UnitOfMeasure: "pcs",
+		SKU:           "CAT6-305M",
+		Name:          "Cat6 Bulk Spool",
+		UnitOfMeasure: "m",
+		PackageUnit:   &spool,
+		PackageSize:   305,
 	}); err != nil {
 		t.Fatalf("failed to create test item: %v", err)
 	}
 
-	if err := itemRepo.SetBalance(ctx, itemID, locID, 5, 0); err != nil {
+	if err := itemRepo.SetBalance(ctx, itemID, locID, 50.5, 0); err != nil {
 		t.Fatalf("failed to set initial balance: %v", err)
 	}
 
-	err := consumableService.AdjustStock(ctx, itemID, locID, -10, "tester", "overselling")
+	// Try deducting more than available (60m)
+	err := consumableService.AdjustStock(ctx, itemID, locID, -60, "tester", "overselling")
 	if err != domain.ErrInsufficientBalance {
 		t.Fatalf("expected ErrInsufficientBalance, got %v", err)
 	}
 
+	// Deduct valid decimal length (18.5m)
+	if err := consumableService.IssueStock(ctx, itemID, locID, 18.5, "tester", "cable run", "WO-101", "SRV-01"); err != nil {
+		t.Fatalf("failed to issue 18.5m: %v", err)
+	}
+
 	bal, err := itemRepo.GetBalance(ctx, itemID, locID)
-	if err != nil || bal.QuantityOnHand != 5 {
-		t.Fatalf("expected balance to remain 5, got %d (err: %v)", bal.QuantityOnHand, err)
+	if err != nil || bal.QuantityOnHand != 32.0 {
+		t.Fatalf("expected balance to remain 32.0, got %.2f (err: %v)", bal.QuantityOnHand, err)
 	}
 }

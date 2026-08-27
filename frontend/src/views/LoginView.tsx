@@ -71,7 +71,7 @@ export const LoginView: React.FC = () => {
         {isSetupCompleted && (
           <div className="bg-surface-elevated/80 border border-emerald-500/20 rounded-xl p-3.5 flex items-center justify-between">
             <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-slate-200">Default Demo Credentials</div>
+              <div className="text-xs font-semibold text-slate-200">{t('auth.defaultDemoCredentials')}</div>
               <div className="text-[11px] font-mono text-emerald-400">admin / admin123</div>
             </div>
             <button
@@ -82,7 +82,7 @@ export const LoginView: React.FC = () => {
               }}
               className="px-2.5 py-1 text-[11px] font-medium bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-md transition-colors"
             >
-              Fill
+              {t('auth.fillDemo')}
             </button>
           </div>
         )}
@@ -105,7 +105,7 @@ export const LoginView: React.FC = () => {
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="System Administrator"
+                    placeholder={t('auth.fullNamePlaceholder')}
                     className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -120,7 +120,7 @@ export const LoginView: React.FC = () => {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@datacenter.local"
+                    placeholder={t('auth.emailPlaceholder')}
                     className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -137,8 +137,8 @@ export const LoginView: React.FC = () => {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="admin"
-                className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                placeholder={t('auth.usernamePlaceholder')}
+                className="input-control pl-9"
               />
             </div>
           </div>
@@ -153,7 +153,7 @@ export const LoginView: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="input-control pl-9"
               />
             </div>
           </div>
@@ -169,7 +169,7 @@ export const LoginView: React.FC = () => {
               ) : (
                 <Square className="w-4 h-4 text-slate-500 group-hover:text-slate-400 shrink-0" />
               )}
-              <span className="group-hover:text-white transition-colors">Keep me signed in</span>
+              <span className="group-hover:text-white transition-colors">{t('auth.rememberMe')}</span>
             </label>
           </div>
 
@@ -189,7 +189,7 @@ export const LoginView: React.FC = () => {
         <div className="pt-2 text-center">
           <span className="text-[10px] text-slate-500 flex items-center justify-center space-x-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Protected by Argon2id Cryptography & Secure Token Sessions</span>
+            <span>{t('auth.securityNotice')}</span>
           </span>
         </div>
       </div>

@@ -1,10 +1,11 @@
-import React from 'react';
 import { X, ExternalLink, ShoppingBag } from 'lucide-react';
 import { useEntityDetail } from './useEntityDetail';
 import { StatusBadge } from '../common/StatusBadge';
+import { useI18n } from '../../i18n/useI18n';
 
 export const OrderQuickModal: React.FC = () => {
   const { activeOrder, closeDetails, onNavigateToFullOrder } = useEntityDetail();
+  const { t, formatDate } = useI18n();
 
   if (!activeOrder) return null;
 
@@ -38,16 +39,16 @@ export const OrderQuickModal: React.FC = () => {
 
           <div className="bg-surface-elevated p-3 rounded-lg border border-border space-y-2">
             <div className="flex justify-between">
-              <span className="text-slate-400">Line Items:</span>
+              <span className="text-slate-400">{t('procurement.itemsCount')}:</span>
               <span className="font-mono text-white font-semibold">{activeOrder.items?.length || 0} SKU(s)</span>
             </div>
             <div className="flex justify-between border-t border-border/50 pt-2">
-              <span className="text-slate-400">Created:</span>
-              <span className="text-slate-300">{new Date(activeOrder.created_at).toLocaleDateString()}</span>
+              <span className="text-slate-400">{t('transactions.timestamp')}:</span>
+              <span className="text-slate-300">{formatDate(activeOrder.created_at)}</span>
             </div>
             {activeOrder.reference_ticket && (
               <div className="flex justify-between border-t border-border/50 pt-2">
-                <span className="text-slate-400">Ticket:</span>
+                <span className="text-slate-400">{t('common.notes')}:</span>
                 <span className="font-mono text-sky-400">{activeOrder.reference_ticket}</span>
               </div>
             )}
@@ -59,14 +60,14 @@ export const OrderQuickModal: React.FC = () => {
             onClick={closeDetails}
             className="px-3 py-1.5 text-slate-400 hover:text-white text-xs font-semibold"
           >
-            Close
+            {t('details.close')}
           </button>
           {onNavigateToFullOrder && (
             <button
               onClick={handleOpenFull}
               className="flex items-center gap-1.5 px-3.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-all"
             >
-              <span>View Full Order</span>
+              <span>{t('transactions.viewFullHistory')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           )}

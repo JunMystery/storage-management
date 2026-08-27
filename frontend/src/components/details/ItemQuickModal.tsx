@@ -31,7 +31,7 @@ export const ItemQuickModal: React.FC = () => {
                   : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
               }`}
             >
-              {isLowStock ? 'Low Stock' : 'Optimal'}
+              {isLowStock ? t('inventory.lowStock') : t('inventory.optimalStock')}
             </span>
           </div>
           <button
@@ -50,12 +50,12 @@ export const ItemQuickModal: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-2.5 pt-2">
             <div className="bg-surface-elevated p-2.5 rounded-lg border border-border text-center">
-              <span className="text-[10px] text-slate-400 block uppercase">On Hand</span>
+              <span className="text-[10px] text-slate-400 block uppercase">{t('inventory.onHand')}</span>
               <span className="font-mono text-white font-bold text-base">{activeItem.total_on_hand}</span>
               <span className="text-[10px] text-slate-500 block">{activeItem.unit_of_measure}</span>
             </div>
             <div className="bg-surface-elevated p-2.5 rounded-lg border border-border text-center">
-              <span className="text-[10px] text-slate-400 block uppercase">Min Alert</span>
+              <span className="text-[10px] text-slate-400 block uppercase">{t('inventory.minAlert')}</span>
               <span className="font-mono text-amber-400 font-bold text-base">{activeItem.min_stock_alert}</span>
               <span className="text-[10px] text-slate-500 block">{activeItem.unit_of_measure}</span>
             </div>
@@ -74,7 +74,7 @@ export const ItemQuickModal: React.FC = () => {
               onClick={handleOpenFull}
               className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm transition-all"
             >
-              <span>View Full Details</span>
+              <span>{t('assets.inspect')}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
           )}

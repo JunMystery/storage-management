@@ -12,7 +12,10 @@ import { ProcurementView } from './views/ProcurementView';
 import { AuditView } from './views/AuditView';
 import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
+import { DispatchTransferView } from './views/logistics/DispatchTransferView';
+import { POStagingView } from './views/logistics/POStagingView';
 import { EntityDetailProvider } from './components/details/EntityDetailContext';
+import { ContextMenuProvider } from './context/ContextMenuContext';
 import { AssetDetailModal } from './components/details/AssetDetailModal';
 import { ItemQuickModal } from './components/details/ItemQuickModal';
 import { OrderQuickModal } from './components/details/OrderQuickModal';
@@ -52,6 +55,8 @@ export const AppContent: React.FC = () => {
           {currentView === 'locations' && <LocationsView />}
           {currentView === 'assets' && <AssetsView />}
           {currentView === 'inventory' && <InventoryView />}
+          {currentView === 'dispatch' && <DispatchTransferView />}
+          {currentView === 'po-staging' && <POStagingView />}
           {currentView === 'transactions' && <TransactionsView />}
           {currentView === 'procurement' && <ProcurementView />}
           {currentView === 'audits' && <AuditView />}
@@ -73,7 +78,9 @@ export const App: React.FC = () => {
   return (
     <NavigationProvider>
       <EntityDetailProvider>
-        <AppContent />
+        <ContextMenuProvider>
+          <AppContent />
+        </ContextMenuProvider>
       </EntityDetailProvider>
     </NavigationProvider>
   );

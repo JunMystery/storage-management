@@ -1,0 +1,27 @@
+import { ScannerTranslations } from '../../../types/modules/scanner';
+
+export const frScanner: ScannerTranslations = {
+  title: 'Scanner code-barres de plancher',
+  subtitle: 'Recherche instantanée, vérification et enregistrement par caméra ou scanner laser',
+  cameraMode: 'Scanner caméra',
+  manualMode: 'Saisie manuelle / Laser',
+  startCamera: 'Démarrer la caméra',
+  stopCamera: 'Arrêter la caméra',
+  enterBarcode: 'Saisir ou scanner un code-barres...',
+  scanSuccess: 'Équipement localisé avec succès',
+  scanNotFound: 'Aucun équipement correspondant trouvé pour ce code-barres',
+  history: 'Historique récent des scans',
+  serializedAsset: 'Équipement avec N/S',
+  locationNode: 'Nœud d’emplacement',
+  unregisteredBarcode: 'Code-barres non enregistré',
+  autoIntake: 'Entrée automatique',
+  auditMode: 'Mode audit',
+  queryMode: 'Consultation',
+  testChime: 'Tester le signal sonore',
+  chime: 'Signal sonore',
+  hardwareListenerActive: 'ÉCOUTE MATÉRIEL ACTIF',
+  hardwareListenerDesc: 'L’écouteur clavier capture les codes-barres directement sans clic préalable.',
+  scannedCount: '{count} Scannés',
+  awaitingScan: 'En attente du premier scan...',
+  supportedFormats: 'Prêt pour Code128, QR Code, DataMatrix',
+};

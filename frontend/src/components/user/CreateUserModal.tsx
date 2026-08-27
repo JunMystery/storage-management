@@ -6,6 +6,7 @@ import { Modal } from '../common/Modal';
 import { AVAILABLE_VIEWS } from '../UserModals';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface CreateUserModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ const ROLE_OPTIONS: ComboBoxOption[] = [
 ];
 
 export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t } = useI18n();
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -74,9 +76,9 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+        className="px-4 py-2 rounded-xl text-xs font-medium text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
       >
-        Cancel
+        {t('common.cancel')}
       </button>
       <button
         type="button"
@@ -84,7 +86,7 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         disabled={isSubmitting}
         className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
       >
-        {isSubmitting ? 'Creating...' : 'Create Account'}
+        {isSubmitting ? t('common.loading') : t('users.addUser')}
       </button>
     </div>
   );
@@ -93,8 +95,8 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Register New System User"
-      subtitle="Configure identity, credentials, and screen access permissions"
+      title={t('users.addUser')}
+      subtitle={t('users.subtitle')}
       icon={<UserPlus className="w-5 h-5 text-emerald-400" />}
       maxWidth="xl"
       footer={footerContent}
@@ -109,56 +111,56 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Username *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Username *</label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="e.g. jdoe"
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="e.g. John Doe"
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address *</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="jdoe@company.com"
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Password *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Password *</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Role Hierarchy</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">Role Hierarchy</label>
           <ComboBox
             options={ROLE_OPTIONS}
             value={role}

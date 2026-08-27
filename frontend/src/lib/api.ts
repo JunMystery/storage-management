@@ -140,6 +140,7 @@ export const api = {
     }),
 
   // Locations & Topology
+  listLocations: () => request<import('../types').Location[]>('/api/v1/locations'),
   createLocation: (loc: Partial<import('../types').Location>) =>
     request<import('../types').Location>('/api/v1/locations', {
       method: 'POST',
@@ -156,6 +157,7 @@ export const api = {
     }),
 
   // Hardware Assets
+  listAssets: () => request<import('../types').Asset[]>('/api/v1/assets'),
   createAsset: (asset: Partial<import('../types').Asset>) =>
     request<import('../types').Asset>('/api/v1/assets', {
       method: 'POST',
@@ -170,9 +172,53 @@ export const api = {
     request<{ message: string }>(`/api/v1/assets/${id}`, {
       method: 'DELETE',
     }),
+  relocateAsset: (id: string, req: { location_id: string; reason?: string }) =>
+    request<import('../types').Asset>(`/api/v1/assets/${id}/relocate`, {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
   bulkCreateAssets: (items: Array<Partial<import('../types').Asset>>) =>
     request<import('../types').Asset[]>('/api/v1/assets/bulk', {
       method: 'POST',
       body: JSON.stringify(items),
+    }),
+
+  // Consumables & Parts
+  listItems: () => request<import('../types').Item[]>('/api/v1/items'),
+  createItem: (item: Partial<import('../types').Item>) =>
+    request<import('../types').Item>('/api/v1/items', {
+      method: 'POST',
+      body: JSON.stringify(item),
+    }),
+  bulkCreateItems: (items: Array<Partial<import('../types').Item>>) =>
+    request<import('../types').Item[]>('/api/v1/items/bulk', {
+      method: 'POST',
+      body: JSON.stringify(items),
+    }),
+  adjustItemStock: (id: string, locationId: string, deltaQty: number, reason: string) =>
+    request<{ message: string }>(`/api/v1/items/${id}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify({ location_id: locationId, delta_qty: deltaQty, reason }),
+    }),
+  issueItemStock: (id: string, locationId: string, quantity: number, reason: string, referenceTicket?: string, assetTag?: string) =>
+    request<{ message: string }>(`/api/v1/items/${id}/issue`, {
+      method: 'POST',
+      body: JSON.stringify({
+        location_id: locationId,
+        quantity,
+        reason,
+        reference_ticket: referenceTicket || '',
+        asset_tag: assetTag || '',
+      }),
+    }),
+  intakeItemStock: (id: string, locationId: string, quantity: number, reason: string, poNumber?: string) =>
+    request<{ message: string }>(`/api/v1/items/${id}/intake`, {
+      method: 'POST',
+      body: JSON.stringify({
+        location_id: locationId,
+        quantity,
+        reason,
+        po_number: poNumber || '',
+      }),
     }),
 };

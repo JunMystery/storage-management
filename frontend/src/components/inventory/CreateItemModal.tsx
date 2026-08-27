@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AlertCircle, Package } from 'lucide-react';
+import { AlertCircle, Package, Layers } from 'lucide-react';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface CreateItemModalProps {
   isOpen: boolean;
@@ -13,26 +14,42 @@ interface CreateItemModalProps {
 const CATEGORY_OPTIONS: ComboBoxOption[] = [
   { value: 'Transceivers', label: 'Transceivers & SFPs' },
   { value: 'Fiber Optics', label: 'Fiber Optics (LC/SC/MPO)' },
-  { value: 'Copper Cables', label: 'Copper Cables (Cat6A/DAC)' },
+  { value: 'Copper Cables', label: 'Copper Cables (Cat6A/Bulk/DAC)' },
   { value: 'Storage Drives', label: 'Storage Drives & Spares' },
   { value: 'Hardware Mounting', label: 'Mounting & Screws' },
   { value: 'Power & PDU', label: 'Power & C13/C14' },
-  { value: 'Consumables', label: 'General Consumables' },
+  { value: 'Consumables', label: 'General Consumables & Velcro' },
 ];
 
 const UOM_OPTIONS: ComboBoxOption[] = [
-  { value: 'pcs', label: 'pcs (Units)' },
-  { value: 'rolls', label: 'rolls' },
-  { value: 'boxes', label: 'boxes' },
-  { value: 'meters', label: 'meters' },
-  { value: 'packs', label: 'packs' },
+  { value: 'pcs', label: 'pcs (Discrete Units)' },
+  { value: 'm', label: 'm (Meters - Continuous)' },
+  { value: 'ft', label: 'ft (Feet - Continuous)' },
+  { value: 'roll', label: 'roll (Rolls / Tape)' },
+  { value: 'box', label: 'box (Boxes)' },
+  { value: 'pack', label: 'pack (Packs / Bundles)' },
+  { value: 'g', label: 'g (Grams)' },
+  { value: 'kg', label: 'kg (Kilograms)' },
+  { value: 'ml', label: 'ml (Milliliters)' },
+  { value: 'L', label: 'L (Liters)' },
+];
+
+const PACKAGE_UNIT_OPTIONS: ComboBoxOption[] = [
+  { value: 'none', label: 'None (Direct Unit Tracking)' },
+  { value: 'spool', label: 'spool (Spools / Reels)' },
+  { value: 'box', label: 'box (Pull Boxes)' },
+  { value: 'roll', label: 'roll (Tape / Velcro Rolls)' },
+  { value: 'reel', label: 'reel (Drum / Drum Reels)' },
 ];
 
 export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClose, onSuccess }) => {
+  const { t } = useI18n();
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Transceivers');
   const [unitOfMeasure, setUnitOfMeasure] = useState('pcs');
+  const [packageUnit, setPackageUnit] = useState('none');
+  const [packageSize, setPackageSize] = useState<number>(305);
   const [minStockAlert, setMinStockAlert] = useState(10);
   const [maxStockLevel, setMaxStockLevel] = useState(100);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,6 +71,8 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
           name: name.trim(),
           category,
           unit_of_measure: unitOfMeasure,
+          package_unit: packageUnit !== 'none' ? packageUnit : undefined,
+          package_size: packageUnit !== 'none' ? Number(packageSize) : 0,
           min_stock_alert: Number(minStockAlert),
           max_stock_level: Number(maxStockLevel),
         }),
@@ -72,9 +91,9 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition-colors"
+        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-surface-elevated transition-colors"
       >
-        Cancel
+        {t('common.cancel')}
       </button>
       <button
         type="button"
@@ -82,7 +101,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
         disabled={isSubmitting}
         className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition-colors disabled:opacity-50"
       >
-        {isSubmitting ? 'Creating...' : 'Register Item'}
+        {isSubmitting ? t('common.loading') : t('inventory.addItem')}
       </button>
     </div>
   );
@@ -91,8 +110,8 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Register New Inventory SKU"
-      subtitle="Define catalog items, safety thresholds, and tracking metrics"
+      title={t('inventory.createSkuTitle')}
+      subtitle={t('inventory.createSkuSubtitle')}
       icon={<Package className="w-5 h-5 text-emerald-400" />}
       maxWidth="lg"
       footer={footerContent}
@@ -107,72 +126,107 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">SKU Code *</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.skuCode')}</label>
             <input
               type="text"
               value={sku}
               onChange={(e) => setSku(e.target.value)}
-              placeholder="e.g. SFP-10G-SR"
+              placeholder="e.g. CBL-CAT6-305M"
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500 font-mono"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.category')}</label>
             <ComboBox
               options={CATEGORY_OPTIONS}
               value={category}
               onChange={setCategory}
-              placeholder="Select category"
-              searchPlaceholder="Search category..."
+              placeholder={t('common.selectOption')}
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Item / Part Name *</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.itemName')} *</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. 10GBASE-SR SFP+ 850nm 300m Transceiver Module"
+            placeholder="e.g. Cat6 UTP 23AWG Solid Bulk Cable 305m Spool"
             required
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
           />
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Unit of Measure</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.unit')}</label>
             <ComboBox
               options={UOM_OPTIONS}
               value={unitOfMeasure}
               onChange={setUnitOfMeasure}
-              placeholder="UOM"
-              searchPlaceholder="Search UOM..."
+              placeholder={t('common.selectOption')}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Min Stock Alert</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.packagingContainer')}</label>
+            <ComboBox
+              options={PACKAGE_UNIT_OPTIONS}
+              value={packageUnit}
+              onChange={setPackageUnit}
+              placeholder={t('common.selectOption')}
+            />
+          </div>
+        </div>
+
+        {packageUnit !== 'none' && (
+          <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-2">
+            <div className="flex items-center space-x-2 text-emerald-400 font-semibold text-xs">
+              <Layers className="w-4 h-4" />
+              <span>{t('inventory.conversionConfig')}</span>
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-300 mb-1">
+                {t('inventory.capacityPer', { packageUnit, unitOfMeasure })}
+              </label>
+              <input
+                type="number"
+                step="any"
+                min="0.1"
+                value={packageSize}
+                onChange={(e) => setPackageSize(parseFloat(e.target.value) || 0)}
+                placeholder="e.g. 305"
+                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-1.5 text-xs text-foreground font-mono focus:outline-none focus:border-emerald-500"
+              />
+              <p className="text-[10px] text-slate-400 mt-1">
+                1 {packageUnit} = {packageSize} {unitOfMeasure}. System will display both total {unitOfMeasure} and full/open {packageUnit} counts.
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.minAlert')} ({unitOfMeasure})</label>
             <input
               type="number"
-              min="0"
+              step="any"
               value={minStockAlert}
-              onChange={(e) => setMinStockAlert(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              onChange={(e) => setMinStockAlert(parseFloat(e.target.value) || 0)}
+              className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground font-mono focus:outline-none focus:border-emerald-500"
             />
           </div>
-
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Max Stock Level</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.maxLevel')} ({unitOfMeasure})</label>
             <input
               type="number"
-              min="1"
+              step="any"
               value={maxStockLevel}
-              onChange={(e) => setMaxStockLevel(Number(e.target.value))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              onChange={(e) => setMaxStockLevel(parseFloat(e.target.value) || 0)}
+              className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground font-mono focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>

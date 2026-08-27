@@ -3,6 +3,7 @@ import { Location, Asset } from '../types';
 import { request } from '../lib/api';
 import { MapPin, Plus, Layers, ArrowRightLeft, Edit, Trash2 } from 'lucide-react';
 import { SpatialLocationVisualizer } from './location/SpatialLocationVisualizer';
+import { useI18n } from '../i18n/useI18n';
 
 interface LocationAssetsTableProps {
   location: Location;
@@ -27,6 +28,7 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
   onEditLocation,
   onDeleteLocation,
 }) => {
+  const { t } = useI18n();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
@@ -68,7 +70,7 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95"
             title="Place multiple or single hardware assets here"
           >
-            <Plus className="w-3.5 h-3.5" /> Place Asset(s) Here
+            <Plus className="w-3.5 h-3.5" /> {t('locations.mountDevice')}
           </button>
           <button
             onClick={onEditLocation}
@@ -109,21 +111,21 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
           </span>
         </div>
 
-        <div className="rounded-xl border border-border/80 bg-surface-elevated/30 overflow-hidden">
+        <div className="table-container">
           <table className="w-full text-left text-xs">
-            <thead className="bg-surface-elevated text-slate-400 font-semibold border-b border-border uppercase tracking-wider">
+            <thead className="table-head-row">
               <tr>
-                <th className="py-2.5 px-3">Asset Tag</th>
-                <th className="py-2.5 px-3">Make & Model</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Actions</th>
+                <th className="table-head-cell">{t('assets.assetTag')}</th>
+                <th className="table-head-cell">{t('assets.model')}</th>
+                <th className="table-head-cell">{t('inventory.category')}</th>
+                <th className="table-head-cell">{t('common.status')}</th>
+                <th className="table-head-cell text-right">{t('common.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-400">Loading location assets...</td>
+                  <td colSpan={5} className="py-6 text-center text-slate-400">{t('locations.loadingAssets')}</td>
                 </tr>
               ) : assets.length === 0 ? (
                 <tr>

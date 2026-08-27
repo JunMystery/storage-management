@@ -4,9 +4,11 @@ import { request } from '../lib/api';
 import { MapPin, AlertCircle, ArrowRightLeft, Search, CheckSquare, Square } from 'lucide-react';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
+import { useI18n } from '../i18n/useI18n';
 
 interface RelocateAssetModalProps {
   initialAsset?: Asset | null;
+  initialAssetIds?: string[];
   targetLocation?: Location | null;
   locationsList: Location[];
   onClose: () => void;
@@ -15,19 +17,32 @@ interface RelocateAssetModalProps {
 
 export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
   initialAsset,
+  initialAssetIds = [],
   targetLocation,
   locationsList,
   onClose,
   onSuccess,
 }) => {
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(initialAsset ? [initialAsset.id] : []);
+  const { t } = useI18n();
+  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>(() => {
+    if (initialAsset) return [initialAsset.id];
+    if (initialAssetIds && initialAssetIds.length > 0) return initialAssetIds;
+    return [];
+  });
   const [availableAssets, setAvailableAssets] = useState<Asset[]>([]);
   const [destLocationId, setDestLocationId] = useState<string>(targetLocation?.id || '');
   const [assetSearch, setAssetSearch] = useState<string>('');
-  const [filterUnplacedOnly, setFilterUnplacedOnly] = useState<boolean>(true);
   const [reason, setReason] = useState<string>('Assigned / Placed via Facility Topology');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
+
+  useEffect(() => {
+    if (initialAsset) {
+      setSelectedAssetIds([initialAsset.id]);
+    } else if (initialAssetIds && initialAssetIds.length > 0) {
+      setSelectedAssetIds(initialAssetIds);
+    }
+  }, [initialAsset, initialAssetIds]);
 
   useEffect(() => {
     if (targetLocation?.id) {
@@ -55,9 +70,6 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
 
   const filteredAssets = useMemo(() => {
     let list = availableAssets;
-    if (filterUnplacedOnly) {
-      list = list.filter((a) => !a.location_id || a.status === 'in_stock');
-    }
     if (assetSearch.trim()) {
       const q = assetSearch.toLowerCase();
       list = list.filter(
@@ -69,7 +81,7 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
       );
     }
     return list;
-  }, [availableAssets, filterUnplacedOnly, assetSearch]);
+  }, [availableAssets, assetSearch]);
 
   const toggleSelectAsset = (id: string) => {
     setSelectedAssetIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -124,15 +136,15 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
   const footerContent = (
     <div className="flex items-center justify-between w-full">
       <span className="text-xs text-slate-400">
-        Selected <strong className="text-white font-mono">{selectedAssetIds.length}</strong> asset(s)
+        Selected <strong className="text-foreground font-mono">{selectedAssetIds.length}</strong> asset(s)
       </span>
       <div className="flex items-center space-x-3">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 transition"
+          className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-foreground bg-surface-elevated transition"
         >
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           type="button"
@@ -141,7 +153,7 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
           className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white shadow-lg shadow-sky-900/20 transition flex items-center gap-1.5"
         >
           <MapPin className="w-3.5 h-3.5" />
-          {isSubmitting ? 'Placing Assets...' : `Place ${selectedAssetIds.length} Asset(s)`}
+          <span>{isSubmitting ? 'Relocating...' : `Relocate (${selectedAssetIds.length})`}</span>
         </button>
       </div>
     </div>
@@ -151,93 +163,107 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
     <Modal
       isOpen={true}
       onClose={onClose}
-      title={initialAsset ? `Relocate ${initialAsset.asset_tag}` : `Place Assets on Location`}
-      subtitle={targetLocObj ? `Target Destination: ${targetLocObj.name_path || targetLocObj.name}` : 'Assign hardware to room, cage, shelf, or bay'}
-      icon={<ArrowRightLeft className="w-5 h-5 text-sky-400" />}
-      maxWidth="xl"
+      title={
+        <div className="flex items-center space-x-2.5">
+          <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400">
+            <ArrowRightLeft className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="font-bold text-foreground text-sm">Place Assets on Location</h3>
+            <p className="text-[11px] text-slate-400">
+              {targetLocObj ? `Target: ${targetLocObj.name}` : 'Assign multiple assets to rooms, shelves, or bins'}
+            </p>
+          </div>
+        </div>
+      }
       footer={footerContent}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {errorMsg && (
-          <div className="bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs p-3 rounded-xl flex items-start space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+          <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-300 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
 
-        {/* Destination Location Dropdown */}
+        {/* Destination Location Selector */}
         <div>
-          <label className="text-xs font-semibold text-slate-300 block mb-1">Target Location *</label>
+          <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider text-[10px]">
+            Destination Location (Facility, Room, Shelf, Bin)
+          </label>
           <ComboBox
             options={locationOptions}
             value={destLocationId}
-            onChange={setDestLocationId}
-            placeholder="Select a Destination Location..."
-            searchPlaceholder="Search destination location..."
+            onChange={(val) => setDestLocationId(val)}
+            placeholder="Search & choose destination location..."
           />
         </div>
 
-        {/* Asset Selection (Single vs Multi-Select) */}
+        {/* Asset Multi-Selection Box */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-semibold text-slate-300">
-              Select Assets to Place ({selectedAssetIds.length} chosen)
+            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider text-[10px]">
+              Select Assets to Place ({selectedAssetIds.length}/{availableAssets.length})
             </label>
-            {!initialAsset && (
-              <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setFilterUnplacedOnly(!filterUnplacedOnly)}
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded transition ${
-                    filterUnplacedOnly ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {filterUnplacedOnly ? 'Unplaced Only' : 'All Assets'}
-                </button>
-                <button type="button" onClick={selectAllFiltered} className="text-[11px] text-sky-400 hover:underline">
-                  Select All ({filteredAssets.length})
-                </button>
-                <button type="button" onClick={clearSelection} className="text-[11px] text-slate-400 hover:underline">
-                  Clear
-                </button>
-              </div>
-            )}
+            <div className="flex items-center space-x-2 text-[11px]">
+              <button
+                type="button"
+                onClick={selectAllFiltered}
+                className="text-sky-400 hover:underline font-semibold"
+              >
+                Select Filtered
+              </button>
+              <span className="text-slate-600">|</span>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="text-slate-400 hover:text-foreground font-semibold"
+              >
+                Clear
+              </button>
+            </div>
           </div>
 
-          {!initialAsset && (
-            <div className="relative mb-2">
-              <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
-              <input
-                type="text"
-                value={assetSearch}
-                onChange={(e) => setAssetSearch(e.target.value)}
-                placeholder="Search by tag, model, serial..."
-                className="w-full bg-slate-800 border border-slate-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500"
-              />
-            </div>
-          )}
+          <div className="relative mb-2">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
+            <input
+              type="text"
+              value={assetSearch}
+              onChange={(e) => setAssetSearch(e.target.value)}
+              placeholder="Search by tag, model, serial..."
+              className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-sky-500 transition"
+            />
+          </div>
 
-          <div className="max-h-48 overflow-y-auto bg-slate-800/60 border border-slate-700/80 rounded-xl p-2 space-y-1 divide-y divide-slate-700/40">
+          {/* Scrollable Asset List */}
+          <div className="max-h-[160px] overflow-y-auto border border-border rounded-xl divide-y divide-border bg-surface custom-scrollbar">
             {filteredAssets.length === 0 ? (
-              <div className="py-6 text-center text-slate-500 text-xs">No matching assets available for placement.</div>
+              <div className="p-4 text-center text-slate-400 text-xs">No assets match your search.</div>
             ) : (
               filteredAssets.map((asset) => {
-                const isChecked = selectedAssetIds.includes(asset.id);
+                const isSelected = selectedAssetIds.includes(asset.id);
                 return (
                   <div
                     key={asset.id}
                     onClick={() => toggleSelectAsset(asset.id)}
-                    className={`flex items-center justify-between p-2 rounded-lg cursor-pointer transition ${
-                      isChecked ? 'bg-sky-500/15 text-white' : 'hover:bg-slate-800 text-slate-300'
+                    className={`flex items-center justify-between p-2.5 cursor-pointer text-xs transition ${
+                      isSelected ? 'bg-sky-500/10 text-sky-300' : 'hover:bg-surface-elevated text-slate-300'
                     }`}
                   >
                     <div className="flex items-center space-x-2.5 truncate">
-                      {isChecked ? <CheckSquare className="w-4 h-4 text-sky-400 shrink-0" /> : <Square className="w-4 h-4 text-slate-500 shrink-0" />}
-                      <span className="font-mono font-bold text-sky-400">{asset.asset_tag}</span>
-                      <span className="truncate">{asset.manufacturer} {asset.model_name}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
+                      {isSelected ? (
+                        <CheckSquare className="w-4 h-4 text-sky-400 shrink-0" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                      )}
+                      <div className="truncate">
+                        <span className="font-mono font-bold block truncate">{asset.asset_tag}</span>
+                        <span className="text-[10px] text-slate-400 block truncate">
+                          {asset.manufacturer} {asset.model_name} • SN: {asset.serial_number}
+                        </span>
+                      </div>
                     </div>
-                    <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-400">
+                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-surface-elevated border border-border shrink-0 ml-2">
                       {asset.status}
                     </span>
                   </div>
@@ -249,13 +275,15 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
 
         {/* Reason / Notes */}
         <div>
-          <label className="text-xs font-semibold text-slate-300 block mb-1">Placement Reason / Audit Ledger Note</label>
+          <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider text-[10px]">
+            Placement Reason / Audit Ledger Note
+          </label>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Staged for commissioning or shelf relocation"
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500"
+            placeholder="Reason for movement or location assignment..."
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-sky-500 transition"
           />
         </div>
       </form>

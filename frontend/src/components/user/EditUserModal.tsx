@@ -6,6 +6,7 @@ import { Modal } from '../common/Modal';
 import { AVAILABLE_VIEWS } from '../UserModals';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface EditUserModalProps {
   isOpen: boolean;
@@ -27,6 +28,7 @@ const STATUS_OPTIONS: ComboBoxOption[] = [
 ];
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, onSuccess }) => {
+  const { t } = useI18n();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('operator');
@@ -92,9 +94,9 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 transition"
+        className="px-4 py-2 rounded-xl text-xs font-medium text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
       >
-        Cancel
+        {t('common.cancel')}
       </button>
       <button
         type="button"
@@ -102,7 +104,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
         disabled={isSubmitting}
         className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
       >
-        {isSubmitting ? 'Saving...' : 'Save Changes'}
+        {isSubmitting ? t('common.loading') : t('common.save')}
       </button>
     </div>
   );
@@ -111,8 +113,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Edit User: @${user.username}`}
-      subtitle="Modify profile identity, role level, and feature visibility"
+      title={t('common.edit')}
+      subtitle={t('users.subtitle')}
       icon={<UserCheck className="w-5 h-5 text-emerald-400" />}
       maxWidth="xl"
       footer={footerContent}
@@ -127,45 +129,46 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
             <input
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address *</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Role Hierarchy</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Role Hierarchy</label>
             <ComboBox
               options={ROLE_OPTIONS}
               value={role}
               onChange={(v) => setRole(v as Role)}
-              placeholder="Select role"
+              placeholder="Select access role"
               searchPlaceholder="Search role..."
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Account Status</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">Account Status</label>
             <ComboBox
               options={STATUS_OPTIONS}
-              value={isActive ? 'true' : 'false'}
+              value={String(isActive)}
               onChange={(v) => setIsActive(v === 'true')}
               placeholder="Account status"
+              searchPlaceholder="Search status..."
             />
           </div>
         </div>

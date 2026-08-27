@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 interface PaginationProps {
   currentPage: number;
@@ -24,6 +25,8 @@ export const Pagination: React.FC<PaginationProps> = ({
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50],
 }) => {
+  const { t } = useI18n();
+
   if (totalItems === 0) return null;
 
   // Build page numbers list with ellipsis
@@ -48,18 +51,19 @@ export const Pagination: React.FC<PaginationProps> = ({
       {/* Left Item Counter */}
       <div className="flex items-center space-x-2">
         <span>
-          Showing <span className="font-mono font-semibold text-white">{startIndex + 1}</span>-
-          <span className="font-mono font-semibold text-white">{endIndex}</span> of{' '}
-          <span className="font-mono font-semibold text-emerald-400">{totalItems}</span> records
+          {t('common.showing')}{' '}
+          <span className="font-mono font-semibold text-white">{startIndex + 1}</span>-
+          <span className="font-mono font-semibold text-white">{endIndex}</span> {t('common.of')}{' '}
+          <span className="font-mono font-semibold text-emerald-400">{totalItems}</span> {t('common.records')}
         </span>
 
         {onPageSizeChange && (
           <div className="hidden md:flex items-center space-x-1 ml-3 pl-3 border-l border-slate-700">
-            <span className="text-[11px] text-slate-500">Per page:</span>
+            <span className="text-[11px] text-slate-500">{t('common.perPage')}</span>
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              className="bg-slate-800 border border-slate-700 rounded-md px-1.5 py-0.5 text-xs text-white focus:outline-none focus:border-emerald-500 font-mono"
+              className="bg-surface border border-border rounded px-1.5 py-0.5 text-xs text-slate-300 focus:outline-none focus:border-emerald-500 font-mono"
             >
               {pageSizeOptions.map((opt) => (
                 <option key={opt} value={opt}>
@@ -71,48 +75,49 @@ export const Pagination: React.FC<PaginationProps> = ({
         )}
       </div>
 
-      {/* Right Page Controls */}
+      {/* Right Controls */}
       <div className="flex items-center space-x-1">
+        {/* Previous Button */}
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-elevated text-slate-300 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition"
-          title="Previous Page"
+          className="p-1.5 rounded-lg border border-border text-slate-400 hover:text-white hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition"
+          title={t('common.previous')}
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-4 h-4" />
         </button>
 
-        {getPageNumbers().map((p, idx) => {
-          if (p === '...') {
-            return (
-              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-500">
+        {/* Page numbers */}
+        <div className="flex items-center space-x-1">
+          {getPageNumbers().map((p, idx) =>
+            p === '...' ? (
+              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-600">
                 ...
               </span>
-            );
-          }
-          const isCurrent = p === currentPage;
-          return (
-            <button
-              key={p}
-              onClick={() => onPageChange(Number(p))}
-              className={`w-7 h-7 rounded-lg text-xs font-mono font-semibold transition ${
-                isCurrent
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'border border-border bg-surface hover:bg-surface-elevated text-slate-300 hover:text-white'
-              }`}
-            >
-              {p}
-            </button>
-          );
-        })}
+            ) : (
+              <button
+                key={`page-${p}`}
+                onClick={() => onPageChange(Number(p))}
+                className={`min-w-7 h-7 px-2 flex items-center justify-center rounded-lg text-xs font-mono font-semibold transition ${
+                  currentPage === p
+                    ? 'bg-emerald-600 text-white shadow-sm'
+                    : 'text-slate-400 hover:text-white hover:bg-surface-elevated border border-border'
+                }`}
+              >
+                {p}
+              </button>
+            )
+          )}
+        </div>
 
+        {/* Next Button */}
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-elevated text-slate-300 hover:text-white disabled:opacity-40 disabled:pointer-events-none transition"
-          title="Next Page"
+          className="p-1.5 rounded-lg border border-border text-slate-400 hover:text-white hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition"
+          title={t('common.next')}
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
     </div>

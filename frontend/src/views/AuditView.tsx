@@ -6,12 +6,14 @@ import { searchCollection } from '../lib/searchEngine';
 import { AuditDetailView } from '../components/audit/AuditDetailView';
 import { StartAuditModal } from '../components/audit/StartAuditModal';
 import { AuditSessionsGrid } from '../components/audit/AuditSessionsGrid';
+import { useI18n } from '../i18n/useI18n';
 
 const AUDIT_SEARCH_EXTRACTORS = [
   (a: CycleCount) => [a.count_number, a.location_name, a.notes, a.status],
 ];
 
 export const AuditView: React.FC = () => {
+  const { t } = useI18n();
   const [audits, setAudits] = useState<CycleCount[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -91,51 +93,51 @@ export const AuditView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-xl p-4 shadow-md">
         <div>
-          <h1 className="text-xl font-bold text-white tracking-wide flex items-center space-x-2.5">
+          <h1 className="text-xl font-bold text-foreground tracking-tight flex items-center space-x-2.5">
             <ClipboardCheck className="w-5 h-5 text-emerald-400" />
-            <span>Cycle Counts & Physical Auditing</span>
+            <span>{t('audits.title')}</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Conduct periodic physical inventory counts and reconcile expected vs scanned equipment.
+          <p className="text-xs text-slate-400 mt-1">
+            {t('audits.subtitle')}
           </p>
         </div>
 
-        <div className="flex items-center space-x-2.5">
+        <div className="flex items-center space-x-2">
           <button
             onClick={loadData}
-            title="Refresh sessions"
-            className="p-2 rounded-lg bg-surface border border-border text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
+            title={t('common.refresh')}
+            className="p-2 rounded-xl bg-surface-elevated border border-border text-slate-400 hover:text-foreground active:scale-90 transition-all"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
           <button
             onClick={() => setIsStartModalOpen(true)}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 transition-all"
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
           >
             <Plus className="w-4 h-4" />
-            <span>Start New Audit</span>
+            <span>{t('audits.startCount')}</span>
           </button>
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex items-center justify-between">
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 absolute left-3 top-2 text-slate-400" />
+      {/* Search & Counter Bar */}
+      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex items-center justify-between gap-4">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Search by session number or room..."
+            placeholder={t('common.search')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
-        <div className="text-xs text-slate-400">
-          Sessions: <span className="font-mono text-white font-bold">{filteredAudits.length}</span>
+        <div className="text-xs text-slate-400 shrink-0">
+          {t('audits.auditNumber')}: <span className="font-mono text-emerald-400 font-bold">{filteredAudits.length}</span>
         </div>
       </div>
 

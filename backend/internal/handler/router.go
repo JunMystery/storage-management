@@ -110,12 +110,15 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
 			})
 
-			// Items / Consumables
+			// Items / Consumables (Parts)
 			protected.Route("/items", func(itm chi.Router) {
 				itm.Get("/", itemH.List)
 				itm.Get("/{id}", itemH.GetByID)
-				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", itemH.Create)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", itemH.Create)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/bulk", itemH.BulkCreate)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/adjust", itemH.Adjust)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/issue", itemH.Issue)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake", itemH.Intake)
 			})
 
 			// Movement Ledger

@@ -20,17 +20,18 @@ func NewItemRepo(db *DB) *ItemRepo {
 
 func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 	query := `
-		INSERT INTO items (id, sku, name, category, is_serialized, unit_of_measure, min_stock_alert, max_stock_level, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO items (id, sku, name, category, is_serialized, unit_of_measure, package_unit, package_size, min_stock_alert, max_stock_level, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	item.CreatedAt = time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query, item.ID, item.SKU, item.Name, item.Category, item.IsSerialized, item.UnitOfMeasure, item.MinStockAlert, item.MaxStockLevel, item.CreatedAt)
+	_, err := r.db.ExecContext(ctx, query, item.ID, item.SKU, item.Name, item.Category, item.IsSerialized, item.UnitOfMeasure, item.PackageUnit, item.PackageSize, item.MinStockAlert, item.MaxStockLevel, item.CreatedAt)
 	return err
 }
 
 func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error) {
 	query := `
-		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.min_stock_alert, i.max_stock_level,
+		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
 		       i.created_at
@@ -42,6 +43,7 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 	var item domain.Item
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
+		&item.PackageUnit, &item.PackageSize,
 		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -52,7 +54,8 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 
 func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, error) {
 	query := `
-		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.min_stock_alert, i.max_stock_level,
+		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
 		       i.created_at
@@ -64,6 +67,7 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 	var item domain.Item
 	err := r.db.QueryRowContext(ctx, query, sku).Scan(
 		&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
+		&item.PackageUnit, &item.PackageSize,
 		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -74,7 +78,8 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 
 func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool) ([]domain.Item, error) {
 	query := `
-		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.min_stock_alert, i.max_stock_level,
+		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
 		       i.created_at
@@ -112,6 +117,7 @@ func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool
 		var item domain.Item
 		if err := rows.Scan(
 			&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
+			&item.PackageUnit, &item.PackageSize,
 			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -122,8 +128,8 @@ func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool
 }
 
 func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
-	query := `UPDATE items SET name = ?, category = ?, min_stock_alert = ?, max_stock_level = ? WHERE id = ?`
-	_, err := r.db.ExecContext(ctx, query, item.Name, item.Category, item.MinStockAlert, item.MaxStockLevel, item.ID)
+	query := `UPDATE items SET name = ?, category = ?, package_unit = ?, package_size = ?, min_stock_alert = ?, max_stock_level = ? WHERE id = ?`
+	_, err := r.db.ExecContext(ctx, query, item.Name, item.Category, item.PackageUnit, item.PackageSize, item.MinStockAlert, item.MaxStockLevel, item.ID)
 	return err
 }
 
@@ -143,7 +149,7 @@ func (r *ItemRepo) GetBalance(ctx context.Context, itemID, locationID string) (*
 	return &b, err
 }
 
-func (r *ItemRepo) SetBalance(ctx context.Context, itemID, locationID string, onHand, reserved int) error {
+func (r *ItemRepo) SetBalance(ctx context.Context, itemID, locationID string, onHand, reserved float64) error {
 	query := `
 		INSERT INTO consumable_balances (id, item_id, location_id, quantity_on_hand, quantity_reserved, updated_at)
 		VALUES (?, ?, ?, ?, ?, ?)
@@ -157,13 +163,13 @@ func (r *ItemRepo) SetBalance(ctx context.Context, itemID, locationID string, on
 	return err
 }
 
-func (r *ItemRepo) AdjustBalance(ctx context.Context, itemID, locationID string, deltaOnHand int) error {
+func (r *ItemRepo) AdjustBalance(ctx context.Context, itemID, locationID string, deltaOnHand float64) error {
 	now := time.Now().UTC()
 	if deltaOnHand < 0 {
 		query := `
 			UPDATE consumable_balances
 			SET quantity_on_hand = quantity_on_hand + ?, updated_at = ?
-			WHERE item_id = ? AND location_id = ? AND (quantity_on_hand + ?) >= 0
+			WHERE item_id = ? AND location_id = ? AND (quantity_on_hand + ?) >= -0.0001
 		`
 		res, err := r.db.ExecContext(ctx, query, deltaOnHand, now, itemID, locationID, deltaOnHand)
 		if err != nil {

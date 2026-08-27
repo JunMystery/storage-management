@@ -107,7 +107,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 transition"
+        className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
       >
         Cancel
       </button>
@@ -150,7 +150,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
 
         {/* Target Rack */}
         <div>
-          <label className="text-xs font-semibold text-slate-300 block mb-1.5">Target Equipment Rack</label>
+          <label className="text-xs font-semibold text-slate-400 block mb-1.5">Target Equipment Rack</label>
           <ComboBox
             options={rackOptions}
             value={selectedRackId}
@@ -163,7 +163,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
         {/* U Position & Face */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1.5">
+            <label className="text-xs font-semibold text-slate-400 block mb-1.5">
               Starting Unit Slot (1 - {maxU})
             </label>
             <input
@@ -172,7 +172,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
               max={maxU}
               value={uStart}
               onChange={(e) => setUStart(Math.max(1, Math.min(maxU, parseInt(e.target.value) || 1)))}
-              className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-500"
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500"
             />
             {selectedAsset && selectedAsset.form_factor_u > 1 && (
               <span className="text-[10px] text-slate-400 mt-1 block font-mono">
@@ -182,7 +182,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1.5">Mounting Face</label>
+            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Mounting Face</label>
             <ComboBox
               options={RACK_FACE_OPTIONS}
               value={rackFace}

@@ -34,10 +34,20 @@ export interface Location {
   capacity_used: number;
   metadata_json?: string;
   is_active: boolean;
+  children?: Location[];
   created_at: string;
 }
 
-export type AssetStatus = 'in_stock' | 'deployed' | 'in_repair' | 'reserved' | 'decommissioned';
+export type AssetStatus =
+  | 'in_stock'
+  | 'available'
+  | 'deployed'
+  | 'in_repair'
+  | 'on_maintenance'
+  | 'broken'
+  | 'reserved'
+  | 'decommissioned'
+  | 'disposed';
 
 export interface Asset {
   id: string;
@@ -76,6 +86,8 @@ export interface Item {
   category: string;
   is_serialized: boolean;
   unit_of_measure: string;
+  package_unit?: string;
+  package_size?: number;
   min_stock_alert: number;
   max_stock_level: number;
   total_on_hand: number;

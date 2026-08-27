@@ -2,6 +2,7 @@ import React from 'react';
 import { Trash2 } from 'lucide-react';
 import { Location } from '../types';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
+import { useI18n } from '../i18n/useI18n';
 
 export interface BatchDeviceRow {
   id: string;
@@ -22,23 +23,25 @@ interface BatchDeviceTableProps {
   onRemoveRow: (id: string) => void;
 }
 
-const BATCH_DEVICE_TYPE_OPTIONS: ComboBoxOption[] = [
-  { value: 'server', label: 'Server' },
-  { value: 'switch', label: 'Switch' },
-  { value: 'router', label: 'Router' },
-  { value: 'storage', label: 'Storage' },
-  { value: 'firewall', label: 'Firewall' },
-  { value: 'pdu', label: 'PDU' },
-];
-
 export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
   rows,
   locationsList,
   onUpdateRow,
   onRemoveRow,
 }) => {
+  const { t } = useI18n();
+
+  const batchDeviceTypeOptions: ComboBoxOption[] = [
+    { value: 'server', label: t('assets.server') },
+    { value: 'switch', label: t('assets.switch') },
+    { value: 'router', label: t('assets.router') },
+    { value: 'storage', label: t('assets.storage') },
+    { value: 'firewall', label: t('assets.firewall') },
+    { value: 'pdu', label: t('assets.pdu') },
+  ];
+
   const batchLocationOptions: ComboBoxOption[] = [
-    { value: '', label: '(Unassigned)' },
+    { value: '', label: t('locations.unassigned') },
     ...locationsList.map((l) => ({
       value: l.id,
       label: `${l.name} (${l.location_type})`,
@@ -47,19 +50,19 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
   ];
 
   return (
-    <div className="overflow-x-auto border border-slate-800 rounded-xl">
+    <div className="table-container">
       <table className="w-full text-left text-xs text-slate-300">
-        <thead className="bg-slate-800/80 text-slate-400 font-semibold uppercase text-[10px] tracking-wider border-b border-slate-800 sticky top-0">
+        <thead className="table-head-row sticky top-0">
           <tr>
-            <th className="py-2.5 px-3">Asset Tag *</th>
-            <th className="py-2.5 px-3">Serial Number *</th>
-            <th className="py-2.5 px-3">Make</th>
-            <th className="py-2.5 px-3">Model</th>
-            <th className="py-2.5 px-3 w-32">Type</th>
-            <th className="py-2.5 px-3 w-16">U</th>
-            <th className="py-2.5 px-3">Primary IP</th>
-            <th className="py-2.5 px-3 w-48">Location</th>
-            <th className="py-2.5 px-2 text-center w-10"></th>
+            <th className="table-head-cell">{t('assets.tag')} *</th>
+            <th className="table-head-cell">{t('assets.serialNumber')} *</th>
+            <th className="table-head-cell">{t('assets.manufacturer')}</th>
+            <th className="table-head-cell">{t('assets.model')}</th>
+            <th className="table-head-cell w-32">{t('assets.deviceType')}</th>
+            <th className="table-head-cell w-16">U</th>
+            <th className="table-head-cell">{t('assets.primaryIp')}</th>
+            <th className="table-head-cell w-48">{t('assets.location')}</th>
+            <th className="table-head-cell text-center w-10"></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-800/60">
@@ -100,11 +103,11 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
               </td>
               <td className="p-2">
                 <ComboBox
-                  options={BATCH_DEVICE_TYPE_OPTIONS}
+                  options={batchDeviceTypeOptions}
                   value={row.device_type}
                   onChange={(val) => onUpdateRow(row.id, 'device_type', val)}
                   size="sm"
-                  placeholder="Type"
+                  placeholder={t('assets.deviceType')}
                 />
               </td>
               <td className="p-2">
@@ -132,15 +135,15 @@ export const BatchDeviceTable: React.FC<BatchDeviceTableProps> = ({
                   value={row.location_id}
                   onChange={(val) => onUpdateRow(row.id, 'location_id', val)}
                   size="sm"
-                  placeholder="(Unassigned)"
-                  searchPlaceholder="Search loc..."
+                  placeholder={t('locations.unassigned')}
+                  searchPlaceholder={t('locations.searchLocations')}
                 />
               </td>
               <td className="p-2 text-center">
                 <button
                   onClick={() => onRemoveRow(row.id)}
                   className="p-1 text-slate-500 hover:text-rose-400 transition"
-                  title="Delete Row"
+                  title={t('common.delete')}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>

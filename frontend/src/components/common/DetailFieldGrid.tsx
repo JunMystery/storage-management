@@ -30,12 +30,12 @@ export const DetailFieldItem: React.FC<DetailFieldItemProps> = ({
   };
 
   return (
-    <div className={'p-3 rounded-lg bg-surface-elevated/60 border border-border/60 ' + className}>
-      <span className="text-[11px] text-slate-400 font-medium uppercase tracking-wider block mb-1">
+    <div className={'p-3 rounded-xl bg-surface-elevated/60 border border-border/60 hover:border-border transition-all duration-200 ' + className}>
+      <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider block mb-1">
         {label}
       </span>
       <div className="flex items-center justify-between gap-2 min-h-[22px]">
-        <div className={'text-xs text-white ' + (isMono ? 'font-mono' : '') + ' truncate'}>
+        <div className={'text-xs text-foreground ' + (isMono ? 'font-mono' : '') + ' truncate font-medium'}>
           {value !== undefined && value !== null && value !== '' ? (
             value
           ) : (
@@ -45,7 +45,7 @@ export const DetailFieldItem: React.FC<DetailFieldItemProps> = ({
         {copyable && value && (
           <button
             onClick={handleCopy}
-            className="text-slate-500 hover:text-slate-200 transition-colors p-0.5 rounded"
+            className="text-slate-400 hover:text-emerald-400 active:scale-80 transition-all p-1 rounded-lg hover:bg-surface"
             title="Copy to clipboard"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -73,5 +73,5 @@ export const DetailFieldGrid: React.FC<DetailFieldGridProps> = ({
     4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
   }[columns];
 
-  return <div className={'grid ' + colClass + ' gap-3 ' + className}>{children}</div>;
+  return <div className={`grid ${colClass} gap-3 ${className}`}>{children}</div>;
 };

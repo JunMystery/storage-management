@@ -1,12 +1,18 @@
 import React from 'react';
 import { Asset } from '../../types';
+import { Server, CheckSquare, Square, MinusSquare, Info, Layers, ArrowRightLeft, Edit, Trash2 } from 'lucide-react';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
-import { Edit2, Trash2 } from 'lucide-react';
+import { AssetRowActionMenu } from './AssetRowActionMenu';
+import { useI18n } from '../../i18n/useI18n';
+import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 
 interface AssetSerializedTableProps {
   assets: Asset[];
   isLoading: boolean;
+  selectedAssetIds?: string[];
+  onToggleSelect?: (id: string) => void;
+  onSelectAll?: () => void;
   onOpenMount: (asset: Asset) => void;
   onOpenRelocate: (asset: Asset) => void;
   onEditAsset: (asset: Asset) => void;
@@ -17,135 +23,202 @@ interface AssetSerializedTableProps {
 export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
   assets,
   isLoading,
+  selectedAssetIds = [],
+  onToggleSelect,
+  onSelectAll,
   onOpenMount,
   onOpenRelocate,
   onEditAsset,
   onDeleteAsset,
   onInspectAsset,
 }) => {
+  const { t } = useI18n();
+  const { openContextMenu } = useContextMenu();
   const {
-    paginatedItems,
     currentPage,
     totalPages,
     totalItems,
     startIndex,
     endIndex,
     pageSize,
+    paginatedItems,
     goToPage,
     setPageSize,
   } = usePagination(assets, { initialPageSize: 20 });
 
+  const isAllSelected = paginatedItems.length > 0 && paginatedItems.every((a) => selectedAssetIds.includes(a.id));
+  const isPartiallySelected = paginatedItems.some((a) => selectedAssetIds.includes(a.id)) && !isAllSelected;
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'deployed':
+        return (
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+            {t('assets.deployed')}
+          </span>
+        );
+      case 'in_stock':
+        return (
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/10 text-purple-400 border border-purple-500/30">
+            {t('assets.inStock')}
+          </span>
+        );
+      case 'in_repair':
+        return (
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            {t('assets.inRepair')}
+          </span>
+        );
+      default:
+        return (
+          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">
+            {status}
+          </span>
+        );
+    }
+  };
+
+  const getAssetRowActions = (asset: Asset): ContextMenuAction[] => [
+    {
+      id: 'inspect',
+      label: t('assets.inspect') || 'View Details',
+      icon: <Info className="w-4 h-4 text-emerald-400" />,
+      onClick: () => onInspectAsset(asset),
+      variant: 'primary',
+    },
+    {
+      id: 'mount',
+      label: asset.rack_unit_start ? t('assets.mount') : t('assets.mount'),
+      icon: <Layers className="w-4 h-4 text-emerald-400" />,
+      onClick: () => onOpenMount(asset),
+    },
+    {
+      id: 'relocate',
+      label: t('assets.move'),
+      icon: <ArrowRightLeft className="w-4 h-4 text-purple-400" />,
+      onClick: () => onOpenRelocate(asset),
+    },
+    {
+      id: 'edit',
+      label: t('assets.edit') || 'Edit Asset',
+      icon: <Edit className="w-4 h-4 text-sky-400" />,
+      onClick: () => onEditAsset(asset),
+    },
+    {
+      id: 'delete',
+      label: t('assets.delete') || 'Delete Device',
+      icon: <Trash2 className="w-4 h-4 text-rose-400" />,
+      onClick: () => onDeleteAsset(asset.id, asset.asset_tag),
+      variant: 'danger',
+      divider: true,
+    },
+  ];
+
   return (
-    <div>
-      <table className="w-full text-left text-xs">
-        <thead className="bg-surface-elevated text-slate-400 font-semibold border-b border-border uppercase tracking-wider">
-          <tr>
-            <th className="py-3 px-4">Asset Tag</th>
-            <th className="py-3 px-4">Model & Make</th>
-            <th className="py-3 px-4">Type / Height</th>
-            <th className="py-3 px-4">Placement / Position</th>
-            <th className="py-3 px-4">Status</th>
-            <th className="py-3 px-4 text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {isLoading ? (
+    <div className="table-container">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-xs border-collapse">
+          <thead className="table-head-row">
             <tr>
-              <td colSpan={6} className="py-8 text-center text-slate-400">
-                Loading assets...
-              </td>
+              {onToggleSelect && (
+                <th className="table-head-cell w-8 text-center">
+                  <button
+                    type="button"
+                    onClick={onSelectAll}
+                    className="text-slate-400 hover:text-emerald-400 active:scale-75 transition inline-flex items-center justify-center"
+                    title={isAllSelected ? t('common.deselectAll') : t('common.selectAll')}
+                  >
+                    {isAllSelected ? (
+                      <CheckSquare className="w-4 h-4 text-emerald-400" />
+                    ) : isPartiallySelected ? (
+                      <MinusSquare className="w-4 h-4 text-emerald-400" />
+                    ) : (
+                      <Square className="w-4 h-4 text-slate-500" />
+                    )}
+                  </button>
+                </th>
+              )}
+              <th className="table-head-cell">{t('assets.assetTag')}</th>
+              <th className="table-head-cell">{t('assets.model')}</th>
+              <th className="table-head-cell">{t('assets.deviceType')}</th>
+              <th className="table-head-cell">{t('assets.placement')}</th>
+              <th className="table-head-cell">{t('assets.ipAddress')}</th>
+              <th className="table-head-cell">{t('common.status')}</th>
+              <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
-          ) : totalItems === 0 ? (
-            <tr>
-              <td colSpan={6} className="py-8 text-center text-slate-400">
-                No assets matching query.
-              </td>
-            </tr>
-          ) : (
-            paginatedItems.map((asset) => (
-              <tr
-                key={asset.id}
-                onClick={() => onInspectAsset(asset)}
-                className="hover:bg-surface-elevated/80 transition-colors group cursor-pointer"
-                title="Click row to view detailed asset profile"
-              >
-                <td className="py-3.5 px-4 font-mono font-bold text-emerald-400 group-hover:underline">
-                  {asset.asset_tag}
-                </td>
-                <td className="py-3.5 px-4">
-                  <span className="font-semibold text-white block">
-                    {asset.manufacturer} {asset.model_name}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
-                </td>
-                <td className="py-3.5 px-4 text-slate-300 capitalize">
-                  {asset.device_type} ({asset.form_factor_u}U)
-                </td>
-                <td className="py-3.5 px-4 text-slate-300">
-                  {asset.rack_unit_start ? (
-                    <span className="font-mono text-emerald-400 font-semibold">
-                      U{asset.rack_unit_start} ({asset.rack_face})
-                    </span>
-                  ) : (
-                    <span className="text-slate-500 italic">Unmounted / On Shelf</span>
-                  )}
-                </td>
-                <td className="py-3.5 px-4">
-                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    {asset.status}
-                  </span>
-                </td>
-                <td className="py-3.5 px-4 text-right space-x-1.5">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenMount(asset);
-                    }}
-                    title="Mount into Rack"
-                    className="px-2 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
-                  >
-                    Mount
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onOpenRelocate(asset);
-                    }}
-                    title="Move to Shelf/Room"
-                    className="px-2 py-1 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 rounded text-[10px] font-semibold transition"
-                  >
-                    Move
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditAsset(asset);
-                    }}
-                    title="Edit Asset"
-                    className="p-1 text-slate-400 hover:text-sky-400 transition"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteAsset(asset.id, asset.asset_tag);
-                    }}
-                    title="Delete Device"
-                    className="p-1 text-slate-400 hover:text-rose-400 transition"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+          </thead>
+          <tbody className="divide-y divide-border/60 text-foreground">
+            {isLoading ? (
+              <tr>
+                <td colSpan={8} className="py-8 text-center text-slate-400">{t('common.loading')}</td>
+              </tr>
+            ) : assets.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-12 text-center text-slate-400 space-y-2">
+                  <Server className="w-8 h-8 text-slate-600 mx-auto" />
+                  <p>{t('assets.subtitle')}</p>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              paginatedItems.map((asset) => {
+                const isSelected = selectedAssetIds.includes(asset.id);
+                return (
+                  <tr
+                    key={asset.id}
+                    onClick={() => onInspectAsset(asset)}
+                    onContextMenu={(e) => openContextMenu(e, getAssetRowActions(asset), asset.asset_tag)}
+                    className={`transition-colors cursor-pointer group select-none ${
+                      isSelected ? 'bg-emerald-500/10 hover:bg-emerald-500/15' : 'hover:bg-surface-elevated/70'
+                    }`}
+                  >
+                    {onToggleSelect && (
+                      <td className="py-2.5 px-2 text-center" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => onToggleSelect(asset.id)}
+                          className="text-slate-400 hover:text-emerald-400 active:scale-75 transition inline-flex items-center justify-center"
+                        >
+                          {isSelected ? (
+                            <CheckSquare className="w-3.5 h-3.5 text-emerald-400 animate-spring-pop" />
+                          ) : (
+                            <Square className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-400" />
+                          )}
+                        </button>
+                      </td>
+                    )}
+                    <td className="py-2.5 px-3 font-mono font-bold text-emerald-400 group-hover:underline truncate">
+                      {asset.asset_tag}
+                    </td>
+                    <td className="py-2.5 px-3 min-w-0">
+                      <span className="font-semibold text-foreground block truncate">{asset.manufacturer} {asset.model_name}</span>
+                      <span className="text-[10px] text-slate-400 font-mono block truncate">SN: {asset.serial_number}</span>
+                    </td>
+                    <td className="py-2.5 px-3 text-slate-300 capitalize truncate">
+                      {asset.device_type} ({asset.form_factor_u}U)
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-slate-400 truncate">
+                      {asset.rack_unit_start ? `U${asset.rack_unit_start} (${asset.rack_face})` : 'Unmounted'}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-slate-300 truncate">
+                      {asset.primary_ip || <span className="text-slate-600">—</span>}
+                    </td>
+                    <td className="py-2.5 px-3 overflow-hidden">{getStatusBadge(asset.status)}</td>
+                    <td className="py-2.5 px-2 text-right">
+                      <AssetRowActionMenu
+                        asset={asset}
+                        onOpenMount={onOpenMount}
+                        onOpenRelocate={onOpenRelocate}
+                        onEditAsset={onEditAsset}
+                        onDeleteAsset={onDeleteAsset}
+                      />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <Pagination
         currentPage={currentPage}

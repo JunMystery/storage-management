@@ -164,10 +164,10 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
   const footer = (
     <div className="flex items-center justify-between w-full">
       <span className="text-xs text-slate-400">
-        Inbounding <strong className="text-white font-mono">{parsedSerialNumbers.length}</strong> device(s)
+        Inbounding <strong className="text-foreground font-mono">{parsedSerialNumbers.length}</strong> device(s)
       </span>
       <div className="flex items-center space-x-3">
-        <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 transition">
+        <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl text-xs font-semibold text-foreground bg-surface-elevated hover:bg-surface border border-border transition">
           Cancel
         </button>
         <button
@@ -202,7 +202,7 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
         )}
         <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-2">
           <div className="flex items-center justify-between">
-            <label className="font-semibold text-slate-200">1. Purchase Order (PO) Reference *</label>
+            <label className="font-semibold text-foreground">1. Purchase Order (PO) Reference *</label>
             <button
               type="button"
               onClick={handleGenerateAdHocPO}
@@ -210,13 +210,13 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
               className="flex items-center gap-1 px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-md text-[11px] font-semibold transition"
             >
               <Zap className="w-3 h-3 text-amber-400" />
-              {isGeneratingAdhoc ? 'Generating...' : '⚡ 1-Click Ad-Hoc PO'}
+              {isGeneratingAdhoc ? 'Generating...' : '1-Click Ad-Hoc PO'}
             </button>
           </div>
           <ComboBox options={poOptions} value={selectedOrderId} onChange={setSelectedOrderId} placeholder="Select an approved PO..." searchPlaceholder="Search PO #..." />
         </div>
         <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-2.5">
-          <label className="font-semibold text-slate-200 block">2. Shared Device Catalog Specs</label>
+          <label className="font-semibold text-foreground block">2. Shared Device Catalog Specs</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div>
               <span className="text-slate-400 block mb-0.5">Catalog Blueprint SKU</span>
@@ -224,31 +224,31 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
             </div>
             <div>
               <span className="text-slate-400 block mb-0.5">Manufacturer *</span>
-              <input type="text" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="text" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
             </div>
             <div>
               <span className="text-slate-400 block mb-0.5">Model Name *</span>
-              <input type="text" value={modelName} onChange={(e) => setModelName(e.target.value)} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+              <input type="text" value={modelName} onChange={(e) => setModelName(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
                 <span className="text-slate-400 block mb-0.5">Form (U)</span>
-                <input type="number" min="1" max="10" value={formFactorU} onChange={(e) => setFormFactorU(Number(e.target.value))} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                <input type="number" min="1" max="10" value={formFactorU} onChange={(e) => setFormFactorU(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">Power (W)</span>
-                <input type="number" value={powerWatts} onChange={(e) => setPowerWatts(Number(e.target.value))} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                <input type="number" value={powerWatts} onChange={(e) => setPowerWatts(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
               </div>
               <div>
                 <span className="text-slate-400 block mb-0.5">Cost ($)</span>
-                <input type="number" value={purchaseCost} onChange={(e) => setPurchaseCost(Number(e.target.value))} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white" />
+                <input type="number" value={purchaseCost} onChange={(e) => setPurchaseCost(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
               </div>
             </div>
           </div>
         </div>
         <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-1.5">
           <div className="flex items-center justify-between">
-            <label className="font-semibold text-slate-200">3. Serial Numbers Input ({parsedSerialNumbers.length} detected) *</label>
+            <label className="font-semibold text-foreground">3. Serial Numbers Input ({parsedSerialNumbers.length} detected) *</label>
             <span className="text-[11px] text-slate-400">Paste multiple SNs (newline or comma)</span>
           </div>
           <textarea
@@ -256,26 +256,26 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
             value={snRawInput}
             onChange={(e) => setSnRawInput(e.target.value)}
             placeholder={`SN-R750-00101\nSN-R750-00102\nSN-R750-00103`}
-            className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 font-mono text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface border border-border rounded-lg p-2 font-mono text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           <div>
-            <label className="font-semibold text-slate-200 block mb-0.5">Target Location *</label>
+            <label className="font-semibold text-foreground block mb-0.5">Target Location *</label>
             <ComboBox options={locOptions} value={targetLocationId} onChange={setTargetLocationId} placeholder="Select Target..." searchPlaceholder="Search location..." />
           </div>
           <div>
-            <label className="font-semibold text-slate-200 block mb-0.5">Asset Tag Prefix</label>
-            <input type="text" value={tagPrefix} onChange={(e) => setTagPrefix(e.target.value)} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label className="font-semibold text-foreground block mb-0.5">Asset Tag Prefix</label>
+            <input type="text" value={tagPrefix} onChange={(e) => setTagPrefix(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
           </div>
           <div>
-            <label className="font-semibold text-slate-200 block mb-0.5">Warranty Expiry</label>
-            <input type="date" value={warrantyExpiry} onChange={(e) => setWarrantyExpiry(e.target.value)} className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+            <label className="font-semibold text-foreground block mb-0.5">Warranty Expiry</label>
+            <input type="date" value={warrantyExpiry} onChange={(e) => setWarrantyExpiry(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
           </div>
         </div>
         <div>
-          <label className="font-semibold text-slate-200 block mb-0.5">PO Receipt Notes</label>
-          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Received at Dock B, inspected by shift supervisor" className="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" />
+          <label className="font-semibold text-foreground block mb-0.5">PO Receipt Notes</label>
+          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Received at Dock B, inspected by shift supervisor" className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
         </div>
       </form>
     </Modal>

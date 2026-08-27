@@ -1,4 +1,12 @@
-export type SupportedLanguage = 'en' | 'vi';
+export type SupportedLanguage =
+  | 'en'
+  | 'vi'
+  | 'ja'
+  | 'zh-CN'
+  | 'zh-TW'
+  | 'fr'
+  | 'de'
+  | 'es';
 
 export interface LanguageOption {
   code: SupportedLanguage;
@@ -8,8 +16,14 @@ export interface LanguageOption {
 }
 
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
-  { code: 'en', name: 'English (US)', nativeName: 'English (US)', flag: '🇺🇸' },
-  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', flag: '🇻🇳' },
+  { code: 'en', name: 'English (US)', nativeName: 'English (US)', flag: 'EN' },
+  { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', flag: 'VI' },
+  { code: 'ja', name: 'Japanese', nativeName: '日本語', flag: 'JA' },
+  { code: 'zh-CN', name: 'Chinese (Simplified)', nativeName: '简体中文', flag: 'ZH' },
+  { code: 'zh-TW', name: 'Chinese (Traditional)', nativeName: '繁體中文', flag: 'TW' },
+  { code: 'fr', name: 'French', nativeName: 'Français', flag: 'FR' },
+  { code: 'de', name: 'German', nativeName: 'Deutsch', flag: 'DE' },
+  { code: 'es', name: 'Spanish', nativeName: 'Español', flag: 'ES' },
 ];
 
 export interface CoreTranslations {
@@ -44,6 +58,58 @@ export interface CoreTranslations {
     total: string;
     export: string;
     import: string;
+    saving: string;
+    system: string;
+    general: string;
+    unconfigured: string;
+    unassigned: string;
+    unit: string;
+    units: string;
+    oneUnit: string;
+    price: string;
+    code: string;
+    clear: string;
+    selectAll: string;
+    deselectAll: string;
+    resetAll: string;
+    applyFilters: string;
+    filterRecords: string;
+    activeFiltersCount: string;
+    activeCount: string;
+    notSpecified: string;
+    copyToClipboard: string;
+    selectOption: string;
+    searchPlaceholder: string;
+    noMatchingOptions: string;
+    clearSelection: string;
+    switchToLight: string;
+    switchToDark: string;
+    toggleTheme: string;
+    searchLanguage: string;
+    noLanguageMatched: string;
+    paginationShowing: string;
+    paginationOf: string;
+    paginationRecords: string;
+    paginationPerPage: string;
+    paginationPrev: string;
+    paginationNext: string;
+    showing: string;
+    of: string;
+    records: string;
+    perPage: string;
+    previous: string;
+    initializingEngine: string;
+    draft: string;
+    pendingApproval: string;
+    inProgress: string;
+    completed: string;
+    approved: string;
+    cancelled: string;
+    rejected: string;
+    paid: string;
+    partiallyPaid: string;
+    unpaid: string;
+    void: string;
   };
   auth: {
     title: string;
@@ -61,6 +127,14 @@ export interface CoreTranslations {
     createAdmin: string;
     creatingAdmin: string;
     signOut: string;
+    defaultDemoCredentials: string;
+    fillDemo: string;
+    fullNamePlaceholder: string;
+    emailPlaceholder: string;
+    usernamePlaceholder: string;
+    rememberMe: string;
+    securityNotice: string;
+    initializing: string;
   };
   nav: {
     brand: string;
@@ -76,6 +150,20 @@ export interface CoreTranslations {
     users: string;
     collapseSidebar: string;
     expandSidebar: string;
+    dispatch: string;
+    poStaging: string;
+    overview: string;
+    infrastructure: string;
+    logistics: string;
+    operations: string;
+    administration: string;
+    sections: {
+      overview: string;
+      infrastructure: string;
+      logistics: string;
+      operations: string;
+      administration: string;
+    };
   };
   dashboard: {
     totalAssets: string;
@@ -96,6 +184,18 @@ export interface CoreTranslations {
     rackVisualizerDesc: string;
     telemetryNotice: string;
     movementLedger: string;
+    defaultMovementNote: string;
+    deployedPct: string;
+    activeCount: string;
+    sparesCount: string;
+    allocatedUnitsU: string;
+    availableCapacityU: string;
+    optimalSupply: string;
+    reorderThresholdReached: string;
+    expiring90Days: string;
+    allWarrantiesValid: string;
+    reviewAgreements: string;
+    noRoomsConfigured: string;
   };
   locations: {
     title: string;
@@ -120,5 +220,48 @@ export interface CoreTranslations {
     bin: string;
     capacity: string;
     depth: string;
+    unmounted: string;
+    notRackMounted: string;
+    currentLocation: string;
+    storageDepot: string;
+    unmountError: string;
+    deleteConfirmPrompt: string;
+    deleteError: string;
+    unassigned: string;
+    unassignedStorage: string;
+    placeAssetsDesc: string;
+    editProfile: string;
+    deleteLocation: string;
+    directEquipment: string;
+    directlyPlacedEquipment: string;
+    loadingAssets: string;
+    noDirectEquipment: string;
+    placeAssetButton: string;
+    placeAssetOnLocation: string;
+    placeAssetsHere: string;
+    capacityUnits: string;
+    mountModeOn: string;
+    lockRack: string;
+    availableSlot: string;
+    mountHere: string;
+    containmentRacks: string;
+    standardRackU: string;
+    usedU: string;
+    freeUText: string;
+    openRackElevation: string;
+    shelvesAndBins: string;
+    storageShelvesBins: string;
+    subFacilities: string;
+    subFacilitiesAndCages: string;
+    noMatchingLocations: string;
+    noLocationsConfigured: string;
+    addLocationTitle: string;
+    editLocationTitle: string;
+    locationName: string;
+    parentLocation: string;
+    rackCapacity: string;
+    rackCapacityHint: string;
+    topLevelRoot: string;
+    site: string;
   };
 }
