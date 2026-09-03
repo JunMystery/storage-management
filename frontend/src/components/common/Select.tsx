@@ -10,11 +10,14 @@ export interface SelectProps {
   selectSize?: 'sm' | 'md';
   icon?: React.ReactNode;
   placeholder?: string;
+  searchPlaceholder?: string;
   className?: string;
   disabled?: boolean;
   allowClear?: boolean;
+  searchable?: boolean;
   name?: string;
   id?: string;
+  required?: boolean;
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -24,11 +27,14 @@ export const Select: React.FC<SelectProps> = ({
   selectSize = 'sm',
   icon,
   placeholder,
+  searchPlaceholder,
   className = '',
   disabled = false,
   allowClear = false,
+  searchable = true,
   name,
   id,
+  required,
 }) => {
   const handleChange = (val: string) => {
     if (typeof onChange === 'function') {
@@ -48,11 +54,14 @@ export const Select: React.FC<SelectProps> = ({
       size={selectSize}
       icon={icon}
       placeholder={placeholder}
+      searchPlaceholder={searchPlaceholder}
       className={className}
       disabled={disabled}
       allowClear={allowClear}
+      searchable={searchable}
       name={name}
       id={id}
+      required={required}
     />
   );
 };

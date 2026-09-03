@@ -2,12 +2,6 @@ import React, { createContext, useState, useEffect, useCallback } from 'react';
 import { SupportedLanguage, TranslationSchema } from './types';
 import { en } from './locales/en';
 import { vi } from './locales/vi';
-import { ja } from './locales/ja';
-import { zhCN } from './locales/zh-CN';
-import { zhTW } from './locales/zh-TW';
-import { fr } from './locales/fr';
-import { de } from './locales/de';
-import { es } from './locales/es';
 import {
   formatDate as fmtDate,
   formatDateTime as fmtDateTime,
@@ -20,15 +14,9 @@ const STORAGE_KEY = 'app_language';
 const dictionaries: Record<SupportedLanguage, TranslationSchema> = {
   en,
   vi,
-  ja,
-  'zh-CN': zhCN,
-  'zh-TW': zhTW,
-  fr,
-  de,
-  es,
 };
 
-const VALID_LANGUAGES: SupportedLanguage[] = ['en', 'vi', 'ja', 'zh-CN', 'zh-TW', 'fr', 'de', 'es'];
+const VALID_LANGUAGES: SupportedLanguage[] = ['en', 'vi'];
 
 interface I18nContextType {
   language: SupportedLanguage;

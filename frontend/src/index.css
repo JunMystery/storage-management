@@ -125,7 +125,7 @@ html.light textarea::placeholder {
 
   /* Unified KPI & Metric Cards */
   .kpi-grid {
-    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3;
+    @apply grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-[10px];
   }
   .kpi-card {
     @apply bg-surface border border-border rounded-xl p-3.5 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 cursor-default;
@@ -184,6 +184,24 @@ html.light textarea::placeholder {
   }
   .hardware-chassis {
     background: linear-gradient(180deg, rgb(var(--color-surface-elevated)) 0%, rgb(var(--color-surface)) 100%);
+  }
+
+  /* Universal Compact 10px Spacing for Main Views, Cards, and Sections */
+  .main-view-container,
+  .main-view-container .space-y-4 {
+    --tw-space-y-reverse: 0;
+  }
+  .main-view-container .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 10px !important;
+    margin-bottom: 0px !important;
+  }
+  .main-view-container .grid {
+    gap: 10px !important;
+  }
+  .main-view-container .gap-4,
+  .main-view-container .gap-5,
+  .main-view-container .gap-6 {
+    gap: 10px !important;
   }
 }
 

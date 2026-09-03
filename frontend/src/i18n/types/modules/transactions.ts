@@ -7,10 +7,12 @@ export interface TransactionsTranslations {
   searchPlaceholder: string;
   totalRecords: string;
   timestamp: string;
+  date: string;
   type: string;
   entity: string;
   path: string;
   quantity: string;
+  totalQty: string;
   operator: string;
   notes: string;
   viewFullHistory: string;

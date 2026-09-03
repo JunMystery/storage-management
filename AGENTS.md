@@ -12,17 +12,6 @@ All AI coding assistants and autonomous agents working in this repository MUST s
 
 ---
 
-## 2. Follow the Global AGENTS.md
-- All rules in `AGENTS.md` should be followed.
-
----
-
-## 3. 🏷️ Git Tags Rule
+## 2. 🏷️ Git Tags Rule
 - **Never create or use Git tags** (`git tag ...`) unless explicitly requested by the human user.
 - Normal version bumps and release commits should update `package.json` and `/docs/changelogs/` without creating Git tags unless instructed.
-
----
-
-## 4. 🧪 Empirical Verification
-- Always execute TypeScript build (`npm run build` in `frontend/`) and Go test suite (`go test -v ./...` in `backend/`) before declaring work complete.
-- Verify container health endpoint: `curl.exe -s http://localhost:11259/health` -> `{"status":"ok"}`.

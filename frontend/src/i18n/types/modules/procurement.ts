@@ -50,9 +50,13 @@ export interface ProcurementTranslations {
   poInboundNote: string;
   poStagingTitle: string;
   poStagingSubtitle: string;
+  poStagingArea: string;
+  inboundDockReceipt: string;
+  finalizeInbound: string;
   generatedInboundCode: string;
   submitPoIntake: string;
   poNumber: string;
+  vendorEntity: string;
   receivingDepot: string;
   stagedLineItems: string;
   totalStagedValue: string;

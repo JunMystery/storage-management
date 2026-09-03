@@ -205,3 +205,21 @@ export interface ApiResponse<T> {
     offset: number;
   };
 }
+
+export interface DeletedRecord {
+  id: string;
+  entity_type: string;
+  entity_id: string;
+  deleted_at: string;
+}
+
+export interface DeltaSyncResponse {
+  server_time: string;
+  assets: Asset[];
+  locations: Location[];
+  items: Item[];
+  movements: MovementLedgerEntry[];
+  deleted: DeletedRecord[];
+  has_more: boolean;
+}
+

@@ -21,6 +21,7 @@ type RouterDependencies struct {
 	LedgerService      *service.LedgerService
 	ProcurementService *service.ProcurementService
 	AuditService       *service.AuditService
+	SyncService        *service.SyncService
 	AllowedOrigins     []string
 }
 
@@ -63,6 +64,10 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	ledgerH := NewLedgerHandler(deps.LedgerService)
 	orderH := NewOrderHandler(deps.ProcurementService)
 	auditH := NewAuditHandler(deps.AuditService)
+	var syncH *SyncHandler
+	if deps.SyncService != nil {
+		syncH = NewSyncHandler(deps.SyncService)
+	}
 
 	// 3. Health Endpoint
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -163,6 +168,14 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				usr.Put("/{id}", userH.Update)
 				usr.Delete("/{id}", userH.Delete)
 			})
+
+			// Delta Synchronization (All Authenticated Roles)
+			if syncH != nil {
+				protected.Route("/sync", func(syn chi.Router) {
+					syn.Get("/delta", syncH.GetDelta)
+					syn.Post("/pull", syncH.Pull)
+				})
+			}
 		})
 	})
 

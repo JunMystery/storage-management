@@ -67,6 +67,7 @@ func main() {
 	ledgerRepo := sqlite.NewLedgerRepo(db)
 	orderRepo := sqlite.NewOrderRepo(db)
 	auditRepo := sqlite.NewAuditRepo(db)
+	syncRepo := sqlite.NewSyncRepo(db)
 
 	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
@@ -101,6 +102,7 @@ func main() {
 	ledgerService := service.NewLedgerService(ledgerRepo)
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
+	syncService := service.NewSyncService(syncRepo)
 
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
@@ -112,6 +114,7 @@ func main() {
 		LedgerService:      ledgerService,
 		ProcurementService: procurementService,
 		AuditService:       auditService,
+		SyncService:        syncService,
 		AllowedOrigins:     cfg.AllowedOrigins,
 	})
 

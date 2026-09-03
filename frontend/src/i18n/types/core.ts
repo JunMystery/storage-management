@@ -1,12 +1,6 @@
 export type SupportedLanguage =
   | 'en'
-  | 'vi'
-  | 'ja'
-  | 'zh-CN'
-  | 'zh-TW'
-  | 'fr'
-  | 'de'
-  | 'es';
+  | 'vi';
 
 export interface LanguageOption {
   code: SupportedLanguage;
@@ -18,12 +12,6 @@ export interface LanguageOption {
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'en', name: 'English (US)', nativeName: 'English (US)', flag: 'EN' },
   { code: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', flag: 'VI' },
-  { code: 'ja', name: 'Japanese', nativeName: '日本語', flag: 'JA' },
-  { code: 'zh-CN', name: 'Chinese (Simplified)', nativeName: '简体中文', flag: 'ZH' },
-  { code: 'zh-TW', name: 'Chinese (Traditional)', nativeName: '繁體中文', flag: 'TW' },
-  { code: 'fr', name: 'French', nativeName: 'Français', flag: 'FR' },
-  { code: 'de', name: 'German', nativeName: 'Deutsch', flag: 'DE' },
-  { code: 'es', name: 'Spanish', nativeName: 'Español', flag: 'ES' },
 ];
 
 export interface CoreTranslations {

@@ -3,13 +3,7 @@ import { ModuleTranslations } from './types/modules';
 
 export type SupportedLanguage =
   | 'en'
-  | 'vi'
-  | 'ja'
-  | 'zh-CN'
-  | 'zh-TW'
-  | 'fr'
-  | 'de'
-  | 'es';
+  | 'vi';
 
 export interface TranslationSchema {
   // Domain namespaces (Top-Level Direct Access)
@@ -40,10 +34,4 @@ export const SUPPORTED_LANGUAGES: Array<{
 }> = [
   { code: 'en', label: 'English', nativeLabel: 'English', flag: 'EN' },
   { code: 'vi', label: 'Vietnamese', nativeLabel: 'Tiếng Việt', flag: 'VI' },
-  { code: 'ja', label: 'Japanese', nativeLabel: '日本語', flag: 'JA' },
-  { code: 'zh-CN', label: 'Chinese (Simplified)', nativeLabel: '简体中文', flag: 'ZH' },
-  { code: 'zh-TW', label: 'Chinese (Traditional)', nativeLabel: '繁體中文', flag: 'TW' },
-  { code: 'fr', label: 'French', nativeLabel: 'Français', flag: 'FR' },
-  { code: 'de', label: 'German', nativeLabel: 'Deutsch', flag: 'DE' },
-  { code: 'es', label: 'Spanish', nativeLabel: 'Español', flag: 'ES' },
 ];

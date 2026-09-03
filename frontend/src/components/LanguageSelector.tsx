@@ -11,12 +11,6 @@ interface LanguageSelectorProps {
 const ISO_LANGUAGE_BADGES: Record<SupportedLanguage, { code: string; color: string }> = {
   en: { code: 'EN', color: 'bg-sky-500/20 text-sky-400 border-sky-500/40' },
   vi: { code: 'VI', color: 'bg-rose-500/20 text-rose-400 border-rose-500/40' },
-  ja: { code: 'JA', color: 'bg-red-500/20 text-red-400 border-red-500/40' },
-  'zh-CN': { code: 'ZH', color: 'bg-amber-500/20 text-amber-400 border-amber-500/40' },
-  'zh-TW': { code: 'TW', color: 'bg-amber-500/20 text-amber-400 border-amber-500/40' },
-  fr: { code: 'FR', color: 'bg-indigo-500/20 text-indigo-400 border-indigo-500/40' },
-  de: { code: 'DE', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/40' },
-  es: { code: 'ES', color: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' },
 };
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = false }) => {

@@ -3,6 +3,7 @@ import { Location } from '../../types';
 import { Search, ScanLine, Layers, Boxes } from 'lucide-react';
 import { TransferRow } from './DispatchTransferTable';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 
 interface DispatchItemInputBarProps {
   catalog: TransferRow[];
@@ -60,6 +61,7 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
         // Fallback: create on-the-fly custom item
         const fallbackItem: TransferRow = {
           id: 'custom-' + Math.random().toString(36).substr(2, 9),
+          entityId: '',
           type: 'asset',
           identifier: query.trim().toUpperCase(),
           name: query.trim().toUpperCase(),
@@ -81,6 +83,7 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
     const itemToStage: TransferRow = {
       ...item,
       id: item.id + '-' + Math.random().toString(36).substr(2, 5),
+      entityId: item.entityId || item.id,
       selected: true,
       destinationLocationId: selectedDestId || locations[0]?.id || item.destinationLocationId || '',
     };
@@ -157,18 +160,16 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
         </div>
 
         <div>
-          <select
+          <ComboBox
             value={selectedDestId}
-            onChange={(e) => setSelectedDestId(e.target.value)}
-            className="w-full bg-surface-elevated border border-border focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none"
-          >
-            <option value="">{t('transactions.destination')}...</option>
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedDestId(val)}
+            placeholder={`${t('transactions.destination')}...`}
+            options={locations.map((loc) => ({
+              value: loc.id,
+              label: loc.name,
+            }))}
+            allowClear
+          />
         </div>
       </div>
     </div>

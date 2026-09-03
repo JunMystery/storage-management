@@ -18,14 +18,14 @@ export const TransactionsView: React.FC = () => {
 
   const typeOptions = [
     { value: 'all', label: t('transactions.allTypes') },
-    { value: 'mount', label: t('transactions.deployment') },
+    { value: 'inbound', label: t('transactions.inbound') },
+    { value: 'outbound', label: t('transactions.outbound') },
+    { value: 'relocation', label: t('transactions.relocation') },
+    { value: 'deployment', label: t('transactions.deployment') },
     { value: 'unmount', label: t('transactions.unmount') },
-    { value: 'relocate', label: t('transactions.relocation') },
-    { value: 'receive', label: t('transactions.inbound') },
-    { value: 'dispatch', label: t('transactions.outbound') },
-    { value: 'adjust', label: t('transactions.adjustment') },
-    { value: 'audit_reconciliation', label: t('audits.reconcile') },
-    { value: 'decommission', label: t('assets.decommissioned') },
+    { value: 'adjustment', label: t('transactions.adjustment') },
+    { value: 'rma_out', label: t('transactions.rmaOut') },
+    { value: 'rma_in', label: t('transactions.rmaIn') },
   ];
 
   const { registerNavigationHandlers } = useEntityDetail();
@@ -65,10 +65,14 @@ export const TransactionsView: React.FC = () => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
+      (tx.id && tx.id.toLowerCase().includes(q)) ||
       (tx.notes && tx.notes.toLowerCase().includes(q)) ||
+      (tx.reference_ticket && tx.reference_ticket.toLowerCase().includes(q)) ||
       (tx.asset_tag && tx.asset_tag.toLowerCase().includes(q)) ||
       (tx.item_sku && tx.item_sku.toLowerCase().includes(q)) ||
-      (tx.user_name && tx.user_name.toLowerCase().includes(q))
+      (tx.user_name && tx.user_name.toLowerCase().includes(q)) ||
+      (tx.source_name_path && tx.source_name_path.toLowerCase().includes(q)) ||
+      (tx.dest_name_path && tx.dest_name_path.toLowerCase().includes(q))
     );
   });
 

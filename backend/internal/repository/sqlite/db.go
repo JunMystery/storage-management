@@ -62,5 +62,15 @@ func (db *DB) Migrate(ctx context.Context, migrationSQL string) error {
 	_, _ = db.ExecContext(ctx, `ALTER TABLE users ADD COLUMN permissions_json TEXT DEFAULT '["dashboard","locations","assets","inventory","procurement","audits","scanner"]'`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN package_unit VARCHAR(32) DEFAULT NULL`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN package_size REAL DEFAULT 0`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`)
+	_, _ = db.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS deleted_records (
+			id VARCHAR(36) PRIMARY KEY,
+			entity_type VARCHAR(32) NOT NULL,
+			entity_id VARCHAR(36) NOT NULL,
+			deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+		);
+		CREATE INDEX IF NOT EXISTS idx_deleted_records_since ON deleted_records(deleted_at);
+	`)
 	return nil
 }

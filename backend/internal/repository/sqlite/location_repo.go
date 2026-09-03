@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/google/uuid"
 )
 
 type LocationRepo struct {
@@ -179,6 +180,10 @@ func (r *LocationRepo) Delete(ctx context.Context, id string) error {
 		if _, err := tx.ExecContext(ctx, resetQuery, pattern, id); err != nil {
 			return err
 		}
+	}
+
+	if _, err := tx.ExecContext(ctx, "INSERT INTO deleted_records (id, entity_type, entity_id, deleted_at) VALUES (?, 'location', ?, ?)", uuid.New().String(), id, time.Now().UTC()); err != nil {
+		return err
 	}
 
 	if _, err := tx.ExecContext(ctx, "DELETE FROM locations WHERE id = ?", id); err != nil {

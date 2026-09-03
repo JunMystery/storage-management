@@ -3,23 +3,11 @@ import { SupportedLanguage } from './types';
 const LOCALE_MAP: Record<SupportedLanguage, string> = {
   en: 'en-US',
   vi: 'vi-VN',
-  ja: 'ja-JP',
-  'zh-CN': 'zh-CN',
-  'zh-TW': 'zh-TW',
-  fr: 'fr-FR',
-  de: 'de-DE',
-  es: 'es-ES',
 };
 
 const DEFAULT_CURRENCY_MAP: Record<SupportedLanguage, string> = {
   en: 'USD',
   vi: 'VND',
-  ja: 'JPY',
-  'zh-CN': 'CNY',
-  'zh-TW': 'TWD',
-  fr: 'EUR',
-  de: 'EUR',
-  es: 'EUR',
 };
 
 export function formatDate(

@@ -3,7 +3,7 @@ import { Asset, Item, Location } from '../../types';
 import { api, request } from '../../lib/api';
 import { generateTransactionCode } from '../../lib/transactionCode';
 import { useAppNavigation } from '../../context/NavigationContext';
-import { ArrowRightLeft, CheckCircle2, RefreshCw } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, RefreshCw, AlertCircle } from 'lucide-react';
 import { DispatchItemInputBar } from '../../components/logistics/DispatchItemInputBar';
 import { DispatchTransferTable, TransferRow } from '../../components/logistics/DispatchTransferTable';
 import { ItemDisambiguationModal } from '../../components/logistics/ItemDisambiguationModal';
@@ -33,6 +33,7 @@ export const DispatchTransferView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [txCode] = useState<string>(() => generateTransactionCode('DISP'));
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Disambiguation Modal State
   const [collisionState, setCollisionState] = useState<{
@@ -64,6 +65,7 @@ export const DispatchTransferView: React.FC = () => {
           assets.forEach((a: Asset) => {
             rows.push({
               id: a.id,
+              entityId: a.id,
               type: 'asset',
               identifier: a.asset_tag,
               name: `${a.manufacturer || ''} ${a.model_name || 'Hardware Asset'}`.trim(),
@@ -81,6 +83,7 @@ export const DispatchTransferView: React.FC = () => {
           itemsRes.forEach((i: Item) => {
             rows.push({
               id: i.id,
+              entityId: i.id,
               type: 'consumable',
               identifier: i.sku,
               name: i.name,
@@ -151,30 +154,34 @@ export const DispatchTransferView: React.FC = () => {
 
     setIsSubmitting(true);
     setSuccessMessage(null);
+    setErrorMessage(null);
 
     try {
       for (const row of selectedRows) {
+        const rawId = row.entityId || row.id;
         if (row.type === 'asset' && row.destinationLocationId) {
-          await api.relocateAsset(row.id.split('-')[0], {
-            location_id: row.destinationLocationId,
-            reason: `Batch Transfer [Code: ${txCode}]`,
-          }).catch(() => {});
+          await api.relocateAsset(rawId, {
+            dest_location_id: row.destinationLocationId,
+            reason: t('transactions.batchTransferReason', { code: txCode }),
+          });
         } else if (row.type === 'consumable' && row.destinationLocationId) {
           await api.issueItemStock(
-            row.id.split('-')[0],
+            rawId,
             row.destinationLocationId,
             row.transferQty,
-            `Batch Transfer [Code: ${txCode}]`
-          ).catch(() => {});
+            t('transactions.batchTransferReason', { code: txCode }),
+            txCode
+          );
         }
       }
 
-      setSuccessMessage(`Successfully committed batch transfer (${selectedRows.length} items) under Code: ${txCode}`);
+      setSuccessMessage(t('transactions.batchTransferCommitted', { count: selectedRows.length, code: txCode }));
       setTimeout(() => {
         navigateToView('transactions');
       }, 1500);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Transfer execution failed:', err);
+      setErrorMessage(err?.message || 'Transfer execution failed. Please check item stock or target location.');
     } finally {
       setIsSubmitting(false);
     }
@@ -216,6 +223,13 @@ export const DispatchTransferView: React.FC = () => {
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           <span>{successMessage}</span>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMessage}</span>
         </div>
       )}
 

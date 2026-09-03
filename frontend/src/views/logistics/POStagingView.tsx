@@ -6,6 +6,7 @@ import { POSerialAllocationModal } from '../../components/logistics/POSerialAllo
 import { useAppNavigation } from '../../context/NavigationContext';
 import { ShoppingCart, Plus, Trash2, CheckCircle2, RefreshCw } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../../components/common/ComboBox';
 
 interface StagedLine {
   id: string;
@@ -27,6 +28,7 @@ export const POStagingView: React.FC = () => {
   const [stagedLines, setStagedLines] = useState<StagedLine[]>([]);
   const [itemsCatalog, setItemsCatalog] = useState<Item[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [receivingDepot, setReceivingDepot] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [activeModalLineIndex, setActiveModalLineIndex] = useState<number | null>(null);
 
@@ -41,7 +43,11 @@ export const POStagingView: React.FC = () => {
       try {
         const [itemsRes, locsRes] = await Promise.all([api.listItems(), api.listLocations()]);
         setItemsCatalog(itemsRes || []);
-        setLocations(locsRes || []);
+        const locList = locsRes || [];
+        setLocations(locList);
+        if (locList.length > 0) {
+          setReceivingDepot(locList[0].id);
+        }
         if (itemsRes && itemsRes.length > 0) {
           setSelectedSku(itemsRes[0].sku);
         }
@@ -63,7 +69,7 @@ export const POStagingView: React.FC = () => {
       quantity: Math.max(1, itemQty),
       unitCost: Math.max(0, unitCost),
       serials: itemType === 'asset' ? Array.from({ length: itemQty }, () => `SN-${Math.floor(100000 + Math.random() * 900000)}`) : [],
-      destinationLocationId: locations[0]?.id || '',
+      destinationLocationId: receivingDepot || locations[0]?.id || '',
     };
 
     setStagedLines((prev) => [...prev, newLine]);
@@ -108,59 +114,81 @@ export const POStagingView: React.FC = () => {
         }
       }
 
-      setTimeout(() => {
-        navigateToView('procurement');
-      }, 1200);
+      for (const line of stagedLines) {
+        if (line.type === 'asset') {
+          for (const sn of line.serials) {
+            await api.createAsset({
+              asset_tag: 'AST-' + sn.replace('SN-', ''),
+              serial_number: sn,
+              manufacturer: 'Generic',
+              model_name: line.name,
+              device_type: 'server',
+              status: 'in_stock',
+              location_id: line.destinationLocationId || locations[0]?.id || '',
+              purchase_cost: line.unitCost,
+            });
+          }
+        }
+      }
+
+      navigateToView('procurement');
     } catch (err) {
-      console.error('PO submission failed:', err);
+      console.error('Failed to submit PO reception:', err);
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-4 animate-view-fade">
+    <div className="space-y-4 max-w-5xl mx-auto pb-12">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-4 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 flex items-center justify-center">
-            <ShoppingCart className="w-5 h-5" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-4 shadow-md">
+        <div>
+          <div className="flex items-center space-x-2">
+            <span className="badge-purple font-mono">{inboundCode}</span>
+            <span className="text-xs text-slate-400">• {t('procurement.poStagingArea')}</span>
           </div>
-          <div>
-            <h1 className="text-base font-bold text-foreground">{t('procurement.poStagingTitle')}</h1>
-            <p className="text-xs text-slate-400">{t('procurement.poStagingSubtitle')}</p>
-          </div>
+          <h1 className="text-xl font-black text-foreground tracking-tight mt-1 flex items-center gap-2">
+            <ShoppingCart className="w-5 h-5 text-purple-400" />
+            <span>{t('procurement.inboundDockReceipt')}</span>
+          </h1>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">{t('procurement.generatedInboundCode')}</span>
-            <span className="text-xs font-mono font-bold text-emerald-400">{inboundCode}</span>
-          </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigateToView('procurement')}
+            className="px-3.5 py-2 rounded-xl bg-surface-elevated border border-border text-slate-400 hover:text-foreground text-xs font-semibold"
+          >
+            {t('common.cancel')}
+          </button>
           <button
             onClick={handleSubmitPO}
-            disabled={stagedLines.length === 0 || isSubmitting}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-900/30 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={isSubmitting || stagedLines.length === 0}
+            className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold shadow-lg shadow-emerald-900/30 active:scale-95 transition"
           >
-            {isSubmitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{t('procurement.submitPoIntake', { count: stagedLines.length })}</span>
+            {isSubmitting ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
+            <span>{t('procurement.finalizeInbound')}</span>
           </button>
         </div>
       </div>
 
-      {/* PO Metadata Configuration */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-surface border border-border rounded-2xl p-4 shadow-lg text-xs">
+      {/* PO Meta Ribbon */}
+      <div className="bg-surface border border-border rounded-2xl p-4 shadow-lg grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
           <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">{t('procurement.poNumber')}</label>
           <input
             type="text"
             value={poNumber}
             onChange={(e) => setPoNumber(e.target.value)}
-            className="w-full bg-surface-elevated border border-border focus:border-emerald-500 rounded-xl px-3 py-2 font-mono font-bold text-foreground focus:outline-none"
+            className="w-full bg-surface-elevated border border-border focus:border-emerald-500 rounded-xl px-3 py-2 font-mono font-bold text-emerald-400 focus:outline-none"
           />
         </div>
         <div>
-          <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">{t('procurement.vendorSupplier')}</label>
+          <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">{t('procurement.vendorEntity')}</label>
           <input
             type="text"
             value={vendor}
@@ -170,13 +198,15 @@ export const POStagingView: React.FC = () => {
         </div>
         <div>
           <label className="text-[10px] font-bold uppercase text-slate-400 block mb-1">{t('procurement.receivingDepot')}</label>
-          <select className="w-full bg-surface-elevated border border-border focus:border-emerald-500 rounded-xl px-3 py-2 text-foreground focus:outline-none">
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name} ({loc.location_type})
-              </option>
-            ))}
-          </select>
+          <ComboBox
+            value={receivingDepot}
+            onChange={(val) => setReceivingDepot(val)}
+            placeholder={t('procurement.receivingDepot')}
+            options={locations.map((loc) => ({
+              value: loc.id,
+              label: `${loc.name} (${loc.location_type})`,
+            }))}
+          />
         </div>
       </div>
 
@@ -196,14 +226,16 @@ export const POStagingView: React.FC = () => {
           </div>
           <div>
             <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">{t('transactions.type')}</label>
-            <select
+            <ComboBox
               value={itemType}
-              onChange={(e) => setItemType(e.target.value as 'asset' | 'consumable')}
-              className="input-control"
-            >
-              <option value="asset">{t('nav.assets')}</option>
-              <option value="consumable">{t('nav.inventory')}</option>
-            </select>
+              onChange={(val) => setItemType(val as 'asset' | 'consumable')}
+              searchable={false}
+              size="sm"
+              options={[
+                { value: 'asset', label: t('nav.assets') },
+                { value: 'consumable', label: t('nav.inventory') },
+              ]}
+            />
           </div>
           <div>
             <label className="text-[10px] font-bold text-slate-400 uppercase block mb-1">{t('transactions.quantity')}</label>

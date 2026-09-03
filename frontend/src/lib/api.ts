@@ -172,10 +172,13 @@ export const api = {
     request<{ message: string }>(`/api/v1/assets/${id}`, {
       method: 'DELETE',
     }),
-  relocateAsset: (id: string, req: { location_id: string; reason?: string }) =>
+  relocateAsset: (id: string, req: { location_id?: string; dest_location_id?: string; reason?: string }) =>
     request<import('../types').Asset>(`/api/v1/assets/${id}/relocate`, {
       method: 'POST',
-      body: JSON.stringify(req),
+      body: JSON.stringify({
+        dest_location_id: req.dest_location_id || req.location_id,
+        reason: req.reason,
+      }),
     }),
   bulkCreateAssets: (items: Array<Partial<import('../types').Asset>>) =>
     request<import('../types').Asset[]>('/api/v1/assets/bulk', {
@@ -221,4 +224,18 @@ export const api = {
         po_number: poNumber || '',
       }),
     }),
+  getDeltaSync: (since?: string, entities?: string[], limit?: number) => {
+    const params = new URLSearchParams();
+    if (since) params.append('since', since);
+    if (entities && entities.length > 0) params.append('entities', entities.join(','));
+    if (limit) params.append('limit', String(limit));
+    const qs = params.toString();
+    return request<import('../types').DeltaSyncResponse>(`/api/v1/sync/delta${qs ? '?' + qs : ''}`);
+  },
+  pullSync: (req: { since?: string; entities?: string[]; limit?: number }) =>
+    request<import('../types').DeltaSyncResponse>('/api/v1/sync/pull', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
 };
+

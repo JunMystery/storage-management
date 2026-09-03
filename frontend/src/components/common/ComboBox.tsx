@@ -21,6 +21,7 @@ export interface ComboBoxProps {
   icon?: React.ReactNode;
   className?: string;
   allowClear?: boolean;
+  searchable?: boolean;
   id?: string;
   name?: string;
   required?: boolean;
@@ -37,6 +38,7 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
   icon,
   className = '',
   allowClear = false,
+  searchable = true,
   id,
   name,
   required,
@@ -95,14 +97,18 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
       };
       window.addEventListener('resize', updatePosition);
       window.addEventListener('scroll', handleScroll, true);
-      const timer = setTimeout(() => searchInputRef.current?.focus(), 40);
+      const timer = setTimeout(() => {
+        if (searchable) {
+          searchInputRef.current?.focus();
+        }
+      }, 40);
       return () => {
         window.removeEventListener('resize', updatePosition);
         window.removeEventListener('scroll', handleScroll, true);
         clearTimeout(timer);
       };
     }
-  }, [isOpen, updatePosition]);
+  }, [isOpen, updatePosition, searchable]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -159,30 +165,32 @@ export const ComboBox: React.FC<ComboBoxProps> = ({
       style={{ position: 'fixed', top: coords.top, left: coords.left, width: coords.width, zIndex: 99999 }}
       className="bg-surface border border-border rounded-xl shadow-2xl overflow-hidden backdrop-blur-md animate-in fade-in zoom-in-95 duration-150"
     >
-      <div className="p-2 border-b border-border bg-surface-elevated/40">
-        <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            role="searchbox"
-            value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setHighlightedIndex(0); }}
-            placeholder={actualSearchPlaceholder}
-            className="w-full bg-surface border border-border rounded-lg pl-8 pr-7 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-sans"
-            onClick={(e) => e.stopPropagation()}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
-              className="absolute right-2 text-slate-400 hover:text-foreground"
-            >
-              <X className="w-3 h-3" />
-            </button>
-          )}
+      {searchable && (
+        <div className="p-2 border-b border-border bg-surface-elevated/40">
+          <div className="relative flex items-center">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              role="searchbox"
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setHighlightedIndex(0); }}
+              placeholder={actualSearchPlaceholder}
+              className="w-full bg-surface border border-border rounded-lg pl-8 pr-7 py-1 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-sans"
+              onClick={(e) => e.stopPropagation()}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => { setSearchQuery(''); searchInputRef.current?.focus(); }}
+                className="absolute right-2 text-slate-400 hover:text-foreground"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <ul role="listbox" tabIndex={-1} className="max-h-[175px] overflow-y-auto p-1.5 space-y-0.5 text-xs focus:outline-none custom-scrollbar">
         {filteredOptions.length === 0 ? (

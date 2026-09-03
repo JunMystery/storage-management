@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/google/uuid"
 )
 
 type AssetRepo struct {
@@ -179,6 +180,7 @@ func (r *AssetRepo) Update(ctx context.Context, a *domain.Asset) error {
 }
 
 func (r *AssetRepo) Delete(ctx context.Context, id string) error {
+	_, _ = r.db.ExecContext(ctx, "INSERT INTO deleted_records (id, entity_type, entity_id, deleted_at) VALUES (?, 'asset', ?, ?)", uuid.New().String(), id, time.Now().UTC())
 	_, err := r.db.ExecContext(ctx, "DELETE FROM assets WHERE id = ?", id)
 	return err
 }

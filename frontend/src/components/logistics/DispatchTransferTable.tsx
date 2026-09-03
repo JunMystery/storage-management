@@ -2,9 +2,11 @@ import React from 'react';
 import { Location } from '../../types';
 import { Layers, Boxes, Trash2 } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 
 export interface TransferRow {
   id: string;
+  entityId?: string;
   type: 'asset' | 'consumable';
   identifier: string;
   name: string;
@@ -112,19 +114,18 @@ export const DispatchTransferTable: React.FC<DispatchTransferTableProps> = ({
                       />
                     )}
                   </td>
-                  <td className="py-3 px-4">
-                    <select
+                  <td className="py-3 px-4 min-w-[180px]">
+                    <ComboBox
+                      size="sm"
                       value={row.destinationLocationId}
-                      onChange={(e) => onUpdateDestination(row.id, e.target.value)}
-                      className="w-full bg-surface border border-border focus:border-emerald-500 rounded-lg px-2.5 py-1 text-xs text-foreground"
-                    >
-                      <option value="">{t('transactions.destination')}...</option>
-                      {locations.map((loc) => (
-                        <option key={loc.id} value={loc.id}>
-                          {loc.name} ({loc.location_type || 'Facility'})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => onUpdateDestination(row.id, val)}
+                      placeholder={`${t('transactions.destination')}...`}
+                      options={locations.map((loc) => ({
+                        value: loc.id,
+                        label: `${loc.name} (${loc.location_type || 'Facility'})`,
+                      }))}
+                      allowClear
+                    />
                   </td>
                   <td className="py-3 px-2 text-center">
                     <button
