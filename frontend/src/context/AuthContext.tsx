@@ -88,12 +88,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(refreshRes.user);
             saveStoredSession(refreshRes, stored?.remember ?? true);
           } catch {
-            if (!stored?.access_token) {
-              setAccessToken(null);
-              setUser(null);
-              clearStoredSession();
-            }
+            // Session expired, revoked, or invalidated on server
+            clearStoredSession();
+            setAccessToken(null);
+            setUser(null);
           }
+        } else if (!stored?.access_token) {
+          clearStoredSession();
+          setAccessToken(null);
+          setUser(null);
         }
       }
     } catch (err) {
@@ -105,6 +108,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     checkAuthStatus();
+
+    const handleUnauthorized = () => {
+      clearStoredSession();
+      setAccessToken(null);
+      setUser(null);
+    };
+
+    window.addEventListener('auth:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('auth:unauthorized', handleUnauthorized);
+    };
   }, []);
 
   const login = (tokens: AuthTokens, rememberMe = true) => {

@@ -30,9 +30,6 @@ export const ProcurementView: React.FC = () => {
   // Receive modal states
   const [receivingOrder, setReceivingOrder] = useState<Order | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<string>('');
-  const [receiveQty, setReceiveQty] = useState<number>(1);
-  const [receiveLoc, setReceiveLoc] = useState<string>('');
-  const [submitting, setSubmitting] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -61,21 +58,6 @@ export const ProcurementView: React.FC = () => {
       await fetchData();
     } catch (err: any) {
       alert(err?.message || 'Failed to approve order');
-    }
-  };
-
-  const handleReceiveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!receivingOrder || !selectedItemId) return;
-    try {
-      setSubmitting(true);
-      await api.receiveOrderItem(receivingOrder.id, selectedItemId, receiveQty, receiveLoc || '');
-      setReceivingOrder(null);
-      await fetchData();
-    } catch (err: any) {
-      alert(err?.message || 'Failed to receive items');
-    } finally {
-      setSubmitting(false);
     }
   };
 
@@ -173,13 +155,10 @@ export const ProcurementView: React.FC = () => {
         <ReceiveModal
           order={receivingOrder}
           selectedItemId={selectedItemId}
-          setSelectedItemId={setSelectedItemId}
-          receiveQty={receiveQty}
-          setReceiveQty={setReceiveQty}
-          receiveLoc={receiveLoc}
-          setReceiveLoc={setReceiveLoc}
-          submitting={submitting}
-          onSubmit={handleReceiveSubmit}
+          onSuccess={() => {
+            setReceivingOrder(null);
+            fetchData();
+          }}
           onClose={() => setReceivingOrder(null)}
         />
       )}

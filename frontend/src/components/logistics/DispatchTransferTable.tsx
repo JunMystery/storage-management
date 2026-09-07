@@ -23,6 +23,8 @@ interface DispatchTransferTableProps {
   locations: Location[];
   isLoading: boolean;
   onToggleSelect: (id: string) => void;
+  onSelectAll: (select: boolean) => void;
+  onApplyBulkDestination: (destId: string) => void;
   onUpdateDestination: (id: string, locId: string) => void;
   onUpdateQty: (id: string, qty: number) => void;
   onRemoveRow: (id: string) => void;
@@ -33,25 +35,68 @@ export const DispatchTransferTable: React.FC<DispatchTransferTableProps> = ({
   locations,
   isLoading,
   onToggleSelect,
+  onSelectAll,
+  onApplyBulkDestination,
   onUpdateDestination,
   onUpdateQty,
   onRemoveRow,
 }) => {
   const { t } = useI18n();
+  const [bulkDestId, setBulkDestId] = React.useState<string>('');
+
+  const allSelected = items.length > 0 && items.every((i) => i.selected);
+
+  const handleApplyBulk = (val: string) => {
+    setBulkDestId(val);
+    if (val) {
+      onApplyBulkDestination(val);
+    }
+  };
+
   return (
-    <div className="table-container">
-      <div className="p-3.5 border-b border-border/80 flex items-center justify-between">
-        <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-          {t('transactions.relocation')} ({items.length})
-        </h3>
-        <span className="text-xs text-slate-400 font-mono">{t('transactions.subtitle')}</span>
+    <div className="table-container shadow-xl">
+      <div className="p-3.5 border-b border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-elevated/20">
+        <div>
+          <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-2">
+            <span>{t('transactions.relocation')}</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              {items.length}
+            </span>
+          </h3>
+          <span className="text-[11px] text-slate-400">{t('transactions.relocationSubtitle')}</span>
+        </div>
+
+        {/* Bulk Destination Application Action */}
+        <div className="flex items-center gap-2">
+          <div className="w-56">
+            <ComboBox
+              size="sm"
+              value={bulkDestId}
+              onChange={handleApplyBulk}
+              placeholder={t('transactions.applyDestinationToAll')}
+              options={locations.map((loc) => ({
+                value: loc.id,
+                label: `${loc.name} (${loc.location_type || 'Facility'})`,
+              }))}
+              allowClear
+            />
+          </div>
+        </div>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">
           <thead className="table-head-row">
             <tr>
-              <th className="table-head-cell w-10 text-center">{t('common.status')}</th>
+              <th className="table-head-cell w-10 text-center">
+                <input
+                  type="checkbox"
+                  checked={allSelected}
+                  onChange={(e) => onSelectAll(e.target.checked)}
+                  title={t('common.selectAll')}
+                  className="w-4 h-4 rounded text-emerald-500 bg-surface border-border cursor-pointer"
+                />
+              </th>
               <th className="table-head-cell">{t('transactions.type')}</th>
               <th className="table-head-cell">{t('assets.assetTag')}</th>
               <th className="table-head-cell">{t('common.name')}</th>

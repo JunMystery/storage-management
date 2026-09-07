@@ -21,23 +21,113 @@ func NewConsumableService(itemRepo domain.ItemRepository, ledgerRepo domain.Ledg
 	}
 }
 
-func (s *ConsumableService) CreateItem(ctx context.Context, sku, name, category, uom string, packageUnit *string, packageSize, minAlert, maxLevel float64) (*domain.Item, error) {
+type CreateItemInput struct {
+	SKU           string  `json:"sku"`
+	Name          string  `json:"name"`
+	Category      string  `json:"category"`
+	IsSerialized  bool    `json:"is_serialized"`
+	UnitOfMeasure string  `json:"unit_of_measure"`
+	PackageUnit   *string `json:"package_unit,omitempty"`
+	PackageSize   float64 `json:"package_size"`
+	MinStockAlert float64 `json:"min_stock_alert"`
+	MaxStockLevel float64 `json:"max_stock_level"`
+	Manufacturer  *string `json:"manufacturer,omitempty"`
+	ModelName     *string `json:"model_name,omitempty"`
+	DeviceType    *string `json:"device_type,omitempty"`
+	FormFactorU   int     `json:"form_factor_u"`
+	PowerWatts    int     `json:"power_watts"`
+	SpecsTemplate *string `json:"specs_template,omitempty"`
+}
+
+type UpdateItemInput struct {
+	Name          string  `json:"name"`
+	Category      string  `json:"category"`
+	UnitOfMeasure string  `json:"unit_of_measure"`
+	PackageUnit   *string `json:"package_unit,omitempty"`
+	PackageSize   float64 `json:"package_size"`
+	MinStockAlert float64 `json:"min_stock_alert"`
+	MaxStockLevel float64 `json:"max_stock_level"`
+	Manufacturer  *string `json:"manufacturer,omitempty"`
+	ModelName     *string `json:"model_name,omitempty"`
+	DeviceType    *string `json:"device_type,omitempty"`
+	FormFactorU   int     `json:"form_factor_u"`
+	PowerWatts    int     `json:"power_watts"`
+	SpecsTemplate *string `json:"specs_template,omitempty"`
+}
+
+func (s *ConsumableService) CreateItem(ctx context.Context, input CreateItemInput) (*domain.Item, error) {
+	if input.SKU == "" || input.Name == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	uom := input.UnitOfMeasure
+	if uom == "" {
+		uom = "pcs"
+	}
+	ffU := input.FormFactorU
+	if ffU <= 0 {
+		ffU = 1
+	}
+
 	item := &domain.Item{
 		ID:            uuid.New().String(),
-		SKU:           sku,
-		Name:          name,
-		Category:      category,
-		IsSerialized:  false,
+		SKU:           input.SKU,
+		Name:          input.Name,
+		Category:      input.Category,
+		IsSerialized:  input.IsSerialized,
 		UnitOfMeasure: uom,
-		PackageUnit:   packageUnit,
-		PackageSize:   packageSize,
-		MinStockAlert: minAlert,
-		MaxStockLevel: maxLevel,
+		PackageUnit:   input.PackageUnit,
+		PackageSize:   input.PackageSize,
+		Manufacturer:  input.Manufacturer,
+		ModelName:     input.ModelName,
+		DeviceType:    input.DeviceType,
+		FormFactorU:   ffU,
+		PowerWatts:    input.PowerWatts,
+		SpecsTemplate: input.SpecsTemplate,
+		MinStockAlert: input.MinStockAlert,
+		MaxStockLevel: input.MaxStockLevel,
 	}
 	if err := s.itemRepo.Create(ctx, item); err != nil {
 		return nil, err
 	}
 	return item, nil
+}
+
+func (s *ConsumableService) UpdateItem(ctx context.Context, id string, input UpdateItemInput) (*domain.Item, error) {
+	existing, err := s.itemRepo.GetByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	if input.Name == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	uom := input.UnitOfMeasure
+	if uom == "" {
+		uom = existing.UnitOfMeasure
+	}
+	ffU := input.FormFactorU
+	if ffU <= 0 && existing.IsSerialized {
+		ffU = 1
+	}
+
+	existing.Name = input.Name
+	existing.Category = input.Category
+	existing.UnitOfMeasure = uom
+	existing.PackageUnit = input.PackageUnit
+	existing.PackageSize = input.PackageSize
+	existing.Manufacturer = input.Manufacturer
+	existing.ModelName = input.ModelName
+	existing.DeviceType = input.DeviceType
+	existing.FormFactorU = ffU
+	existing.PowerWatts = input.PowerWatts
+	existing.SpecsTemplate = input.SpecsTemplate
+	existing.MinStockAlert = input.MinStockAlert
+	existing.MaxStockLevel = input.MaxStockLevel
+
+	if err := s.itemRepo.Update(ctx, existing); err != nil {
+		return nil, err
+	}
+	return existing, nil
 }
 
 func (s *ConsumableService) BulkCreateItems(ctx context.Context, items []domain.Item) ([]domain.Item, error) {

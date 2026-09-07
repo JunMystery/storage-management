@@ -90,4 +90,18 @@ export interface InventoryTranslations {
   issueSubtitle: string;
   quantityToDeduct: string;
   available: string;
+  catalogItemType: string;
+  consumablePart: string;
+  hardwareAssetModel: string;
+  defineHardwareModel: string;
+  masterCatalogBanner: string;
+  manufacturer: string;
+  modelName: string;
+  deviceType: string;
+  formFactorU: string;
+  powerWatts: string;
+  specsTemplate: string;
+  serialNumbersList: string;
+  serialNumbersPlaceholder: string;
+  receiveAssetsTitle: string;
 }

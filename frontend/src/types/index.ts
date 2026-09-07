@@ -51,6 +51,7 @@ export type AssetStatus =
 
 export interface Asset {
   id: string;
+  item_id?: string;
   asset_tag: string;
   serial_number: string;
   barcode?: string;
@@ -88,6 +89,12 @@ export interface Item {
   unit_of_measure: string;
   package_unit?: string;
   package_size?: number;
+  manufacturer?: string;
+  model_name?: string;
+  device_type?: string;
+  form_factor_u?: number;
+  power_watts?: number;
+  specs_template?: string;
   min_stock_alert: number;
   max_stock_level: number;
   total_on_hand: number;
@@ -103,6 +110,9 @@ export interface MovementLedgerEntry {
   source_location_id?: string;
   dest_location_id?: string;
   quantity: number;
+  order_id?: string;
+  transfer_id?: string;
+  invoice_id?: string;
   reference_ticket?: string;
   performed_by_user_id: string;
   notes?: string;
@@ -137,6 +147,7 @@ export interface OrderItem {
   item_id: string;
   item_name?: string;
   item_sku?: string;
+  is_serialized?: boolean;
   quantity_requested: number;
   quantity_fulfilled: number;
   unit_price: number;
@@ -159,6 +170,28 @@ export interface Order {
   items?: OrderItem[];
   created_at: string;
   updated_at: string;
+}
+
+export interface BatchTransferItemInput {
+  entity_type: 'asset' | 'consumable';
+  entity_id: string;
+  source_location_id?: string;
+  dest_location_id: string;
+  quantity: number;
+}
+
+export interface BatchTransferRequest {
+  items: BatchTransferItemInput[];
+  reason?: string;
+}
+
+export interface BatchTransferResponse {
+  transfer_id: string;
+  reference_ticket: string;
+  total_items: number;
+  asset_count: number;
+  consumable_count: number;
+  target_locations: string[];
 }
 
 export interface CycleCountItem {

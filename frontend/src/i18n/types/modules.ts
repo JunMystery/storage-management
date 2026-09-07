@@ -6,10 +6,12 @@ import { ScannerTranslations } from './modules/scanner';
 import { UsersTranslations } from './modules/users';
 import { TransactionsTranslations } from './modules/transactions';
 import { DetailsTranslations } from './modules/details';
+import { CatalogTranslations } from './modules/catalog';
 
 export interface ModuleTranslations {
   assets: AssetsTranslations;
   inventory: InventoryTranslations;
+  catalog: CatalogTranslations;
   procurement: ProcurementTranslations;
   audits: AuditsTranslations;
   scanner: ScannerTranslations;
@@ -20,6 +22,7 @@ export interface ModuleTranslations {
 
 export * from './modules/assets';
 export * from './modules/inventory';
+export * from './modules/catalog';
 export * from './modules/procurement';
 export * from './modules/audits';
 export * from './modules/scanner';

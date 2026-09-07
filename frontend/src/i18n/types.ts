@@ -14,6 +14,7 @@ export interface TranslationSchema {
   locations: CoreTranslations['locations'];
   assets: ModuleTranslations['assets'];
   inventory: ModuleTranslations['inventory'];
+  catalog: ModuleTranslations['catalog'];
   procurement: ModuleTranslations['procurement'];
   audits: ModuleTranslations['audits'];
   scanner: ModuleTranslations['scanner'];

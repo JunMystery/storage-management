@@ -79,13 +79,8 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	var refreshToken string
-	if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
-		refreshToken = cookie.Value
-	} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
-		refreshToken = cookie.Value
-	}
 
-	if refreshToken == "" {
+	if r.Body != nil {
 		var req struct {
 			RefreshToken string `json:"refresh_token"`
 		}
@@ -94,6 +89,15 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if refreshToken == "" {
+		if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
+			refreshToken = cookie.Value
+		} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
+			refreshToken = cookie.Value
+		}
+	}
+
+	if refreshToken == "" {
+		h.clearRefreshCookie(w)
 		Error(w, domain.ErrUnauthorized)
 		return
 	}
@@ -111,18 +115,21 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	var refreshToken string
-	if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
-		refreshToken = cookie.Value
-	} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
-		refreshToken = cookie.Value
-	}
 
-	if refreshToken == "" {
+	if r.Body != nil {
 		var req struct {
 			RefreshToken string `json:"refresh_token"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		refreshToken = req.RefreshToken
+	}
+
+	if refreshToken == "" {
+		if cookie, err := r.Cookie("refresh_token"); err == nil && cookie.Value != "" {
+			refreshToken = cookie.Value
+		} else if cookie, err := r.Cookie("__Host-RefreshToken"); err == nil && cookie.Value != "" {
+			refreshToken = cookie.Value
+		}
 	}
 
 	if refreshToken != "" {

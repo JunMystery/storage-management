@@ -14,6 +14,12 @@ type Item struct {
 	UnitOfMeasure string    `json:"unit_of_measure"`
 	PackageUnit   *string   `json:"package_unit,omitempty"`
 	PackageSize   float64   `json:"package_size"`
+	Manufacturer  *string   `json:"manufacturer,omitempty"`
+	ModelName     *string   `json:"model_name,omitempty"`
+	DeviceType    *string   `json:"device_type,omitempty"`
+	FormFactorU   int       `json:"form_factor_u"`
+	PowerWatts    int       `json:"power_watts"`
+	SpecsTemplate *string   `json:"specs_template,omitempty"`
 	MinStockAlert float64   `json:"min_stock_alert"`
 	MaxStockLevel float64   `json:"max_stock_level"`
 	TotalOnHand   float64   `json:"total_on_hand"`
@@ -37,6 +43,7 @@ type ItemRepository interface {
 	List(ctx context.Context, category *string, lowStockOnly bool) ([]Item, error)
 	Update(ctx context.Context, item *Item) error
 	GetBalance(ctx context.Context, itemID, locationID string) (*ConsumableBalance, error)
+	GetTopStockBalance(ctx context.Context, itemID string) (*ConsumableBalance, error)
 	SetBalance(ctx context.Context, itemID, locationID string, onHand, reserved float64) error
 	AdjustBalance(ctx context.Context, itemID, locationID string, deltaOnHand float64) error
 }

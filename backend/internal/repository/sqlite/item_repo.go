@@ -20,17 +20,28 @@ func NewItemRepo(db *DB) *ItemRepo {
 
 func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 	query := `
-		INSERT INTO items (id, sku, name, category, is_serialized, unit_of_measure, package_unit, package_size, min_stock_alert, max_stock_level, created_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO items (
+			id, sku, name, category, is_serialized, unit_of_measure, package_unit, package_size,
+			manufacturer, model_name, device_type, form_factor_u, power_watts, specs_template,
+			min_stock_alert, max_stock_level, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	item.CreatedAt = time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query, item.ID, item.SKU, item.Name, item.Category, item.IsSerialized, item.UnitOfMeasure, item.PackageUnit, item.PackageSize, item.MinStockAlert, item.MaxStockLevel, item.CreatedAt)
+	if item.FormFactorU <= 0 {
+		item.FormFactorU = 1
+	}
+	_, err := r.db.ExecContext(ctx, query,
+		item.ID, item.SKU, item.Name, item.Category, item.IsSerialized, item.UnitOfMeasure, item.PackageUnit, item.PackageSize,
+		item.Manufacturer, item.ModelName, item.DeviceType, item.FormFactorU, item.PowerWatts, item.SpecsTemplate,
+		item.MinStockAlert, item.MaxStockLevel, item.CreatedAt,
+	)
 	return err
 }
 
 func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error) {
 	query := `
 		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1), COALESCE(i.power_watts, 0), i.specs_template,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -44,6 +55,7 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 		&item.PackageUnit, &item.PackageSize,
+		&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU, &item.PowerWatts, &item.SpecsTemplate,
 		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -55,6 +67,7 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, error) {
 	query := `
 		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1), COALESCE(i.power_watts, 0), i.specs_template,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -68,6 +81,7 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 	err := r.db.QueryRowContext(ctx, query, sku).Scan(
 		&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 		&item.PackageUnit, &item.PackageSize,
+		&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU, &item.PowerWatts, &item.SpecsTemplate,
 		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -79,6 +93,7 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool) ([]domain.Item, error) {
 	query := `
 		SELECT i.id, i.sku, i.name, i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
+		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1), COALESCE(i.power_watts, 0), i.specs_template,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -118,6 +133,7 @@ func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool
 		if err := rows.Scan(
 			&item.ID, &item.SKU, &item.Name, &item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 			&item.PackageUnit, &item.PackageSize,
+			&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU, &item.PowerWatts, &item.SpecsTemplate,
 			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -128,8 +144,31 @@ func (r *ItemRepo) List(ctx context.Context, category *string, lowStockOnly bool
 }
 
 func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
-	query := `UPDATE items SET name = ?, category = ?, package_unit = ?, package_size = ?, min_stock_alert = ?, max_stock_level = ? WHERE id = ?`
-	_, err := r.db.ExecContext(ctx, query, item.Name, item.Category, item.PackageUnit, item.PackageSize, item.MinStockAlert, item.MaxStockLevel, item.ID)
+	query := `
+		UPDATE items SET
+			name = ?,
+			category = ?,
+			unit_of_measure = ?,
+			package_unit = ?,
+			package_size = ?,
+			manufacturer = ?,
+			model_name = ?,
+			device_type = ?,
+			form_factor_u = ?,
+			power_watts = ?,
+			specs_template = ?,
+			min_stock_alert = ?,
+			max_stock_level = ?
+		WHERE id = ?
+	`
+	_, err := r.db.ExecContext(ctx, query,
+		item.Name, item.Category, item.UnitOfMeasure,
+		item.PackageUnit, item.PackageSize,
+		item.Manufacturer, item.ModelName, item.DeviceType,
+		item.FormFactorU, item.PowerWatts, item.SpecsTemplate,
+		item.MinStockAlert, item.MaxStockLevel,
+		item.ID,
+	)
 	return err
 }
 
@@ -145,6 +184,22 @@ func (r *ItemRepo) GetBalance(ctx context.Context, itemID, locationID string) (*
 			QuantityOnHand:   0,
 			QuantityReserved: 0,
 		}, nil
+	}
+	return &b, err
+}
+
+func (r *ItemRepo) GetTopStockBalance(ctx context.Context, itemID string) (*domain.ConsumableBalance, error) {
+	query := `
+		SELECT id, item_id, location_id, quantity_on_hand, quantity_reserved, updated_at
+		FROM consumable_balances
+		WHERE item_id = ? AND quantity_on_hand > 0
+		ORDER BY quantity_on_hand DESC
+		LIMIT 1
+	`
+	var b domain.ConsumableBalance
+	err := r.db.QueryRowContext(ctx, query, itemID).Scan(&b.ID, &b.ItemID, &b.LocationID, &b.QuantityOnHand, &b.QuantityReserved, &b.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, domain.ErrNotFound
 	}
 	return &b, err
 }

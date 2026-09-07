@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, Plus, RefreshCw, PackagePlus, PackageMinus, FileSpreadsheet } from 'lucide-react';
+import { Package, RefreshCw, PackagePlus, PackageMinus, FileSpreadsheet } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface InventoryViewHeaderProps {
@@ -7,7 +7,6 @@ interface InventoryViewHeaderProps {
   onOpenIntake: () => void;
   onOpenIssue: () => void;
   onOpenBatch: () => void;
-  onOpenCreate: () => void;
   onRefresh: () => void;
 }
 
@@ -16,7 +15,6 @@ export const InventoryViewHeader: React.FC<InventoryViewHeaderProps> = ({
   onOpenIntake,
   onOpenIssue,
   onOpenBatch,
-  onOpenCreate,
   onRefresh,
 }) => {
   const { t } = useI18n();
@@ -65,14 +63,6 @@ export const InventoryViewHeader: React.FC<InventoryViewHeaderProps> = ({
         >
           <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
           <span>{t('modules.inventory.batchImport')}</span>
-        </button>
-
-        <button
-          onClick={onOpenCreate}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-surface-elevated hover:bg-surface text-foreground border border-border text-xs font-semibold transition"
-        >
-          <Plus className="w-4 h-4 text-emerald-400" />
-          <span>{t('modules.inventory.addPart')}</span>
         </button>
 
         <button

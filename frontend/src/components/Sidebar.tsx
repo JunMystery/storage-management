@@ -18,6 +18,7 @@ import {
   LogOut,
   ArrowRightLeft,
   PackagePlus,
+  Library,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -65,6 +66,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: t('nav.infrastructure'),
       items: [
         { id: 'locations', label: t('nav.locations'), icon: MapPin },
+        { id: 'catalog', label: t('nav.catalog'), icon: Library },
         { id: 'assets', label: t('nav.assets'), icon: Server },
         { id: 'inventory', label: t('nav.inventory'), icon: Boxes },
       ].filter((item) => isViewAllowed(item.id)),

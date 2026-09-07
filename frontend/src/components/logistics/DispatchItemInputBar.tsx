@@ -10,6 +10,7 @@ interface DispatchItemInputBarProps {
   locations: Location[];
   onStageItem: (item: TransferRow) => void;
   onCollisionDetected: (code: string, candidates: TransferRow[]) => void;
+  onScanNotFound: (code: string) => void;
 }
 
 export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
@@ -17,6 +18,7 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
   locations,
   onStageItem,
   onCollisionDetected,
+  onScanNotFound,
 }) => {
   const { t } = useI18n();
   const [query, setQuery] = useState<string>('');
@@ -58,21 +60,8 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
         onCollisionDetected(query.trim(), matchingCandidates);
         setIsOpen(false);
       } else {
-        // Fallback: create on-the-fly custom item
-        const fallbackItem: TransferRow = {
-          id: 'custom-' + Math.random().toString(36).substr(2, 9),
-          entityId: '',
-          type: 'asset',
-          identifier: query.trim().toUpperCase(),
-          name: query.trim().toUpperCase(),
-          originLocation: 'Storage Depot',
-          availableStock: 1,
-          unit: 'unit',
-          selected: true,
-          transferQty: 1,
-          destinationLocationId: selectedDestId || locations[0]?.id || '',
-        };
-        onStageItem(fallbackItem);
+        // Item NOT found in catalog: trigger error sound and modal
+        onScanNotFound(query.trim());
         setQuery('');
         setIsOpen(false);
       }

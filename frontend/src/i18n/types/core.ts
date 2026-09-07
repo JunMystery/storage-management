@@ -131,6 +131,7 @@ export interface CoreTranslations {
     locations: string;
     assets: string;
     inventory: string;
+    catalog: string;
     transactions: string;
     procurement: string;
     audits: string;

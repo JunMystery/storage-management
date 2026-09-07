@@ -63,6 +63,12 @@ func (s *ProcurementService) ApproveOrder(ctx context.Context, orderID string, a
 	return s.orderRepo.UpdateOrderStatus(ctx, orderID, domain.OrderStatusApproved)
 }
 
+type ReceiveAssetItemInput struct {
+	AssetTag     string `json:"asset_tag"`
+	SerialNumber string `json:"serial_number"`
+	Barcode      string `json:"barcode,omitempty"`
+}
+
 func (s *ProcurementService) ReceiveOrderItem(
 	ctx context.Context,
 	orderID string,
@@ -70,10 +76,16 @@ func (s *ProcurementService) ReceiveOrderItem(
 	quantity int,
 	targetLocationID string,
 	userID string,
+	assetsData []ReceiveAssetItemInput,
 ) error {
-	if quantity <= 0 {
+	if quantity <= 0 && len(assetsData) == 0 {
 		return errors.New("received quantity must be greater than zero")
 	}
+	effectiveQty := quantity
+	if len(assetsData) > 0 {
+		effectiveQty = len(assetsData)
+	}
+
 	order, err := s.orderRepo.GetOrderByID(ctx, orderID)
 	if err != nil {
 		return err
@@ -89,7 +101,7 @@ func (s *ProcurementService) ReceiveOrderItem(
 		return domain.ErrNotFound
 	}
 	remaining := targetItem.QuantityRequested - targetItem.QuantityFulfilled
-	if quantity > remaining {
+	if effectiveQty > remaining {
 		return fmt.Errorf("quantity exceeds remaining unfulfilled count of %d", remaining)
 	}
 	locID := targetLocationID
@@ -100,28 +112,92 @@ func (s *ProcurementService) ReceiveOrderItem(
 		return errors.New("target receiving location must be specified")
 	}
 
-	entry := &domain.MovementLedgerEntry{
-		ID:             uuid.NewString(),
-		MovementType:   domain.MovementInbound,
-		ItemID:         &targetItem.ItemID,
-		DestLocationID: &locID,
-		Quantity:       float64(quantity),
-		OrderID:        &order.ID,
-		PerformedBy:    userID,
-		Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
-		Timestamp:      time.Now().UTC(),
-	}
-
-	if txRepo, ok := s.orderRepo.(interface {
-		ReceiveOrderItemTx(ctx context.Context, orderID, orderItemID, itemID, targetLocationID string, quantity int, ledgerEntry *domain.MovementLedgerEntry) error
-	}); ok {
-		if err := txRepo.ReceiveOrderItemTx(ctx, orderID, orderItemID, targetItem.ItemID, locID, quantity, entry); err != nil {
-			return fmt.Errorf("atomic receive failed: %w", err)
+	// Serialized Assets Receipt
+	if (targetItem.IsSerialized || len(assetsData) > 0) && s.assetRepo != nil {
+		itemDef, _ := s.itemRepo.GetByID(ctx, targetItem.ItemID)
+		mfg := "Generic"
+		model := targetItem.ItemName
+		devType := "server"
+		ffU := 1
+		pWatts := 0
+		specs := ""
+		if itemDef != nil {
+			if itemDef.Manufacturer != nil && *itemDef.Manufacturer != "" {
+				mfg = *itemDef.Manufacturer
+			}
+			if itemDef.ModelName != nil && *itemDef.ModelName != "" {
+				model = *itemDef.ModelName
+			}
+			if itemDef.DeviceType != nil && *itemDef.DeviceType != "" {
+				devType = *itemDef.DeviceType
+			}
+			if itemDef.FormFactorU > 0 {
+				ffU = itemDef.FormFactorU
+			}
+			pWatts = itemDef.PowerWatts
+			if itemDef.SpecsTemplate != nil {
+				specs = *itemDef.SpecsTemplate
+			}
 		}
+
+		for _, a := range assetsData {
+			bcode := a.Barcode
+			if bcode == "" {
+				bcode = a.AssetTag
+			}
+			newAsset := &domain.Asset{
+				ID:             uuid.NewString(),
+				ItemID:         &targetItem.ItemID,
+				AssetTag:       a.AssetTag,
+				SerialNumber:   a.SerialNumber,
+				Barcode:        bcode,
+				Manufacturer:   mfg,
+				ModelName:      model,
+				DeviceType:     devType,
+				FormFactorU:    ffU,
+				RackUnitHeight: ffU,
+				RackFace:       "front",
+				LocationID:     &locID,
+				SpecsJSON:      specs,
+				PowerWatts:     pWatts,
+				Status:         domain.AssetStatusInStock,
+				Condition:      "new",
+				Notes:          fmt.Sprintf("PO Receipt for %s (Order: %s)", targetItem.ItemName, order.OrderNumber),
+			}
+			if err := s.assetRepo.Create(ctx, newAsset); err != nil {
+				return fmt.Errorf("failed to register asset %s: %w", a.AssetTag, err)
+			}
+			if s.ledgerRepo != nil {
+				_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+					ID:             uuid.NewString(),
+					MovementType:   domain.MovementInbound,
+					AssetID:        &newAsset.ID,
+					DestLocationID: &locID,
+					Quantity:       1,
+					OrderID:        &order.ID,
+					PerformedBy:    userID,
+					Notes:          fmt.Sprintf("PO Receipt for %s (Tag: %s, SN: %s)", targetItem.ItemName, a.AssetTag, a.SerialNumber),
+					Timestamp:      time.Now().UTC(),
+				})
+			}
+		}
+		_ = s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, len(assetsData))
 	} else {
-		_ = s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, quantity)
+		// Bulk Consumable Receipt
+		entry := &domain.MovementLedgerEntry{
+			ID:             uuid.NewString(),
+			MovementType:   domain.MovementInbound,
+			ItemID:         &targetItem.ItemID,
+			DestLocationID: &locID,
+			Quantity:       float64(effectiveQty),
+			OrderID:        &order.ID,
+			PerformedBy:    userID,
+			Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
+			Timestamp:      time.Now().UTC(),
+		}
+		_ = s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, effectiveQty)
 		if s.itemRepo != nil {
-			_ = s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, float64(quantity))
+			_ = s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, float64(effectiveQty))
 		}
 		if s.ledgerRepo != nil {
 			_ = s.ledgerRepo.Record(ctx, entry)

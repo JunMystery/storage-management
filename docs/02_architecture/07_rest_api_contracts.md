@@ -79,12 +79,16 @@ Base Path: `/api/v1`
 |---|---|---|---|
 | `GET` | `/items` | Viewer+ | List catalog parts with current total balances. |
 | `POST` | `/items` | Manager+ | Create new catalog SKU definition and min/max alert levels. |
+| `POST` | `/items/bulk` | Manager+ | Batch create multiple catalog items in a single atomic transaction. |
+| `PUT` | `/items/{id}` | Manager+ | Update catalog item definition (name, category, min/max thresholds, hardware specs). |
+| ⛔ `DELETE` | `/items/{id}` | N/A | **Strictly Prohibited**: Item deletion is permanently blocked to safeguard movement ledger and transaction history. |
 | `GET` | `/invoices` | Manager+ | List financial invoices and procurement attachments. |
 | `POST` | `/invoices` | Manager+ | Record new vendor invoice or bill. |
 | `GET` | `/orders` | Viewer+ | List Inbound POs and Outbound Dispatch Orders. |
 | `POST` | `/orders` | Manager+ | Create PO or Deployment Work Order. |
 | `POST` | `/orders/{id}/fulfill`| Operator+ | Process receiving / dispatch scan fulfillment. |
 | `POST` | `/transfers` | Operator+ | Initiate or complete location-to-location transfer ticket. |
+| `POST` | `/transfers/batch` | Operator+ | Execute atomic multi-item transfer session (`RELOC-DDMMYYYYXXXXXX`). |
 
 ---
 

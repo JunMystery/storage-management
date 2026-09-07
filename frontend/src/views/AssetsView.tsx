@@ -23,10 +23,7 @@ import {
 } from '../components/asset/AssetFilterDialog';
 
 const ASSET_EXTRACTORS = [
-  (a: Asset) => [
-    a.asset_tag, a.serial_number, a.manufacturer, a.model_name,
-    a.device_type, a.primary_ip, a.primary_mac, a.mgmt_ip, a.notes,
-  ],
+  (a: Asset) => [a.asset_tag, a.serial_number, a.manufacturer, a.model_name, a.device_type, a.primary_ip, a.primary_mac, a.mgmt_ip, a.notes],
 ];
 
 export const AssetsView: React.FC = () => {

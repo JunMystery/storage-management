@@ -4,6 +4,7 @@ import { NavigationProvider, useAppNavigation } from './context/NavigationContex
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
 import { LocationsView } from './views/LocationsView';
+import { CatalogView } from './views/CatalogView';
 import { AssetsView } from './views/AssetsView';
 import { InventoryView } from './views/InventoryView';
 import { TransactionsView } from './views/TransactionsView';
@@ -53,6 +54,7 @@ export const AppContent: React.FC = () => {
         <div key={currentView} className="animate-view-fade">
           {currentView === 'dashboard' && <DashboardView onNavigate={(v) => navigateToView(v)} />}
           {currentView === 'locations' && <LocationsView />}
+          {currentView === 'catalog' && <CatalogView />}
           {currentView === 'assets' && <AssetsView />}
           {currentView === 'inventory' && <InventoryView />}
           {currentView === 'dispatch' && <DispatchTransferView />}

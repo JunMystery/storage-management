@@ -17,6 +17,22 @@ func NewLedgerRepo(db *DB) *LedgerRepo {
 }
 
 func (r *LedgerRepo) Record(ctx context.Context, e *domain.MovementLedgerEntry) error {
+	if e.Timestamp.IsZero() {
+		e.Timestamp = time.Now().UTC()
+	}
+
+	if strings.TrimSpace(e.ReferenceTicket) == "" {
+		// Calculate next sequence count for the current calendar date
+		dateStr := e.Timestamp.Format("2006-01-02")
+		var dayCount int64
+		countQuery := `SELECT COUNT(*) FROM movement_ledger WHERE date(timestamp) = date(?)`
+		if err := r.db.QueryRowContext(ctx, countQuery, dateStr).Scan(&dayCount); err != nil {
+			// If error, fall back to 1
+			dayCount = 0
+		}
+		e.ReferenceTicket = domain.GenerateTransactionCode(e.MovementType, e.Timestamp, dayCount+1)
+	}
+
 	query := `
 		INSERT INTO movement_ledger (
 			id, movement_type, asset_id, item_id, source_location_id, dest_location_id,
@@ -28,9 +44,6 @@ func (r *LedgerRepo) Record(ctx context.Context, e *domain.MovementLedgerEntry) 
 			?, ?, ?
 		)
 	`
-	if e.Timestamp.IsZero() {
-		e.Timestamp = time.Now().UTC()
-	}
 	_, err := r.db.ExecContext(ctx, query,
 		e.ID, string(e.MovementType), e.AssetID, e.ItemID, e.SourceLocationID, e.DestLocationID,
 		e.Quantity, e.OrderID, e.TransferID, e.InvoiceID, e.ReferenceTicket,

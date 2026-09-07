@@ -74,7 +74,7 @@ func TestProcurementAndAuditServices(t *testing.T) {
 		t.Fatalf("failed to approve order: %v", err)
 	}
 
-	if err := procService.ReceiveOrderItem(ctx, order.ID, order.Items[0].ID, 10, locID, userID); err != nil {
+	if err := procService.ReceiveOrderItem(ctx, order.ID, order.Items[0].ID, 10, locID, userID, nil); err != nil {
 		t.Fatalf("failed to receive order item: %v", err)
 	}
 

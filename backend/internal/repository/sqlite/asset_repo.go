@@ -22,13 +22,13 @@ func NewAssetRepo(db *DB) *AssetRepo {
 func (r *AssetRepo) Create(ctx context.Context, a *domain.Asset) error {
 	query := `
 		INSERT INTO assets (
-			id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type,
+			id, item_id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type,
 			form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id,
 			rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts,
 			status, condition, purchase_date, purchase_cost, warranty_expiry,
 			assigned_project, assigned_owner, notes, created_at, updated_at
 		) VALUES (
-			?, ?, ?, ?, ?, ?, ?,
+			?, ?, ?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
@@ -39,7 +39,7 @@ func (r *AssetRepo) Create(ctx context.Context, a *domain.Asset) error {
 	a.CreatedAt = now
 	a.UpdatedAt = now
 	_, err := r.db.ExecContext(ctx, query,
-		a.ID, a.AssetTag, a.SerialNumber, a.Barcode, a.Manufacturer, a.ModelName, a.DeviceType,
+		a.ID, a.ItemID, a.AssetTag, a.SerialNumber, a.Barcode, a.Manufacturer, a.ModelName, a.DeviceType,
 		a.FormFactorU, a.PrimaryIP, a.PrimaryMAC, a.MgmtIP, a.MgmtMAC, a.LocationID,
 		a.RackUnitStart, a.RackUnitHeight, a.RackFace, a.SpecsJSON, a.PowerWatts,
 		string(a.Status), a.Condition, a.PurchaseDate, a.PurchaseCost, a.WarrantyExpiry,
@@ -52,7 +52,7 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	var a domain.Asset
 	var statusStr string
 	err := row.Scan(
-		&a.ID, &a.AssetTag, &a.SerialNumber, &a.Barcode, &a.Manufacturer, &a.ModelName, &a.DeviceType,
+		&a.ID, &a.ItemID, &a.AssetTag, &a.SerialNumber, &a.Barcode, &a.Manufacturer, &a.ModelName, &a.DeviceType,
 		&a.FormFactorU, &a.PrimaryIP, &a.PrimaryMAC, &a.MgmtIP, &a.MgmtMAC, &a.LocationID,
 		&a.RackUnitStart, &a.RackUnitHeight, &a.RackFace, &a.SpecsJSON, &a.PowerWatts,
 		&statusStr, &a.Condition, &a.PurchaseDate, &a.PurchaseCost, &a.WarrantyExpiry,
@@ -68,7 +68,7 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	return &a, nil
 }
 
-const assetSelectFields = `id, asset_tag, serial_number, COALESCE(barcode, ''), manufacturer, model_name, device_type, form_factor_u, COALESCE(primary_ip, ''), COALESCE(primary_mac, ''), COALESCE(mgmt_ip, ''), COALESCE(mgmt_mac, ''), location_id, rack_unit_start, rack_unit_height, COALESCE(rack_face, 'front'), COALESCE(specs_json, ''), power_watts, status, COALESCE(condition, 'good'), purchase_date, purchase_cost, warranty_expiry, COALESCE(assigned_project, ''), COALESCE(assigned_owner, ''), COALESCE(notes, ''), created_at, updated_at`
+const assetSelectFields = `id, item_id, asset_tag, serial_number, COALESCE(barcode, ''), manufacturer, model_name, device_type, form_factor_u, COALESCE(primary_ip, ''), COALESCE(primary_mac, ''), COALESCE(mgmt_ip, ''), COALESCE(mgmt_mac, ''), location_id, rack_unit_start, rack_unit_height, COALESCE(rack_face, 'front'), COALESCE(specs_json, ''), power_watts, status, COALESCE(condition, 'good'), purchase_date, purchase_cost, warranty_expiry, COALESCE(assigned_project, ''), COALESCE(assigned_owner, ''), COALESCE(notes, ''), created_at, updated_at`
 
 func (r *AssetRepo) GetByID(ctx context.Context, id string) (*domain.Asset, error) {
 	query := `SELECT ` + assetSelectFields + ` FROM assets WHERE id = ?`

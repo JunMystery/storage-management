@@ -92,13 +92,31 @@ INSERT OR IGNORE INTO cycle_count_items (id, cycle_count_id, asset_id, item_id, 
 ('aui-106', 'aud-102', NULL, 'item-101', 48, 48, 0, 'matched', 'Box count accurate'),
 ('aui-107', 'aud-102', NULL, 'item-102', 10, 8, -2, 'discrepancy', 'Missing 2 modules from tray');
 
--- 7. Real-Time Movement Ledger Events
-INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, source_location_id, dest_location_id, quantity, performed_by_user_id, notes, timestamp) VALUES
-('led-101', 'inbound', 'ast-101', NULL, NULL, 'loc-room-2', 1, (SELECT id FROM users LIMIT 1), 'Received Dell PowerEdge R750 from Vendor shipment', '2026-08-15 10:15:00'),
-('led-102', 'deployment', 'ast-101', NULL, 'loc-room-2', 'loc-rack-a01', 1, (SELECT id FROM users LIMIT 1), 'Mounted TAG-10001 into Rack A01 (U1-U2)', '2026-08-15 11:30:00'),
-('led-103', 'deployment', 'ast-104', NULL, 'loc-room-2', 'loc-rack-a01', 1, (SELECT id FROM users LIMIT 1), 'Installed Top-of-Rack Arista Spine switch at U41', '2026-08-16 09:00:00'),
-('led-104', 'deployment', 'ast-109', NULL, 'loc-room-2', 'loc-rack-b01', 1, (SELECT id FROM users LIMIT 1), 'Mounted NetApp AFF A400 controller in Rack B01 (U1-U4)', '2026-08-18 14:20:00'),
-('led-105', 'inbound', NULL, 'item-101', NULL, 'loc-shelf-s1', 50, (SELECT id FROM users LIMIT 1), 'Inbound intake of 50x 10G SFP+ modules from PO-2026-001', '2026-08-20 10:00:00'),
-('led-106', 'adjustment', NULL, 'item-101', 'loc-shelf-s1', 'loc-rack-a01', -2, (SELECT id FROM users LIMIT 1), 'Patched 2x 10G SFPs to Rack A01 ToR Switch', '2026-08-21 16:45:00'),
-('led-107', 'inbound', NULL, 'item-102', NULL, 'loc-shelf-s1', 30, (SELECT id FROM users LIMIT 1), 'Inbound intake of 30x 25G SFP28 modules from PO-2026-001', '2026-08-22 11:10:00'),
-('led-108', 'deployment', 'ast-110', NULL, 'loc-room-2', 'loc-rack-b01', 1, (SELECT id FROM users LIMIT 1), 'Mounted Pure Storage FlashArray//X50 at U5-U7', '2026-08-23 13:00:00');
+-- 7. Real-Time Movement Ledger Events & Multi-Item Sessions
+INSERT OR IGNORE INTO transfers (id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, reason, created_at, completed_at) VALUES
+('trf-201', 'RELOC-240820260001', 'loc-room-2', 'loc-rack-a01', 'completed', (SELECT id FROM users LIMIT 1), (SELECT id FROM users LIMIT 1), 'Migration of core switches and servers to Rack A01', '2026-08-24 09:30:00', '2026-08-24 10:15:00'),
+('trf-202', 'RELOC-250820260001', 'loc-shelf-s1', 'loc-rack-b01', 'completed', (SELECT id FROM users LIMIT 1), (SELECT id FROM users LIMIT 1), 'High-speed optics replenishment for Storage Spine', '2026-08-25 14:00:00', '2026-08-25 14:20:00');
+
+INSERT OR IGNORE INTO transfer_items (id, transfer_id, entity_type, asset_id, item_id, source_location_id, dest_location_id, quantity, created_at) VALUES
+('tfi-201', 'trf-201', 'asset', 'ast-106', NULL, 'loc-room-2', 'loc-rack-a02', 1, '2026-08-24 09:30:00'),
+('tfi-202', 'trf-201', 'asset', 'ast-107', NULL, 'loc-room-2', 'loc-rack-a02', 1, '2026-08-24 09:30:00'),
+('tfi-203', 'trf-201', 'consumable', NULL, 'item-104', 'loc-bin-b01', 'loc-rack-a02', 10, '2026-08-24 09:30:00'),
+('tfi-204', 'trf-202', 'consumable', NULL, 'item-102', 'loc-shelf-s1', 'loc-rack-b01', 6, '2026-08-25 14:00:00'),
+('tfi-205', 'trf-202', 'consumable', NULL, 'item-103', 'loc-shelf-s1', 'loc-rack-b01', 4, '2026-08-25 14:00:00');
+
+INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, source_location_id, dest_location_id, quantity, transfer_id, reference_ticket, performed_by_user_id, notes, timestamp) VALUES
+('led-101', 'inbound', 'ast-101', NULL, NULL, 'loc-room-2', 1, NULL, 'IN-150820260001', (SELECT id FROM users LIMIT 1), 'Received Dell PowerEdge R750 from Vendor shipment', '2026-08-15 10:15:00'),
+('led-102', 'deployment', 'ast-101', NULL, 'loc-room-2', 'loc-rack-a01', 1, NULL, 'RACK-150820260002', (SELECT id FROM users LIMIT 1), 'Mounted TAG-10001 into Rack A01 (U1-U2)', '2026-08-15 11:30:00'),
+('led-103', 'deployment', 'ast-104', NULL, 'loc-room-2', 'loc-rack-a01', 1, NULL, 'RACK-160820260001', (SELECT id FROM users LIMIT 1), 'Installed Top-of-Rack Arista Spine switch at U41', '2026-08-16 09:00:00'),
+('led-104', 'deployment', 'ast-109', NULL, 'loc-room-2', 'loc-rack-b01', 1, NULL, 'RACK-180820260001', (SELECT id FROM users LIMIT 1), 'Mounted NetApp AFF A400 controller in Rack B01 (U1-U4)', '2026-08-18 14:20:00'),
+('led-105', 'inbound', NULL, 'item-101', NULL, 'loc-shelf-s1', 50, NULL, 'IN-200820260001', (SELECT id FROM users LIMIT 1), 'Inbound intake of 50x 10G SFP+ modules from PO-2026-001', '2026-08-20 10:00:00'),
+('led-106', 'adjustment', NULL, 'item-101', 'loc-shelf-s1', 'loc-rack-a01', -2, NULL, 'ADJ-210820260001', (SELECT id FROM users LIMIT 1), 'Patched 2x 10G SFPs to Rack A01 ToR Switch', '2026-08-21 16:45:00'),
+('led-107', 'inbound', NULL, 'item-102', NULL, 'loc-shelf-s1', 30, NULL, 'IN-220820260001', (SELECT id FROM users LIMIT 1), 'Inbound intake of 30x 25G SFP28 modules from PO-2026-001', '2026-08-22 11:10:00'),
+('led-108', 'deployment', 'ast-110', NULL, 'loc-room-2', 'loc-rack-b01', 1, NULL, 'RACK-230820260001', (SELECT id FROM users LIMIT 1), 'Mounted Pure Storage FlashArray//X50 at U5-U7', '2026-08-23 13:00:00'),
+-- Multi-item Session 1 (RELOC-240820260001)
+('led-109', 'relocation', 'ast-106', NULL, 'loc-room-2', 'loc-rack-a02', 1, 'trf-201', 'RELOC-240820260001', (SELECT id FROM users LIMIT 1), 'Migration of core switches and servers to Rack A01', '2026-08-24 09:30:00'),
+('led-110', 'relocation', 'ast-107', NULL, 'loc-room-2', 'loc-rack-a02', 1, 'trf-201', 'RELOC-240820260001', (SELECT id FROM users LIMIT 1), 'Migration of core switches and servers to Rack A01', '2026-08-24 09:30:00'),
+('led-111', 'relocation', NULL, 'item-104', 'loc-bin-b01', 'loc-rack-a02', 10, 'trf-201', 'RELOC-240820260001', (SELECT id FROM users LIMIT 1), 'Migration of core switches and servers to Rack A01', '2026-08-24 09:30:00'),
+-- Multi-item Session 2 (RELOC-250820260001)
+('led-112', 'relocation', NULL, 'item-102', 'loc-shelf-s1', 'loc-rack-b01', 6, 'trf-202', 'RELOC-250820260001', (SELECT id FROM users LIMIT 1), 'High-speed optics replenishment for Storage Spine', '2026-08-25 14:00:00'),
+('led-113', 'relocation', NULL, 'item-103', 'loc-shelf-s1', 'loc-rack-b01', 4, 'trf-202', 'RELOC-250820260001', (SELECT id FROM users LIMIT 1), 'High-speed optics replenishment for Storage Spine', '2026-08-25 14:00:00');

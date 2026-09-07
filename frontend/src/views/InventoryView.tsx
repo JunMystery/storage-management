@@ -4,7 +4,7 @@ import { Item, Location } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
-import { CreateItemModal, AdjustStockModal } from '../components/InventoryModals';
+import { AdjustStockModal } from '../components/InventoryModals';
 import { IssueConsumableModal } from '../components/inventory/IssueConsumableModal';
 import { IntakeConsumableModal } from '../components/inventory/IntakeConsumableModal';
 import { BatchConsumableModal } from '../components/inventory/BatchConsumableModal';
@@ -38,7 +38,6 @@ export const InventoryView: React.FC = () => {
   const [filters, setFilters] = useState<InventoryFilterState>(DEFAULT_INVENTORY_FILTERS);
 
   // Workflow Modal States
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
   const [showBatchModal, setShowBatchModal] = useState<boolean>(false);
   const [showIntakeModal, setShowIntakeModal] = useState<boolean>(false);
   const [showIssueModal, setShowIssueModal] = useState<boolean>(false);
@@ -163,7 +162,6 @@ export const InventoryView: React.FC = () => {
           setShowIssueModal(true);
         }}
         onOpenBatch={() => setShowBatchModal(true)}
-        onOpenCreate={() => setIsCreateModalOpen(true)}
         onRefresh={loadData}
       />
 
@@ -229,14 +227,6 @@ export const InventoryView: React.FC = () => {
           onClose={() => setShowFilterDialog(false)}
           onUpdateFilter={(k, v) => setFilters((p) => ({ ...p, [k]: v }))}
           onResetFilters={() => setFilters(DEFAULT_INVENTORY_FILTERS)}
-        />
-      )}
-
-      {isCreateModalOpen && (
-        <CreateItemModal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          onSuccess={loadData}
         />
       )}
 

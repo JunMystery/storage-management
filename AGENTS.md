@@ -15,3 +15,9 @@ All AI coding assistants and autonomous agents working in this repository MUST s
 ## 2. 🏷️ Git Tags Rule
 - **Never create or use Git tags** (`git tag ...`) unless explicitly requested by the human user.
 - Normal version bumps and release commits should update `package.json` and `/docs/changelogs/` without creating Git tags unless instructed.
+
+---
+
+## 3. 🗄️ Dev Environment Database Re-deployment Rule
+- **Free to Re-deploy Database**: We are operating in a development environment (`dev env`).
+- Autonomous agents and AI assistants are free to recreate, wipe, re-seed, or re-deploy the database (`storage.db`, migrations, schema definitions, seed SQL) whenever schema adjustments or optimal SQL structure changes are needed.
