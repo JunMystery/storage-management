@@ -1,113 +1,17 @@
 import React from 'react';
-import { Plus, Check, MapPin } from 'lucide-react';
-import { Order } from '../types';
+import { Plus } from 'lucide-react';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
 
-interface ReceiveItemModalProps {
-  order: Order;
-  selectedItemId: string;
-  setSelectedItemId: (id: string) => void;
-  receiveQty: number;
-  setReceiveQty: (q: number) => void;
-  receiveLoc: string;
-  setReceiveLoc: (l: string) => void;
-  submitting?: boolean;
-  onSubmit: (e: React.FormEvent) => void;
-  onClose: () => void;
-}
-
-export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
-  order,
-  receiveQty,
-  setReceiveQty,
-  receiveLoc,
-  setReceiveLoc,
-  submitting,
-  onSubmit,
-  onClose,
-}) => {
-  if (!order) return null;
-
-  const footerContent = (
-    <div className="flex justify-end gap-3">
-      <button
-        type="button"
-        onClick={onClose}
-        className="px-4 py-2 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold transition"
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        onClick={onSubmit}
-        disabled={submitting}
-        className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl text-xs font-semibold shadow-lg transition"
-      >
-        <Check className="w-4 h-4" />
-        {submitting ? 'Receiving...' : 'Confirm Receipt'}
-      </button>
-    </div>
-  );
-
-  return (
-    <Modal
-      isOpen={true}
-      onClose={onClose}
-      title={`Receive Inventory: Order #${order.order_number}`}
-      subtitle="Fulfill incoming purchased goods into stock location"
-      icon={<MapPin className="w-5 h-5 text-emerald-400" />}
-      maxWidth="md"
-      footer={footerContent}
-    >
-      <form onSubmit={onSubmit} className="space-y-4 text-xs">
-        <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-            Item SKU & Name
-          </label>
-          <div className="p-2.5 bg-surface-elevated rounded-xl border border-border text-foreground font-mono">
-            {order.notes || `PO #${order.order_number}`}
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Qty Received
-            </label>
-            <input
-              type="number"
-              min={1}
-              value={receiveQty}
-              onChange={(e) => setReceiveQty(Number(e.target.value))}
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
-            />
-          </div>
-          <div>
-            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Target Loc ID
-            </label>
-            <input
-              type="text"
-              placeholder="Location UUID (Optional)"
-              value={receiveLoc}
-              onChange={(e) => setReceiveLoc(e.target.value)}
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
-            />
-          </div>
-        </div>
-      </form>
-    </Modal>
-  );
-};
-
-export const ReceiveModal = ReceiveItemModal;
+export { ReceiveItemModal, ReceiveModal } from './procurement/ReceiveItemModal';
+export type { ReceiveItemModalProps } from './procurement/ReceiveItemModal';
 
 interface CreatePOModalProps {
   newOrderNum: string;
   setNewOrderNum: (n: string) => void;
   newOrderType: 'inbound_po' | 'outbound_dispatch';
   setNewOrderType: (t: 'inbound_po' | 'outbound_dispatch') => void;
-  itemsList: Array<{ id: string; name: string; sku: string }>;
+  itemsList: Array<{ id: string; name: string; sku: string; is_serialized?: boolean }>;
   selectedItemForPO: string;
   setSelectedItemForPO: (id: string) => void;
   poQty: number;
@@ -140,8 +44,8 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
 }) => {
   const itemOptions: ComboBoxOption[] = itemsList.map((it) => ({
     value: it.id,
-    label: `${it.name} (${it.sku})`,
-    sublabel: `SKU: ${it.sku}`,
+    label: `${it.is_serialized ? '[Model] ' : '[Part] '}${it.name} (${it.sku})`,
+    sublabel: `SKU: ${it.sku} • ${it.is_serialized ? 'Hardware Asset Model' : 'Consumable Bulk Item'}`,
   }));
 
   const footerContent = (

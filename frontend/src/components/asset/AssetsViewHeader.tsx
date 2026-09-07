@@ -1,5 +1,5 @@
 import React from 'react';
-import { Server, FileSpreadsheet, Filter, Box, Search } from 'lucide-react';
+import { Server, FileSpreadsheet, Filter, Box, Search, Plus } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AssetsViewHeaderProps {
@@ -10,6 +10,7 @@ interface AssetsViewHeaderProps {
   onOpenFilterDialog: () => void;
   onOpenBatchModal: () => void;
   onOpenPOInboundModal: () => void;
+  onOpenCreateCatalogModal: () => void;
 }
 
 export const AssetsViewHeader: React.FC<AssetsViewHeaderProps> = ({
@@ -20,6 +21,7 @@ export const AssetsViewHeader: React.FC<AssetsViewHeaderProps> = ({
   onOpenFilterDialog,
   onOpenBatchModal,
   onOpenPOInboundModal,
+  onOpenCreateCatalogModal,
 }) => {
   const { t } = useI18n();
 
@@ -62,6 +64,13 @@ export const AssetsViewHeader: React.FC<AssetsViewHeaderProps> = ({
               {activeFilterCount}
             </span>
           )}
+        </button>
+
+        <button
+          onClick={onOpenCreateCatalogModal}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold shadow transition"
+        >
+          <Plus className="w-4 h-4 text-emerald-400" /> {t('modules.inventory.defineHardwareModel')}
         </button>
 
         <button

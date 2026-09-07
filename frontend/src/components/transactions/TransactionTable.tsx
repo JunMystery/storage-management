@@ -1,16 +1,28 @@
 import React from 'react';
-import { ArrowRight, User, RefreshCw, Info, Copy } from 'lucide-react';
-import { MovementLedgerEntry } from '../../types';
+import { ArrowRight, User, RefreshCw, Info, Copy, Package } from 'lucide-react';
+import { TransactionGroup } from '../../types/transactionGroup';
 import { useI18n } from '../../i18n/useI18n';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 
 interface TransactionTableProps {
-  transactions: MovementLedgerEntry[];
+  transactions: TransactionGroup[];
   isLoading: boolean;
-  onSelectTransaction?: (tx: MovementLedgerEntry) => void;
+  onSelectTransaction?: (tx: TransactionGroup) => void;
 }
+
+const getTypeBadgeStyle = (type: string): string => {
+  switch (type.toLowerCase()) {
+    case 'inbound': return 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
+    case 'relocation': return 'bg-sky-500/10 text-sky-400 border-sky-500/20';
+    case 'deployment': return 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20';
+    case 'outbound': return 'bg-amber-500/10 text-amber-400 border-amber-500/20';
+    case 'rma_out':
+    case 'rma_in': return 'bg-purple-500/10 text-purple-400 border-purple-500/20';
+    default: return 'bg-slate-500/10 text-slate-400 border-slate-500/20';
+  }
+};
 
 export const TransactionTable: React.FC<TransactionTableProps> = ({
   transactions,
@@ -32,7 +44,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     setPageSize,
   } = usePagination(transactions, { initialPageSize: 20 });
 
-  const handleRowContextMenu = (e: React.MouseEvent, tx: MovementLedgerEntry) => {
+  const handleRowContextMenu = (e: React.MouseEvent, tx: TransactionGroup) => {
     const actions: ContextMenuAction[] = [
       {
         id: 'inspect',
@@ -43,20 +55,11 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
       },
       {
         id: 'copy-id',
-        label: 'Copy Transaction ID',
+        label: t('transactions.copyTxId') || 'Copy Transaction ID',
         icon: <Copy className="w-4 h-4 text-slate-400" />,
         onClick: () => navigator.clipboard.writeText(tx.id),
       },
     ];
-
-    if (tx.asset_tag) {
-      actions.push({
-        id: 'copy-tag',
-        label: `Copy Asset Tag (${tx.asset_tag})`,
-        icon: <Copy className="w-4 h-4 text-slate-400" />,
-        onClick: () => navigator.clipboard.writeText(tx.asset_tag || ''),
-      });
-    }
 
     openContextMenu(e, actions, `Tx: ${tx.movement_type.toUpperCase()}`);
   };
@@ -68,6 +71,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
           <thead className="table-head-row">
             <tr>
               <th className="table-head-cell">{t('transactions.transactionId')}</th>
+              <th className="table-head-cell">{t('transactions.type')}</th>
               <th className="table-head-cell">{t('transactions.date')}</th>
               <th className="table-head-cell">{t('transactions.path')}</th>
               <th className="table-head-cell">{t('transactions.totalQty')}</th>
@@ -78,7 +82,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   <div className="flex flex-col items-center gap-2">
                     <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
                     <span>{t('common.loading')}</span>
@@ -87,7 +91,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
               </tr>
             ) : totalItems === 0 ? (
               <tr>
-                <td colSpan={6} className="py-12 text-center text-slate-400">
+                <td colSpan={7} className="py-12 text-center text-slate-400">
                   {t('transactions.noTransactions')}
                 </td>
               </tr>
@@ -99,9 +103,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                   onContextMenu={(e) => handleRowContextMenu(e, tx)}
                   className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
                 >
-                  <td className="py-3 px-4 font-mono text-[11px] text-emerald-400 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5 font-semibold">
-                      <span title={tx.id}>{tx.id.length > 12 ? `${tx.id.slice(0, 8)}...` : tx.id}</span>
+                  <td className="py-3 px-4 font-mono text-[11px] whitespace-nowrap">
+                    <div className="flex items-center gap-1.5 font-semibold text-emerald-400">
+                      <span title={tx.id}>{tx.id}</span>
                       <button
                         type="button"
                         onClick={(e) => {
@@ -115,6 +119,19 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                       </button>
                     </div>
                   </td>
+                  <td className="py-3 px-4 whitespace-nowrap">
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-medium border ${getTypeBadgeStyle(tx.movement_type)}`}>
+                        {tx.movement_type.toUpperCase()}
+                      </span>
+                      {tx.item_count > 1 && (
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface border border-border text-[10px] font-mono text-slate-400">
+                          <Package className="w-2.5 h-2.5 text-slate-500" />
+                          {tx.item_count}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td className="py-3 px-4 font-mono text-[11px] text-slate-400 whitespace-nowrap">
                     {formatDate(tx.timestamp)}
                   </td>
@@ -125,8 +142,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                           {tx.source_name_path || t('transactions.origin')}
                         </span>
                         <ArrowRight className="w-3 h-3 text-slate-500 flex-shrink-0" />
-                        <span className="text-emerald-400 truncate max-w-[120px]">
-                          {tx.dest_name_path || t('transactions.destination')}
+                        <span className={tx.has_multiple_destinations ? 'text-amber-400 font-medium' : 'text-emerald-400 truncate max-w-[120px]'}>
+                          {tx.has_multiple_destinations ? t('transactions.multipleDestinations') : (tx.dest_name_path || t('transactions.destination'))}
                         </span>
                       </div>
                     ) : (
@@ -134,8 +151,8 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     )}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap font-mono font-semibold">
-                    <span className={tx.quantity >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-                      {tx.quantity > 0 ? '+' + tx.quantity : tx.quantity}
+                    <span className="text-emerald-400">
+                      +{tx.total_quantity}
                     </span>
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">

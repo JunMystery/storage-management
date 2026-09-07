@@ -80,6 +80,14 @@ CREATE TABLE IF NOT EXISTS items (
     category VARCHAR(64) NOT NULL,
     is_serialized BOOLEAN NOT NULL DEFAULT 0,
     unit_of_measure VARCHAR(16) NOT NULL DEFAULT 'pcs',
+    package_unit VARCHAR(32),
+    package_size DECIMAL(12, 4) DEFAULT 0,
+    manufacturer VARCHAR(64),
+    model_name VARCHAR(128),
+    device_type VARCHAR(32),
+    form_factor_u INT DEFAULT 1,
+    power_watts INT DEFAULT 0,
+    specs_template TEXT,
     min_stock_alert INT NOT NULL DEFAULT 0,
     max_stock_level INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -91,6 +99,7 @@ CREATE INDEX IF NOT EXISTS idx_items_category ON items(category);
 -- 6. SERIALIZED ASSETS (Unique IT Hardware Units)
 CREATE TABLE IF NOT EXISTS assets (
     id VARCHAR(36) PRIMARY KEY,
+    item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
     asset_tag VARCHAR(64) NOT NULL UNIQUE,
     serial_number VARCHAR(128) NOT NULL UNIQUE,
     barcode VARCHAR(64) UNIQUE,
@@ -218,24 +227,41 @@ CREATE TABLE IF NOT EXISTS order_items (
 
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 
--- 12. TRANSFERS (Location Relocations)
+-- 12. TRANSFERS & BATCH RELOCATIONS (Location Relocations)
 CREATE TABLE IF NOT EXISTS transfers (
     id VARCHAR(36) PRIMARY KEY,
     transfer_number VARCHAR(128) NOT NULL UNIQUE,
-    source_location_id VARCHAR(36) NOT NULL REFERENCES locations(id),
-    dest_location_id VARCHAR(36) NOT NULL REFERENCES locations(id),
-    status VARCHAR(32) NOT NULL DEFAULT 'pending',
+    source_location_id VARCHAR(36) REFERENCES locations(id),
+    dest_location_id VARCHAR(36) REFERENCES locations(id),
+    status VARCHAR(32) NOT NULL DEFAULT 'completed',
     requested_by_user_id VARCHAR(36) NOT NULL,
     transferred_by_user_id VARCHAR(36),
     approved_by_user_id VARCHAR(36),
     reason TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMP,
-    CONSTRAINT chk_transfer_locations CHECK (source_location_id != dest_location_id),
     CONSTRAINT chk_transfer_status CHECK (status IN ('pending', 'in_transit', 'completed', 'cancelled'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_transfers_status ON transfers(status);
+CREATE INDEX IF NOT EXISTS idx_transfers_number ON transfers(transfer_number);
+
+CREATE TABLE IF NOT EXISTS transfer_items (
+    id VARCHAR(36) PRIMARY KEY,
+    transfer_id VARCHAR(36) NOT NULL REFERENCES transfers(id) ON DELETE CASCADE,
+    entity_type VARCHAR(32) NOT NULL,
+    asset_id VARCHAR(36) REFERENCES assets(id) ON DELETE SET NULL,
+    item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
+    source_location_id VARCHAR(36) REFERENCES locations(id) ON DELETE SET NULL,
+    dest_location_id VARCHAR(36) NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+    quantity DECIMAL(12, 2) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT chk_transfer_item_type CHECK (entity_type IN ('asset', 'consumable'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_transfer_items_transfer ON transfer_items(transfer_id);
+CREATE INDEX IF NOT EXISTS idx_transfer_items_asset ON transfer_items(asset_id);
+CREATE INDEX IF NOT EXISTS idx_transfer_items_item ON transfer_items(item_id);
 
 -- 13. CYCLE COUNTS (Auditing)
 CREATE TABLE IF NOT EXISTS cycle_counts (
@@ -296,7 +322,7 @@ CREATE TABLE IF NOT EXISTS movement_ledger (
     order_id VARCHAR(36) REFERENCES orders(id) ON DELETE SET NULL,
     transfer_id VARCHAR(36) REFERENCES transfers(id) ON DELETE SET NULL,
     invoice_id VARCHAR(36) REFERENCES invoices(id) ON DELETE SET NULL,
-    reference_ticket VARCHAR(64),
+    reference_ticket VARCHAR(64) NOT NULL,
     performed_by_user_id VARCHAR(36) NOT NULL,
     notes TEXT,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -308,3 +334,4 @@ CREATE TABLE IF NOT EXISTS movement_ledger (
 CREATE INDEX IF NOT EXISTS idx_ledger_timestamp ON movement_ledger(timestamp DESC);
 CREATE INDEX IF NOT EXISTS idx_ledger_asset ON movement_ledger(asset_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_item ON movement_ledger(item_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_reference_ticket ON movement_ledger(reference_ticket);

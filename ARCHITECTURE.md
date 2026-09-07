@@ -323,6 +323,9 @@ Consumables (patch cords, transceivers, optic modules, DAC cables) are tracked w
 | `POST` | `/api/v1/audit/cycle-counts/:id/scan` | Record floor barcode scan during audit | Operator+ |
 | `POST` | `/api/v1/audit/cycle-counts/:id/reconcile`| Reconcile discrepancies and complete cycle count | Manager / Admin |
 | `GET` | `/api/v1/transactions` | Query immutable movement ledger audit log | User |
+| `POST` | `/api/v1/transfers/batch` | Atomic multi-item, multi-destination relocation session | Operator+ |
+| `POST` | `/api/v1/items` | Declare master catalog blueprint without inventory side-effects | Manager+ |
+| `GET` | `/api/v1/sync/delta` | Cursor-based incremental delta synchronization for edge clients | Operator+ |
 | `GET` | `/api/v1/users` | List system user accounts | Admin |
 | `POST` | `/api/v1/users` | Create user account with roles & view permissions | Admin |
 | `PUT` | `/api/v1/users/:id` | Update user roles, active status, or allowed views | Admin |
@@ -340,6 +343,10 @@ Consumables (patch cords, transceivers, optic modules, DAC cables) are tracked w
    - Consumable stock cannot be deducted below zero. SQLite check constraints and service-level verification prevent negative inventory balances.
 4. **Last Admin Protection**:
    - The user service prevents disabling, demoting, or deleting the system's final active administrator account (`ErrLastAdmin`).
+5. **Master Catalog & Zero-Stock Lifecycle Invariant**:
+   - Creating a catalog blueprint (`POST /api/v1/items`) stores metadata in `items` table but produces **zero** physical inventory balances (`consumable_balances`) and **zero** physical hardware records (`assets`). Physical assets and stock are only instantiated downstream upon PO intake at Staging (`POST /api/v1/orders/:id/receive` with serial registration) or floor intake.
+6. **Consolidated Relocation Transaction Sessions**:
+   - Relocating multiple items across multiple destinations operates atomically within a single transaction session identifier (`RELOC-DDMMYYYYXXXXXX`). All items in a session share the same `reference_ticket` and `transfer_id`, allowing the UI to present exactly 1 aggregated ledger row while preserving item-level auditability.
 
 ---
 

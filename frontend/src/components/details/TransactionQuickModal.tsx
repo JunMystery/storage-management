@@ -16,7 +16,7 @@ export const TransactionQuickModal: React.FC = () => {
     onNavigateToFullTransaction?.(id);
   };
 
-  const shortId = activeTransaction.id.length > 8 ? activeTransaction.id.substring(0, 8) : activeTransaction.id;
+  const txDisplayId = activeTransaction.reference_ticket || `TX-${activeTransaction.id.slice(0, 8)}`;
 
   return (
     <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
@@ -24,7 +24,7 @@ export const TransactionQuickModal: React.FC = () => {
         <div className="p-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center space-x-2">
             <History className="w-4 h-4 text-amber-400" />
-            <span className="font-mono font-bold text-white text-sm">TX-{shortId}</span>
+            <span className="font-mono font-bold text-white text-sm">{txDisplayId}</span>
           </div>
           <button
             onClick={closeDetails}

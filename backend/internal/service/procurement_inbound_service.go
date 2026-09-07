@@ -191,6 +191,7 @@ func (s *ProcurementService) BatchReceiveAssets(
 
 		asset := &domain.Asset{
 			ID:             assetID,
+			ItemID:         &targetItem.ItemID,
 			AssetTag:       assetTag,
 			SerialNumber:   sn,
 			Barcode:        fmt.Sprintf("BC-%s", assetTag),

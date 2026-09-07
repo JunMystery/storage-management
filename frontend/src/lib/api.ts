@@ -101,13 +101,20 @@ export const api = {
     request<{ message: string }>(`/api/v1/orders/${id}/approve`, {
       method: 'POST',
     }),
-  receiveOrderItem: (orderId: string, orderItemId: string, quantity: number, targetLocationId: string) =>
+  receiveOrderItem: (
+    orderId: string,
+    orderItemId: string,
+    quantity: number,
+    targetLocationId: string,
+    assetsData?: Array<{ asset_tag?: string; serial_number: string; barcode?: string }>
+  ) =>
     request<import('../types').Order>(`/api/v1/orders/${orderId}/receive`, {
       method: 'POST',
       body: JSON.stringify({
         order_item_id: orderItemId,
         quantity,
         target_location_id: targetLocationId,
+        assets_data: assetsData,
       }),
     }),
   listInvoices: () => request<import('../types').Invoice[]>('/api/v1/invoices'),
@@ -232,6 +239,11 @@ export const api = {
     const qs = params.toString();
     return request<import('../types').DeltaSyncResponse>(`/api/v1/sync/delta${qs ? '?' + qs : ''}`);
   },
+  batchTransfer: (req: import('../types').BatchTransferRequest) =>
+    request<import('../types').BatchTransferResponse>('/api/v1/transfers/batch', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
   pullSync: (req: { since?: string; entities?: string[]; limit?: number }) =>
     request<import('../types').DeltaSyncResponse>('/api/v1/sync/pull', {
       method: 'POST',

@@ -21,6 +21,7 @@ const (
 
 type Asset struct {
 	ID              string      `json:"id"`
+	ItemID          *string     `json:"item_id,omitempty"`
 	AssetTag        string      `json:"asset_tag"`
 	SerialNumber    string      `json:"serial_number"`
 	Barcode         string      `json:"barcode,omitempty"`

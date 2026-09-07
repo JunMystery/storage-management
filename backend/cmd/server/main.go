@@ -46,6 +46,7 @@ func main() {
 			"001_initial_schema.sql",
 			"003_add_asset_statuses.sql",
 			"004_continuous_uom_and_spools.sql",
+			"005_catalog_hardware_models.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -101,6 +102,7 @@ func main() {
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
+	transferService := service.NewTransferService(orderRepo, assetRepo, itemRepo, locRepo, ledgerRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
 	syncService := service.NewSyncService(syncRepo)
 
@@ -113,6 +115,7 @@ func main() {
 		ConsumableService:  consumableService,
 		LedgerService:      ledgerService,
 		ProcurementService: procurementService,
+		TransferService:    transferService,
 		AuditService:       auditService,
 		SyncService:        syncService,
 		AllowedOrigins:     cfg.AllowedOrigins,

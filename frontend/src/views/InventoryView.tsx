@@ -4,7 +4,7 @@ import { Item, Location } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
-import { CreateItemModal, AdjustStockModal } from '../components/InventoryModals';
+import { CreateCatalogItemModal, AdjustStockModal } from '../components/InventoryModals';
 import { IssueConsumableModal } from '../components/inventory/IssueConsumableModal';
 import { IntakeConsumableModal } from '../components/inventory/IntakeConsumableModal';
 import { BatchConsumableModal } from '../components/inventory/BatchConsumableModal';
@@ -233,8 +233,9 @@ export const InventoryView: React.FC = () => {
       )}
 
       {isCreateModalOpen && (
-        <CreateItemModal
+        <CreateCatalogItemModal
           isOpen={isCreateModalOpen}
+          initialType="consumable"
           onClose={() => setIsCreateModalOpen(false)}
           onSuccess={loadData}
         />

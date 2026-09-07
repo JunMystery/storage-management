@@ -33,16 +33,7 @@ func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ItemHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		SKU           string   `json:"sku"`
-		Name          string   `json:"name"`
-		Category      string   `json:"category"`
-		UnitOfMeasure string   `json:"unit_of_measure"`
-		PackageUnit   *string  `json:"package_unit"`
-		PackageSize   float64  `json:"package_size"`
-		MinStockAlert float64  `json:"min_stock_alert"`
-		MaxStockLevel float64  `json:"max_stock_level"`
-	}
+	var req service.CreateItemInput
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
 		return
@@ -57,7 +48,7 @@ func (h *ItemHandler) Create(w http.ResponseWriter, r *http.Request) {
 		req.UnitOfMeasure = "pcs"
 	}
 
-	item, err := h.itemService.CreateItem(r.Context(), req.SKU, req.Name, req.Category, req.UnitOfMeasure, req.PackageUnit, req.PackageSize, req.MinStockAlert, req.MaxStockLevel)
+	item, err := h.itemService.CreateItem(r.Context(), req)
 	if err != nil {
 		Error(w, err)
 		return

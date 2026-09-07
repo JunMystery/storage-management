@@ -20,6 +20,7 @@ type RouterDependencies struct {
 	ConsumableService  *service.ConsumableService
 	LedgerService      *service.LedgerService
 	ProcurementService *service.ProcurementService
+	TransferService    *service.TransferService
 	AuditService       *service.AuditService
 	SyncService        *service.SyncService
 	AllowedOrigins     []string
@@ -64,6 +65,10 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	ledgerH := NewLedgerHandler(deps.LedgerService)
 	orderH := NewOrderHandler(deps.ProcurementService)
 	auditH := NewAuditHandler(deps.AuditService)
+	var transferH *TransferHandler
+	if deps.TransferService != nil {
+		transferH = NewTransferHandler(deps.TransferService)
+	}
 	var syncH *SyncHandler
 	if deps.SyncService != nil {
 		syncH = NewSyncHandler(deps.SyncService)
@@ -91,6 +96,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 
 			// Locations
 			protected.Route("/locations", func(loc chi.Router) {
+				loc.Get("/", locH.ListTree)
 				loc.Get("/tree", locH.ListTree)
 				loc.Get("/search", locH.Search)
 				loc.Get("/barcode/{barcode}", locH.GetByBarcode)
@@ -158,6 +164,14 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reconcile", auditH.Reconcile)
 			})
+
+			// Transfers & Batch Relocations
+			if transferH != nil {
+				protected.Route("/transfers", func(trf chi.Router) {
+					trf.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/batch", transferH.BatchTransfer)
+					trf.Get("/{id}", transferH.GetByID)
+				})
+			}
 
 			// User Management (Admin Only)
 			protected.Route("/users", func(usr chi.Router) {

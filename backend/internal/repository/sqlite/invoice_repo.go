@@ -100,19 +100,50 @@ func (r *OrderRepo) CreateTransfer(ctx context.Context, t *domain.Transfer) erro
 	}
 	t.CreatedAt = time.Now().UTC()
 	if t.Status == "" {
-		t.Status = domain.TransferStatusPending
+		t.Status = domain.TransferStatusCompleted
 	}
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 
 	query := `
 		INSERT INTO transfers (id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
-	_, err := r.db.ExecContext(ctx, query,
+	_, err = tx.ExecContext(ctx, query,
 		t.ID, t.TransferNumber, t.SourceLocationID, t.DestLocationID,
 		t.Status, t.RequestedByUserID, t.TransferredByUserID, t.ApprovedByUserID,
 		t.Reason, t.CreatedAt, t.CompletedAt,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+
+	for i := range t.Items {
+		item := &t.Items[i]
+		if item.ID == "" {
+			item.ID = uuid.NewString()
+		}
+		item.TransferID = t.ID
+		item.CreatedAt = t.CreatedAt
+
+		itemQuery := `
+			INSERT INTO transfer_items (id, transfer_id, entity_type, asset_id, item_id, source_location_id, dest_location_id, quantity, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`
+		_, err = tx.ExecContext(ctx, itemQuery,
+			item.ID, item.TransferID, item.EntityType, item.AssetID, item.ItemID,
+			item.SourceLocationID, item.DestLocationID, item.Quantity, item.CreatedAt,
+		)
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }
 
 func (r *OrderRepo) GetTransferByID(ctx context.Context, id string) (*domain.Transfer, error) {
@@ -130,7 +161,41 @@ func (r *OrderRepo) GetTransferByID(ctx context.Context, id string) (*domain.Tra
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
 	}
-	return &t, err
+	if err != nil {
+		return nil, err
+	}
+
+	// Fetch items
+	itemsQuery := `
+		SELECT ti.id, ti.transfer_id, ti.entity_type, ti.asset_id, ti.item_id, ti.source_location_id, ti.dest_location_id, ti.quantity, ti.created_at,
+		       COALESCE(a.asset_tag, i.sku, '') as identifier,
+		       COALESCE(a.model_name, i.name, '') as name,
+		       COALESCE(sloc.name, '') as source_location_name,
+		       COALESCE(dloc.name, '') as dest_location_name
+		FROM transfer_items ti
+		LEFT JOIN assets a ON ti.asset_id = a.id
+		LEFT JOIN items i ON ti.item_id = i.id
+		LEFT JOIN locations sloc ON ti.source_location_id = sloc.id
+		LEFT JOIN locations dloc ON ti.dest_location_id = dloc.id
+		WHERE ti.transfer_id = ?
+		ORDER BY ti.created_at ASC
+	`
+	rows, err := r.db.QueryContext(ctx, itemsQuery, t.ID)
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var it domain.TransferItem
+			if err := rows.Scan(
+				&it.ID, &it.TransferID, &it.EntityType, &it.AssetID, &it.ItemID,
+				&it.SourceLocationID, &it.DestLocationID, &it.Quantity, &it.CreatedAt,
+				&it.Identifier, &it.Name, &it.SourceLocationName, &it.DestLocationName,
+			); err == nil {
+				t.Items = append(t.Items, it)
+			}
+		}
+	}
+
+	return &t, nil
 }
 
 func (r *OrderRepo) UpdateTransferStatus(ctx context.Context, id string, status domain.TransferStatus, completedAt *time.Time) error {

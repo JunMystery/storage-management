@@ -110,7 +110,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 	}
 
 	itemsQuery := `
-		SELECT oi.id, oi.order_id, oi.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''),
+		SELECT oi.id, oi.order_id, oi.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''), COALESCE(i.is_serialized, 0),
 		       oi.quantity_requested, oi.quantity_fulfilled, oi.unit_price, oi.subtotal, oi.status, oi.created_at
 		FROM order_items oi
 		LEFT JOIN items i ON oi.item_id = i.id
@@ -125,7 +125,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 	for rows.Next() {
 		var it domain.OrderItem
 		if err := rows.Scan(
-			&it.ID, &it.OrderID, &it.ItemID, &it.ItemName, &it.ItemSKU,
+			&it.ID, &it.OrderID, &it.ItemID, &it.ItemName, &it.ItemSKU, &it.IsSerialized,
 			&it.QuantityRequested, &it.QuantityFulfilled, &it.UnitPrice, &it.Subtotal, &it.Status, &it.CreatedAt,
 		); err != nil {
 			return nil, err

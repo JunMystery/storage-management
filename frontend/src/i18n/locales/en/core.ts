@@ -124,7 +124,7 @@ export const enCore: CoreTranslations = {
     users: 'User Management',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
-    dispatch: 'Dispatch & Transfer',
+    dispatch: 'Relocation & Transfer',
     poStaging: 'PO Staging & Inbound',
     overview: 'Overview',
     infrastructure: 'Infrastructure',

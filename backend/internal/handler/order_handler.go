@@ -127,9 +127,10 @@ func (h *OrderHandler) ApproveOrder(w http.ResponseWriter, r *http.Request) {
 func (h *OrderHandler) ReceiveItem(w http.ResponseWriter, r *http.Request) {
 	orderID := chi.URLParam(r, "id")
 	var req struct {
-		OrderItemID      string `json:"order_item_id"`
-		Quantity         int    `json:"quantity"`
-		TargetLocationID string `json:"target_location_id"`
+		OrderItemID      string                          `json:"order_item_id"`
+		Quantity         int                             `json:"quantity"`
+		TargetLocationID string                          `json:"target_location_id"`
+		AssetsData       []service.ReceiveAssetItemInput `json:"assets_data,omitempty"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
@@ -149,6 +150,7 @@ func (h *OrderHandler) ReceiveItem(w http.ResponseWriter, r *http.Request) {
 		req.Quantity,
 		req.TargetLocationID,
 		userID,
+		req.AssetsData,
 	); err != nil {
 		Error(w, err)
 		return

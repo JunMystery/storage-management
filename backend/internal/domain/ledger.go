@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"fmt"
 	"time"
 )
 
@@ -17,6 +18,39 @@ const (
 	MovementRMAIn      MovementType = "rma_in"
 	MovementAdjustment MovementType = "adjustment"
 )
+
+// MovementTypePrefix maps a domain.MovementType to its standardized 2-5 letter code prefix.
+func MovementTypePrefix(mt MovementType) string {
+	switch mt {
+	case MovementInbound:
+		return "IN"
+	case MovementOutbound:
+		return "OUT"
+	case MovementRelocation:
+		return "RELOC"
+	case MovementDeployment:
+		return "RACK"
+	case MovementUnmount:
+		return "UMNT"
+	case MovementRMAOut:
+		return "RMAO"
+	case MovementRMAIn:
+		return "RMAI"
+	case MovementAdjustment:
+		return "ADJ"
+	default:
+		return "TX"
+	}
+}
+
+// GenerateTransactionCode formats an authoritative, human-readable Transaction ID:
+// e.g. IN-070920260001, RACK-070920260002, DISP-070920260015
+func GenerateTransactionCode(mt MovementType, t time.Time, seq int64) string {
+	prefix := MovementTypePrefix(mt)
+	datePart := t.Format("02012006") // DDMMYYYY
+	seqPart := fmt.Sprintf("%04d", seq%1000000)
+	return fmt.Sprintf("%s-%s%s", prefix, datePart, seqPart)
+}
 
 type MovementLedgerEntry struct {
 	ID               string       `json:"id"`

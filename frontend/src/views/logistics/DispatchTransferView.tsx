@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Asset, Item, Location } from '../../types';
 import { api, request } from '../../lib/api';
-import { generateTransactionCode } from '../../lib/transactionCode';
 import { useAppNavigation } from '../../context/NavigationContext';
-import { ArrowRightLeft, CheckCircle2, RefreshCw, AlertCircle } from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, RefreshCw, AlertCircle, Volume2, VolumeX, Trash2 } from 'lucide-react';
 import { DispatchItemInputBar } from '../../components/logistics/DispatchItemInputBar';
 import { DispatchTransferTable, TransferRow } from '../../components/logistics/DispatchTransferTable';
 import { ItemDisambiguationModal } from '../../components/logistics/ItemDisambiguationModal';
+import { ScanNotFoundModal } from '../../components/logistics/ScanNotFoundModal';
+import { audioAlert } from '../../lib/audioAlert';
 import { useI18n } from '../../i18n/useI18n';
 
 function flattenLocations(locs: Location[]): Location[] {
@@ -31,9 +32,13 @@ export const DispatchTransferView: React.FC = () => {
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [txCode] = useState<string>(() => generateTransactionCode('DISP'));
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
+  const [isRedFlashing, setIsRedFlashing] = useState<boolean>(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Missing Barcode Modal State
+  const [missingCode, setMissingCode] = useState<string | null>(null);
 
   // Disambiguation Modal State
   const [collisionState, setCollisionState] = useState<{
@@ -91,7 +96,7 @@ export const DispatchTransferView: React.FC = () => {
               availableStock: i.total_on_hand || 100,
               unit: i.unit_of_measure || 'units',
               selected: true,
-              transferQty: Math.max(1, Math.min(10, i.total_on_hand || 10)),
+              transferQty: 1,
               destinationLocationId: flatLocs[1]?.id || flatLocs[0]?.id || '',
             });
           });
@@ -109,7 +114,20 @@ export const DispatchTransferView: React.FC = () => {
   }, []);
 
   const handleStageItem = (item: TransferRow) => {
+    if (soundEnabled) {
+      audioAlert.playSuccess();
+    }
     setStagedItems((prev) => [item, ...prev]);
+  };
+
+  const handleScanNotFound = (code: string) => {
+    if (soundEnabled) {
+      audioAlert.playError();
+    }
+    // Visual red border flash on scanner failure
+    setIsRedFlashing(true);
+    setTimeout(() => setIsRedFlashing(false), 800);
+    setMissingCode(code);
   };
 
   const handleCollisionDetected = (code: string, candidates: TransferRow[]) => {
@@ -126,6 +144,16 @@ export const DispatchTransferView: React.FC = () => {
     );
   };
 
+  const handleSelectAll = (select: boolean) => {
+    setStagedItems((prev) => prev.map((row) => ({ ...row, selected: select })));
+  };
+
+  const handleApplyBulkDestination = (destId: string) => {
+    setStagedItems((prev) =>
+      prev.map((row) => (row.selected ? { ...row, destinationLocationId: destId } : row))
+    );
+  };
+
   const updateDestination = (id: string, locId: string) => {
     setStagedItems((prev) =>
       prev.map((row) => (row.id === id ? { ...row, destinationLocationId: locId } : row))
@@ -136,7 +164,7 @@ export const DispatchTransferView: React.FC = () => {
     setStagedItems((prev) =>
       prev.map((row) => {
         if (row.id !== id) return row;
-        const validQty = Math.max(0, Math.min(qty, row.availableStock));
+        const validQty = Math.max(1, Math.min(qty, row.availableStock || 99999));
         return { ...row, transferQty: validQty };
       })
     );
@@ -146,10 +174,14 @@ export const DispatchTransferView: React.FC = () => {
     setStagedItems((prev) => prev.filter((r) => r.id !== id));
   };
 
-  const selectedCount = stagedItems.filter((i) => i.selected).length;
+  const handleClearStaged = () => {
+    setStagedItems([]);
+  };
+
+  const selectedRows = stagedItems.filter((i) => i.selected);
+  const selectedCount = selectedRows.length;
 
   const handleExecuteTransfer = async () => {
-    const selectedRows = stagedItems.filter((i) => i.selected);
     if (selectedRows.length === 0) return;
 
     setIsSubmitting(true);
@@ -157,38 +189,42 @@ export const DispatchTransferView: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      for (const row of selectedRows) {
-        const rawId = row.entityId || row.id;
-        if (row.type === 'asset' && row.destinationLocationId) {
-          await api.relocateAsset(rawId, {
-            dest_location_id: row.destinationLocationId,
-            reason: t('transactions.batchTransferReason', { code: txCode }),
-          });
-        } else if (row.type === 'consumable' && row.destinationLocationId) {
-          await api.issueItemStock(
-            rawId,
-            row.destinationLocationId,
-            row.transferQty,
-            t('transactions.batchTransferReason', { code: txCode }),
-            txCode
-          );
-        }
+      // Execute as a single atomic batch relocation under one transaction ID
+      const res = await api.batchTransfer({
+        items: selectedRows.map((r) => ({
+          entity_type: r.type,
+          entity_id: r.entityId || r.id,
+          dest_location_id: r.destinationLocationId || locations[0]?.id || '',
+          quantity: r.type === 'asset' ? 1 : r.transferQty,
+        })),
+        reason: 'Consolidated Relocation Session',
+      });
+
+      if (soundEnabled) {
+        audioAlert.playSuccess();
       }
 
-      setSuccessMessage(t('transactions.batchTransferCommitted', { count: selectedRows.length, code: txCode }));
+      setSuccessMessage(t('transactions.batchTransferCommitted', {
+        count: res.total_items,
+        code: res.reference_ticket,
+      }));
+
       setTimeout(() => {
         navigateToView('transactions');
       }, 1500);
     } catch (err: any) {
       console.error('Transfer execution failed:', err);
-      setErrorMessage(err?.message || 'Transfer execution failed. Please check item stock or target location.');
+      if (soundEnabled) {
+        audioAlert.playError();
+      }
+      setErrorMessage(err?.message || 'Transfer execution failed. Please check item stock or target locations.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="space-y-4 animate-view-fade">
+    <div className={`space-y-4 animate-view-fade transition-all duration-300 rounded-2xl ${isRedFlashing ? 'ring-4 ring-rose-500 shadow-2xl shadow-rose-950/60' : ''}`}>
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-4 shadow-lg">
         <div className="flex items-center gap-3">
@@ -196,38 +232,55 @@ export const DispatchTransferView: React.FC = () => {
             <ArrowRightLeft className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold text-foreground">{t('transactions.relocation')}</h1>
+            <h1 className="text-base font-bold text-foreground">{t('transactions.relocationCenter')}</h1>
             <p className="text-xs text-slate-400">
-              {t('transactions.subtitle')}
+              {t('transactions.relocationSubtitle')}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">{t('transactions.type')}</span>
-            <span className="text-xs font-mono font-bold text-emerald-400">{txCode}</span>
-          </div>
+        <div className="flex items-center gap-2.5">
+          {/* Sound Mute/Unmute Toggle */}
+          <button
+            type="button"
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${soundEnabled ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-surface-elevated border-border text-slate-500'}`}
+            title={soundEnabled ? t('transactions.soundAlertEnabled') : t('transactions.soundAlertDisabled')}
+          >
+            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+          </button>
+
+          {stagedItems.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearStaged}
+              className="p-2 rounded-xl border border-border bg-surface-elevated text-slate-400 hover:text-rose-400 hover:border-rose-500/30 transition text-xs flex items-center gap-1"
+              title={t('transactions.clearStaged')}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+
           <button
             onClick={handleExecuteTransfer}
             disabled={selectedCount === 0 || isSubmitting}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-900/30 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {isSubmitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{t('common.confirm')} ({selectedCount})</span>
+            <span>{t('transactions.commitRelocation')} ({selectedCount})</span>
           </button>
         </div>
       </div>
 
       {successMessage && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2">
+        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2 animate-modal-pop">
           <CheckCircle2 className="w-4 h-4" />
           <span>{successMessage}</span>
         </div>
       )}
 
       {errorMessage && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 flex items-center gap-2">
+        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs text-rose-400 flex items-center gap-2 animate-modal-pop">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMessage}</span>
         </div>
@@ -239,6 +292,7 @@ export const DispatchTransferView: React.FC = () => {
         locations={locations}
         onStageItem={handleStageItem}
         onCollisionDetected={handleCollisionDetected}
+        onScanNotFound={handleScanNotFound}
       />
 
       {/* Staged Transfer Table */}
@@ -247,9 +301,18 @@ export const DispatchTransferView: React.FC = () => {
         locations={locations}
         isLoading={isLoading}
         onToggleSelect={toggleSelect}
+        onSelectAll={handleSelectAll}
+        onApplyBulkDestination={handleApplyBulkDestination}
         onUpdateDestination={updateDestination}
         onUpdateQty={updateQty}
         onRemoveRow={handleRemoveRow}
+      />
+
+      {/* Missing Barcode Error Modal */}
+      <ScanNotFoundModal
+        isOpen={Boolean(missingCode)}
+        scannedCode={missingCode || ''}
+        onClose={() => setMissingCode(null)}
       />
 
       {/* Collision Disambiguation Dialog */}

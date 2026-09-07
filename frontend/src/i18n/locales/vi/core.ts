@@ -124,7 +124,7 @@ export const viCore: CoreTranslations = {
     users: 'Quản Lý Người Dùng',
     collapseSidebar: 'Thu gọn thanh bên',
     expandSidebar: 'Mở rộng thanh bên',
-    dispatch: 'Điều Chuyển & Phân Phối',
+    dispatch: 'Điều Chuyển & Luân Chuyển',
     poStaging: 'Tập Kết Đơn PO & Nhập Hàng',
     overview: 'Tổng Quan',
     infrastructure: 'Hạ Tầng',
