@@ -9,6 +9,7 @@ import { ProcurementInvoicesTable } from '../components/procurement/ProcurementI
 import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
 import { ReceiveModal } from '../components/ProcurementModals';
 import { OrderDetailView } from './details/OrderDetailView';
+import { useEntityDetail } from '../components/details/useEntityDetail';
 import {
   ShoppingCart,
   Plus,
@@ -48,9 +49,24 @@ export const ProcurementView: React.FC = () => {
     }
   };
 
+  const { registerNavigationHandlers } = useEntityDetail();
+
   useEffect(() => {
     fetchData();
   }, []);
+
+  useEffect(() => {
+    registerNavigationHandlers({
+      onNavigateToFullOrder: (orderId: string) => {
+        const found = orders.find((o) => o.id === orderId || o.order_number === orderId);
+        if (found) {
+          setSelectedOrder(found);
+        } else {
+          api.getOrder(orderId).then((ord) => ord && setSelectedOrder(ord)).catch(() => {});
+        }
+      },
+    });
+  }, [orders, registerNavigationHandlers]);
 
   const handleApprove = async (orderId: string) => {
     try {

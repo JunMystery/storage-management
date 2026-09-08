@@ -167,6 +167,7 @@ export const AssetsView: React.FC = () => {
     return (
       <AssetDetailView
         asset={selectedAsset}
+        locations={locations}
         onBack={() => setSelectedAsset(null)}
         onMount={(ast: Asset) => {
           setModalAssetTarget(ast);

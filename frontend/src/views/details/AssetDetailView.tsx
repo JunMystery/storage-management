@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Asset } from '../../types';
+import { Location, Asset } from '../../types';
 import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
-import { MetricStatCard } from '../../components/common/MetricStatCard';
-import { DetailFieldGrid, DetailFieldItem } from '../../components/common/DetailFieldGrid';
+import { LocationBreadcrumbDisplay } from '../../components/common/LocationBreadcrumbDisplay';
+import { PropertyRow, PropertyGroup } from '../../components/common/PropertyRow';
 import { AssetMovementHistory } from './AssetMovementHistory';
 import {
   Server,
@@ -12,7 +12,6 @@ import {
   MapPin,
   ShieldAlert,
   CheckCircle2,
-  Zap,
   Globe,
   Cpu,
   History,
@@ -24,11 +23,14 @@ import {
   Network,
   Radio,
   SlidersHorizontal,
+  Power,
+  Shield,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AssetDetailViewProps {
   asset: Asset;
+  locations?: Location[];
   onBack: () => void;
   onEdit: (asset: Asset) => void;
   onMount: (asset: Asset) => void;
@@ -38,6 +40,7 @@ interface AssetDetailViewProps {
 
 export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
   asset,
+  locations,
   onBack,
   onEdit,
   onMount,
@@ -56,12 +59,12 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
     <span
       className={'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-sm transition-all ' + (
         isDeployed
-          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-emerald-950/20'
+          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
           : isInStock
-          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30 shadow-purple-950/20'
+          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
           : isInRepair
-          ? 'bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-amber-950/20'
-          : 'bg-rose-500/10 text-rose-400 border-rose-500/30 shadow-rose-950/20'
+          ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+          : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
       )}
     >
       {isDeployed ? (
@@ -80,6 +83,12 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
     </span>
   );
 
+  const tabs = [
+    { id: 'specs', label: t('details.tabSpecs'), icon: Cpu },
+    { id: 'network', label: t('details.tabNetwork'), icon: Globe },
+    { id: 'history', label: t('details.tabAuditTrail'), icon: History },
+  ];
+
   return (
     <div className="space-y-4 animate-view-fade">
       <ViewHeaderBreadcrumbs
@@ -96,33 +105,31 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
             <button
               onClick={() => onMount(asset)}
               className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer ${
-                asset.rack_unit_start
-                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/30 hover:bg-amber-500/20'
-                  : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
+                isDeployed
+                  ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/30'
+                  : 'bg-emerald-600 hover:bg-emerald-500 text-white border-transparent'
               }`}
-              title={asset.rack_unit_start ? t('details.unmountDevice') : t('details.mountDevice')}
             >
-              <MapPin className="w-4 h-4" />
-              <span>{asset.rack_unit_start ? t('details.unmountDevice') : t('details.mountDevice')}</span>
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{isDeployed ? t('details.unmountDevice') : t('details.mountDevice')}</span>
             </button>
             <button
               onClick={() => onRelocate(asset)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
-              title={t('details.relocateAsset')}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface-elevated hover:bg-surface text-foreground border border-border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
             >
-              <Layers className="w-4 h-4 text-purple-400" />
+              <Layers className="w-3.5 h-3.5 text-purple-400" />
               <span>{t('details.relocateAsset')}</span>
             </button>
             <button
               onClick={() => onEdit(asset)}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md shadow-emerald-950/40 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface-elevated hover:bg-surface text-foreground border border-border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
             >
-              <Edit className="w-4 h-4" />
+              <Edit className="w-3.5 h-3.5 text-slate-400" />
               <span>{t('common.edit')}</span>
             </button>
             <button
               onClick={() => onDelete(asset.id, asset.asset_tag)}
-              className="p-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 active:scale-90 transition-all cursor-pointer"
+              className="p-1.5 rounded-xl bg-surface-elevated hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-border text-xs shadow-sm transition-all cursor-pointer"
               title={t('common.delete')}
             >
               <Trash2 className="w-4 h-4" />
@@ -131,153 +138,159 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
         }
       />
 
-      {/* KPI Cards Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <MetricStatCard
-          label={t('assets.deviceType')}
-          value={asset.device_type ? asset.device_type.toUpperCase() : 'SERVER'}
-          variant="emerald"
-          icon={<Server className="w-4 h-4 text-emerald-400" />}
-          subtext={asset.model_name || 'Standard Unit'}
-        />
-        <MetricStatCard
-          label={t('assets.formFactor')}
-          value={`${asset.form_factor_u || 1}U`}
-          variant="sky"
-          icon={<Layers className="w-4 h-4 text-sky-400" />}
-          subtext={
-            asset.rack_unit_start
-              ? t('details.rackLocationBadge', {
-                  rack: asset.location_id || 'Rack',
-                  start: asset.rack_unit_start,
-                  end: (asset.rack_unit_start || 1) + (asset.form_factor_u || 1) - 1,
-                })
-              : t('details.unmountedNotice')
-          }
-        />
-        <MetricStatCard
-          label={t('details.powerWatts')}
-          value={asset.power_watts || 0}
-          unit={t('details.wattsUnit')}
-          variant="amber"
-          icon={<Zap className="w-4 h-4 text-amber-400" />}
-          subtext={t('details.nominalPower')}
-        />
-        <MetricStatCard
-          label={t('assets.warrantyExpiry')}
-          value={asset.warranty_expiry ? formatDate(asset.warranty_expiry) : t('details.warrantyValid')}
-          variant={isWarrantyExpired ? 'rose' : 'slate'}
-          icon={<ShieldAlert className={`w-4 h-4 ${isWarrantyExpired ? 'text-rose-400' : 'text-slate-400'}`} />}
-          subtext={t('details.oemCoverage')}
-        />
-      </div>
-
-      {/* Navigation Tab Bar */}
-      <div className="flex border-b border-border text-xs font-semibold bg-surface-elevated/30 rounded-xl p-1 gap-1">
-        {[
-          { id: 'specs', label: t('details.tabSpecs'), icon: Cpu },
-          { id: 'network', label: t('details.tabNetwork'), icon: Globe },
-          { id: 'history', label: t('details.tabAuditTrail'), icon: History },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex-1 py-2 px-3 flex items-center justify-center space-x-2 rounded-lg transition-all duration-150 cursor-pointer ${
-                isActive
-                  ? 'bg-emerald-500 text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-white hover:bg-surface-elevated'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Tab 1: Hardware Specifications */}
-      {activeTab === 'specs' && (
-        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between border-b border-border pb-2.5">
-            <div className="flex items-center space-x-2">
-              <Cpu className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-foreground">{t('details.hardwareProfile')}</h2>
+      {/* Master-Detail Split Pane (35% Left / 65% Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left 35% Column: Sticky Master Identity & Quick Facts */}
+        <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
+          <div className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-4">
+            {/* Hero Hardware Identity */}
+            <div className="flex items-start space-x-3.5">
+              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <Server className="w-6 h-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
+                  {asset.device_type}
+                </span>
+                <h2 className="text-base font-bold text-foreground font-mono truncate">{asset.asset_tag}</h2>
+                <p className="text-xs text-slate-400 truncate mt-0.5">{asset.manufacturer} {asset.model_name}</p>
+              </div>
             </div>
-            <span className="text-xs text-emerald-400 font-mono font-bold bg-emerald-500/10 px-2 py-0.5 rounded-lg border border-emerald-500/20">
-              ID: {asset.id}
-            </span>
+
+            <div className="pt-2 border-t border-border/60 space-y-2.5">
+              <div>
+                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('assets.serialNumber')}</span>
+                <span className="text-xs font-mono font-bold text-foreground">{asset.serial_number || '—'}</span>
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('assets.placement')}</span>
+                <LocationBreadcrumbDisplay locationId={asset.location_id} locations={locations} />
+              </div>
+              <div>
+                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('details.coordinates')}</span>
+                <span className="text-xs font-mono text-emerald-300">
+                  {asset.rack_unit_start ? `U${asset.rack_unit_start} (${asset.rack_unit_height}U - ${asset.rack_face})` : t('details.unmountedNotice')}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <DetailFieldGrid columns={3}>
-            <DetailFieldItem label={t('assets.assetTag')} value={asset.asset_tag} icon={<Tag className="w-3.5 h-3.5" />} isMono copyable />
-            <DetailFieldItem label={t('assets.serialNumber')} value={asset.serial_number || t('common.na')} icon={<Barcode className="w-3.5 h-3.5" />} isMono copyable />
-            <DetailFieldItem label={t('assets.manufacturer')} value={asset.manufacturer || 'Generic'} icon={<Factory className="w-3.5 h-3.5" />} />
-            <DetailFieldItem label={t('assets.model')} value={asset.model_name || 'Standard Model'} icon={<Server className="w-3.5 h-3.5" />} copyable />
-            <DetailFieldItem label={t('assets.deviceType')} value={asset.device_type || 'Server'} icon={<Radio className="w-3.5 h-3.5" />} />
-            <DetailFieldItem label={t('modules.assets.category')} value={asset.category_path || t('common.na')} icon={<Network className="w-3.5 h-3.5" />} />
-            <DetailFieldItem label={t('assets.formFactor')} value={t('details.rackUnitsLabel', { count: asset.form_factor_u || 1 })} icon={<Layers className="w-3.5 h-3.5" />} />
-            <DetailFieldItem label={t('assets.placement')} value={asset.location_id || 'Unassigned Depot / Warehouse'} icon={<MapPin className="w-3.5 h-3.5" />} isMono />
-            <DetailFieldItem label={t('details.coordinates')} value={asset.rack_unit_start ? `U${asset.rack_unit_start}` : t('details.unmountedNotice')} icon={<SlidersHorizontal className="w-3.5 h-3.5" />} isMono />
-            <DetailFieldItem label={t('transactions.timestamp')} value={asset.created_at ? formatDate(asset.created_at) : t('common.na')} icon={<Calendar className="w-3.5 h-3.5" />} />
-          </DetailFieldGrid>
+          {/* Power & Warranty Mini Panel */}
+          <div className="bg-surface border border-border rounded-2xl p-4 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                <Power className="w-3.5 h-3.5 text-amber-400" /> {t('details.powerWatts')}
+              </span>
+              <span className="font-mono font-bold text-xs text-amber-400">{asset.power_watts || 0} W</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-border/40 pt-2.5">
+              <span className="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-sky-400" /> {t('details.warrantyStatus')}
+              </span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                isWarrantyExpired
+                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+              }`}>
+                {isWarrantyExpired ? t('details.warrantyExpired') : formatDate(asset.warranty_expiry)}
+              </span>
+            </div>
+          </div>
+        </div>
 
-          {asset.notes && (
-            <div className="pt-2 border-t border-border">
-              <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block mb-1">{t('common.notes')}</span>
-              <p className="text-xs text-foreground bg-surface-elevated/60 p-3 rounded-xl border border-border/80 font-mono leading-relaxed">{asset.notes}</p>
+        {/* Right 65% Column: Grouped Fieldsets & Tab Navigation */}
+        <div className="lg:col-span-8 space-y-4">
+          {/* Navigation Tab Bar */}
+          <div className="flex border-b border-border/80 text-xs font-semibold bg-surface/60 backdrop-blur-md p-1 rounded-xl gap-1">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id as any)}
+                  className={`flex-1 py-2 px-3 flex items-center justify-center space-x-2 rounded-lg transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? 'bg-emerald-500 text-white shadow-sm font-bold'
+                      : 'text-slate-400 hover:text-white hover:bg-surface-elevated'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Tab 1: Hardware Specs & Placement */}
+          {activeTab === 'specs' && (
+            <div className="space-y-4">
+              <PropertyGroup title={t('details.hardwareProfile')} icon={<Cpu className="w-4 h-4" />}>
+                <PropertyRow label={t('assets.assetTag')} value={asset.asset_tag} icon={<Tag className="w-3.5 h-3.5" />} isMono copyable />
+                <PropertyRow label={t('assets.serialNumber')} value={asset.serial_number} icon={<Barcode className="w-3.5 h-3.5" />} isMono copyable />
+                <PropertyRow label={t('assets.manufacturer')} value={asset.manufacturer} icon={<Factory className="w-3.5 h-3.5" />} />
+                <PropertyRow label={t('assets.model')} value={asset.model_name} icon={<Server className="w-3.5 h-3.5" />} copyable />
+                <PropertyRow label={t('assets.deviceType')} value={asset.device_type} icon={<Radio className="w-3.5 h-3.5" />} />
+                <PropertyRow label={t('modules.assets.category')} value={asset.category_path || t('common.na')} icon={<Network className="w-3.5 h-3.5" />} />
+                <PropertyRow label={t('assets.formFactor')} value={t('details.rackUnitsLabel', { count: asset.form_factor_u || 1 })} icon={<Layers className="w-3.5 h-3.5" />} />
+              </PropertyGroup>
+
+              <PropertyGroup title={t('locations.rackTitle')} icon={<MapPin className="w-4 h-4 text-emerald-400" />}>
+                <PropertyRow label={t('assets.placement')} value={<LocationBreadcrumbDisplay locationId={asset.location_id} locations={locations} />} />
+                <PropertyRow label={t('details.coordinates')} value={asset.rack_unit_start ? `U${asset.rack_unit_start}` : t('details.unmountedNotice')} isMono />
+                <PropertyRow label={t('details.mountFace')} value={asset.rack_face || 'front'} />
+                <PropertyRow label={t('transactions.timestamp')} value={formatDate(asset.created_at)} icon={<Calendar className="w-3.5 h-3.5" />} />
+              </PropertyGroup>
+
+              {asset.notes && (
+                <div className="bg-surface border border-border rounded-2xl p-4 shadow-sm space-y-2">
+                  <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider block">{t('common.notes')}</span>
+                  <p className="text-xs text-foreground bg-surface-elevated/60 p-3 rounded-xl border border-border/80 font-mono leading-relaxed">{asset.notes}</p>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* Tab 2: Network & Out-of-band IPMI */}
-      {activeTab === 'network' && (
-        <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between border-b border-border pb-2.5">
-            <div className="flex items-center space-x-2">
-              <Globe className="w-4 h-4 text-sky-400" />
-              <h2 className="text-sm font-semibold text-foreground">{t('details.networkProfile')}</h2>
-            </div>
-          </div>
+          {/* Tab 2: Network & IPMI */}
+          {activeTab === 'network' && (
+            <div className="space-y-4">
+              <PropertyGroup title={t('details.networkProfile')} icon={<Globe className="w-4 h-4 text-sky-400" />}>
+                <PropertyRow label={t('details.primaryIp')} value={asset.primary_ip || t('common.na')} isMono copyable />
+                <PropertyRow label={t('details.primaryMac')} value={asset.primary_mac || t('common.na')} isMono copyable />
+                <PropertyRow label={t('details.managementIp')} value={asset.mgmt_ip || t('common.na')} isMono copyable />
+                <PropertyRow label={t('details.managementMac')} value={asset.mgmt_mac || t('common.na')} isMono copyable />
+              </PropertyGroup>
 
-          <DetailFieldGrid columns={2}>
-            <DetailFieldItem label={t('details.primaryIp')} value={asset.primary_ip || t('common.unconfigured')} icon={<Globe className="w-3.5 h-3.5" />} isMono copyable />
-            <DetailFieldItem label={t('details.primaryMac')} value={asset.primary_mac || t('common.unconfigured')} icon={<Network className="w-3.5 h-3.5" />} isMono copyable />
-            <DetailFieldItem
-              label={t('details.managementIp')}
-              value={
-                <div className="flex items-center justify-between w-full">
-                  <span>{asset.mgmt_ip || t('common.unconfigured')}</span>
-                  {asset.mgmt_ip && (
-                    <a
-                      href={`https://${asset.mgmt_ip}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20"
-                      title={t('details.openConsole')}
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      <span>Console</span>
-                    </a>
-                  )}
+              {asset.mgmt_ip && (
+                <div className="p-4 rounded-2xl bg-surface border border-border flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                      <ExternalLink className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <span className="text-xs font-bold text-white block">{t('details.openConsole')}</span>
+                      <span className="text-[11px] text-slate-400 font-mono">https://{asset.mgmt_ip}</span>
+                    </div>
+                  </div>
+                  <a
+                    href={`https://${asset.mgmt_ip}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm transition-all"
+                  >
+                    {t('details.openConsole')}
+                  </a>
                 </div>
-              }
-              icon={<Server className="w-3.5 h-3.5" />}
-              isMono
-              copyable={Boolean(asset.mgmt_ip)}
-            />
-            <DetailFieldItem label={t('details.managementMac')} value={asset.mgmt_mac || t('common.unconfigured')} icon={<Network className="w-3.5 h-3.5" />} isMono copyable />
-          </DetailFieldGrid>
-        </div>
-      )}
+              )}
+            </div>
+          )}
 
-      {/* Tab 3: Movement Audit Trail */}
-      {activeTab === 'history' && (
-        <AssetMovementHistory assetId={asset.id} assetTag={asset.asset_tag} />
-      )}
+          {/* Tab 3: History */}
+          {activeTab === 'history' && (
+            <AssetMovementHistory assetId={asset.id} assetTag={asset.asset_tag} />
+          )}
+        </div>
+      </div>
     </div>
   );
 };

@@ -3,7 +3,7 @@ import { ColorVariant, colorTokens } from '../../theme';
 
 interface MetricStatCardProps {
   label: string;
-  value: string | number;
+  value: React.ReactNode;
   unit?: string;
   icon?: React.ReactNode;
   variant?: ColorVariant;
