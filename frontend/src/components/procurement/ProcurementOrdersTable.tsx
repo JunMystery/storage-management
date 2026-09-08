@@ -2,6 +2,8 @@ import React from 'react';
 import { Order } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 import { StatusBadge } from '../common/StatusBadge';
 import { CheckCircle, PackageCheck, Info, Copy } from 'lucide-react';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
@@ -9,6 +11,7 @@ import { useI18n } from '../../i18n/useI18n';
 
 interface ProcurementOrdersTableProps {
   orders: Order[];
+  isLoading?: boolean;
   onApprove: (id: string) => void;
   onReceive: (ord: Order) => void;
   onSelectOrder?: (ord: Order) => void;
@@ -16,6 +19,7 @@ interface ProcurementOrdersTableProps {
 
 export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
   orders,
+  isLoading = false,
   onApprove,
   onReceive,
   onSelectOrder,
@@ -38,7 +42,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
     const actions: ContextMenuAction[] = [
       {
         id: 'inspect',
-        label: 'View Order Details',
+        label: t('procurement.viewOrderDetails'),
         icon: <Info className="w-4 h-4 text-emerald-400" />,
         onClick: () => onSelectOrder?.(ord),
         variant: 'primary',
@@ -48,7 +52,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
     if (ord.status === 'pending_approval') {
       actions.push({
         id: 'approve',
-        label: 'Approve Order',
+        label: t('procurement.approveOrder'),
         icon: <CheckCircle className="w-4 h-4 text-sky-400" />,
         onClick: () => onApprove(ord.id),
       });
@@ -57,7 +61,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
     if (ord.status !== 'completed') {
       actions.push({
         id: 'receive',
-        label: 'Receive Line Items',
+        label: t('procurement.receiveLineItems'),
         icon: <PackageCheck className="w-4 h-4 text-emerald-400" />,
         onClick: () => onReceive(ord),
       });
@@ -65,7 +69,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
 
     actions.push({
       id: 'copy-po',
-      label: `Copy PO Number (${ord.order_number})`,
+      label: `${t('procurement.copyPoNumber')} (${ord.order_number})`,
       icon: <Copy className="w-4 h-4 text-slate-400" />,
       onClick: () => navigator.clipboard.writeText(ord.order_number),
       divider: true,
@@ -89,19 +93,23 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
             </tr>
           </thead>
           <tbody className="divide-y divide-border text-foreground">
-            {totalItems === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-10 text-slate-500 italic">
-                  {t('procurement.noOrdersFound')}
-                </td>
-              </tr>
+            {isLoading ? (
+              <TableSkeleton columns={6} rows={pageSize > 5 ? 5 : pageSize} />
+            ) : totalItems === 0 ? (
+              <TableEmptyState
+                colSpan={6}
+                title={t('procurement.noOrdersFound')}
+                description={t('common.noData')}
+                icon={<PackageCheck className="w-8 h-8 text-emerald-400/80" />}
+              />
             ) : (
-              paginatedItems.map((ord) => (
+              paginatedItems.map((ord, idx) => (
                 <tr
                   key={ord.id}
                   onClick={() => onSelectOrder?.(ord)}
                   onContextMenu={(e) => openContextMenu(e, getOrderRowActions(ord), ord.order_number)}
-                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
+                  className="table-row-hover animate-row-enter cursor-pointer group select-none"
+                  style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
                 >
                   <td className="px-5 py-3.5 font-mono font-bold text-emerald-400 group-hover:underline transition-colors">
                     {ord.order_number}

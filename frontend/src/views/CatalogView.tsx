@@ -4,6 +4,7 @@ import { request } from '../lib/api';
 import { categoryApi } from '../lib/categoryApi';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
+import { useI18n } from '../i18n/useI18n';
 import { CreateCatalogItemModal } from '../components/catalog/CreateCatalogItemModal';
 import { EditCatalogItemModal } from '../components/catalog/EditCatalogItemModal';
 import { BatchCatalogModal } from '../components/catalog/BatchCatalogModal';
@@ -24,6 +25,7 @@ const CATALOG_SEARCH_EXTRACTORS = [
 
 export const CatalogView: React.FC = () => {
   const { navigateToView } = useAppNavigation();
+  const { t } = useI18n();
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
@@ -133,7 +135,7 @@ export const CatalogView: React.FC = () => {
                 : 'bg-surface-elevated text-slate-300 hover:text-white border border-border'
             }`}
           >
-            All Categories
+            {t('catalog.allCategories')}
           </button>
           {categories.filter(c => c.level_depth <= 2).map((cat) => (
             <button
@@ -188,6 +190,8 @@ export const CatalogView: React.FC = () => {
           onClose={() => setShowFilterDialog(false)}
           onUpdateFilter={(k, v) => setFilters((p) => ({ ...p, [k]: v }))}
           onResetFilters={() => setFilters(DEFAULT_CATALOG_FILTERS)}
+          matchCount={filteredItems.length}
+          totalCount={items.length}
         />
       )}
 

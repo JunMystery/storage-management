@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Server, Package, Copy, Check, Eye, Plus, Cpu, Zap, Edit2 } from 'lucide-react';
+import { Server, Package, Cpu, Check, Copy, Eye, Zap, Edit2 } from 'lucide-react';
 import { Item } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 
 interface CatalogTableProps {
   items: Item[];
@@ -28,60 +30,43 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
     setTimeout(() => setCopiedSku(null), 1500);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center p-12 bg-surface rounded-2xl border border-border">
-        <div className="flex items-center space-x-3 text-slate-400">
-          <div className="w-5 h-5 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-mono">{t('common.loading')}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (items.length === 0) {
-    return (
-      <div className="text-center py-16 px-4 bg-surface rounded-2xl border border-border">
-        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto mb-3 border border-emerald-500/20">
-          <Server className="w-6 h-6" />
-        </div>
-        <h3 className="text-sm font-bold text-foreground mb-1">{t('catalog.emptyTitle')}</h3>
-        <p className="text-xs text-slate-400 max-w-sm mx-auto mb-4">{t('catalog.emptySubtitle')}</p>
-        <button
-          onClick={onOpenCreate}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('catalog.declareNew')}</span>
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-sm">
+    <div className="table-container">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr className="border-b border-border bg-surface-elevated text-slate-400 font-semibold select-none">
-              <th className="py-3 px-3.5">{t('catalog.tableType')}</th>
-              <th className="py-3 px-3.5">{t('catalog.tableSku')}</th>
-              <th className="py-3 px-3.5">{t('catalog.tableName')}</th>
-              <th className="py-3 px-3.5">{t('catalog.tableCategory')}</th>
-              <th className="py-3 px-3.5">{t('catalog.tableSpecs')}</th>
-              <th className="py-3 px-3.5 text-right">{t('catalog.tableStockOnHand')}</th>
-              <th className="py-3 px-3.5 text-right">{t('catalog.tableActions')}</th>
+          <thead className="table-head-row">
+            <tr>
+              <th className="table-head-cell">{t('catalog.tableType')}</th>
+              <th className="table-head-cell">{t('catalog.tableSku')}</th>
+              <th className="table-head-cell">{t('catalog.tableName')}</th>
+              <th className="table-head-cell">{t('catalog.tableCategory')}</th>
+              <th className="table-head-cell">{t('catalog.tableSpecs')}</th>
+              <th className="table-head-cell text-right">{t('catalog.tableStockOnHand')}</th>
+              <th className="table-head-cell text-right">{t('catalog.tableActions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
-            {items.map((item) => {
-              const isAsset = item.is_serialized;
-              return (
-                <tr
-                  key={item.id}
-                  onClick={() => onSelectItem(item)}
-                  className="hover:bg-surface-elevated/60 transition cursor-pointer group"
-                >
+            {isLoading ? (
+              <TableSkeleton columns={7} rows={6} />
+            ) : items.length === 0 ? (
+              <TableEmptyState
+                colSpan={7}
+                icon={<Server className="w-6 h-6 text-emerald-400" />}
+                title={t('catalog.emptyTitle')}
+                description={t('catalog.emptySubtitle')}
+                actionLabel={t('catalog.declareNew')}
+                onAction={onOpenCreate}
+              />
+            ) : (
+              items.map((item, rIdx) => {
+                const isAsset = item.is_serialized;
+                return (
+                  <tr
+                    key={item.id}
+                    onClick={() => onSelectItem(item)}
+                    style={{ animationDelay: `${Math.min(rIdx * 25, 200)}ms` }}
+                    className="hover:bg-surface-elevated/70 transition-colors cursor-pointer group animate-row-enter"
+                  >
                   <td className="py-3 px-3.5 whitespace-nowrap">
                     {isAsset ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
@@ -178,8 +163,9 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
                   </td>
                 </tr>
               );
-            })}
-          </tbody>
+            })
+          )}
+        </tbody>
         </table>
       </div>
     </div>

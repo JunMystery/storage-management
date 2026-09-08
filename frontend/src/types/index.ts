@@ -52,6 +52,8 @@ export type AssetStatus =
 export interface Asset {
   id: string;
   item_id?: string;
+  category_id?: string;
+  category_path?: string;
   asset_tag: string;
   serial_number: string;
   barcode?: string;

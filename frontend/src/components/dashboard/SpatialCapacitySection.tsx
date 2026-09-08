@@ -34,7 +34,7 @@ export const SpatialCapacitySection: React.FC<SpatialCapacitySectionProps> = ({
 
       <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {roomNodes.length === 0 ? (
-          <div className="col-span-full text-center py-6 text-slate-400 text-xs">No spatial rooms configured yet.</div>
+          <div className="col-span-full text-center py-6 text-slate-400 text-xs">{t('dashboard.noRoomsConfigured')}</div>
         ) : (
           roomNodes.slice(0, 6).map((room) => {
             const roomAssets = assets.filter((a) => a.location_id === room.id);
@@ -48,7 +48,7 @@ export const SpatialCapacitySection: React.FC<SpatialCapacitySectionProps> = ({
                 <div className="flex justify-between items-center text-xs mb-2">
                   <span className="font-bold text-foreground truncate group-hover:text-emerald-400 transition-colors">{room.name}</span>
                   <span className="font-mono text-emerald-400 font-bold text-[11px] shrink-0 ml-1">
-                    {roomAssets.length} assets
+                    {t('dashboard.assetsCount', { count: roomAssets.length })}
                   </span>
                 </div>
                 <div className="w-full bg-surface-light border border-border/40 h-1.5 rounded-full overflow-hidden">

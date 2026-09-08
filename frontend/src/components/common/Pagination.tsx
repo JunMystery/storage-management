@@ -48,19 +48,19 @@ export const Pagination: React.FC<PaginationProps> = ({
   };
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-2.5 bg-surface-elevated/40 border-t border-border text-xs text-slate-400 select-none">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 bg-surface-elevated/40 border-t border-border/80 text-xs text-slate-400 select-none backdrop-blur-sm">
       {/* Left Item Counter */}
       <div className="flex items-center space-x-2">
-        <span>
+        <span className="text-slate-400">
           {t('common.showing')}{' '}
-          <span className="font-mono font-semibold text-white">{startIndex + 1}</span>-
-          <span className="font-mono font-semibold text-white">{endIndex}</span> {t('common.of')}{' '}
-          <span className="font-mono font-semibold text-emerald-400">{totalItems}</span> {t('common.records')}
+          <span className="font-mono font-bold text-foreground">{startIndex + 1}</span>-
+          <span className="font-mono font-bold text-foreground">{endIndex}</span> {t('common.of')}{' '}
+          <span className="font-mono font-bold text-emerald-400">{totalItems}</span> {t('common.records')}
         </span>
 
         {onPageSizeChange && (
-          <div className="hidden md:flex items-center space-x-1.5 ml-3 pl-3 border-l border-slate-700">
-            <span className="text-[11px] text-slate-500 whitespace-nowrap">{t('common.perPage')}</span>
+          <div className="hidden md:flex items-center space-x-2 ml-3 pl-3 border-l border-border/80">
+            <span className="text-[11px] text-slate-500 whitespace-nowrap">{t('common.perPage')}:</span>
             <div className="w-20">
               <ComboBox
                 size="sm"
@@ -78,12 +78,12 @@ export const Pagination: React.FC<PaginationProps> = ({
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center space-x-1.5">
         {/* Previous Button */}
         <button
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className="p-1.5 rounded-lg border border-border text-slate-400 hover:text-white hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition"
+          className="p-1.5 rounded-xl border border-border/80 text-slate-400 hover:text-foreground hover:bg-surface-elevated hover:border-emerald-500/40 disabled:opacity-25 disabled:pointer-events-none transition-all active:scale-95 shadow-sm"
           title={t('common.previous')}
         >
           <ChevronLeft className="w-4 h-4" />
@@ -93,17 +93,17 @@ export const Pagination: React.FC<PaginationProps> = ({
         <div className="flex items-center space-x-1">
           {getPageNumbers().map((p, idx) =>
             p === '...' ? (
-              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-600">
+              <span key={`ellipsis-${idx}`} className="px-2 py-1 text-slate-600 font-mono text-xs">
                 ...
               </span>
             ) : (
               <button
                 key={`page-${p}`}
                 onClick={() => onPageChange(Number(p))}
-                className={`min-w-7 h-7 px-2 flex items-center justify-center rounded-lg text-xs font-mono font-semibold transition ${
+                className={`min-w-7 h-7 px-2 flex items-center justify-center rounded-xl text-xs font-mono font-semibold transition-all duration-150 active:scale-90 ${
                   currentPage === p
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-surface-elevated border border-border'
+                    ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20 ring-1 ring-emerald-400/50 scale-105'
+                    : 'text-slate-400 hover:text-foreground hover:bg-surface-elevated border border-border/70 hover:border-emerald-500/30'
                 }`}
               >
                 {p}
@@ -116,7 +116,7 @@ export const Pagination: React.FC<PaginationProps> = ({
         <button
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className="p-1.5 rounded-lg border border-border text-slate-400 hover:text-white hover:bg-surface-elevated disabled:opacity-30 disabled:pointer-events-none transition"
+          className="p-1.5 rounded-xl border border-border/80 text-slate-400 hover:text-foreground hover:bg-surface-elevated hover:border-emerald-500/40 disabled:opacity-25 disabled:pointer-events-none transition-all active:scale-95 shadow-sm"
           title={t('common.next')}
         >
           <ChevronRight className="w-4 h-4" />

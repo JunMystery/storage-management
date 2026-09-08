@@ -17,27 +17,27 @@ INSERT OR IGNORE INTO locations (id, parent_id, name, location_type, code, barco
 ('loc-bin-b01', 'loc-room-2', 'Bin B01 - Patch Cables', 'bin', 'BIN-01', 'LOC-BN-001', 2, 3, '/loc-fac-1/loc-room-2/loc-bin-b01', 'US-WEST Data Center Alpha / Staging & Parts Depot / Bin B01 - Patch Cables', 100, 2, 1);
 
 -- 2. Serialized Hardware Assets & 42U Rack Allocations
-INSERT OR IGNORE INTO assets (id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, location_id, rack_unit_start, rack_unit_height, rack_face, status, condition, warranty_expiry, notes) VALUES
+INSERT OR IGNORE INTO assets (id, category_id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type, form_factor_u, location_id, rack_unit_start, rack_unit_height, rack_face, status, condition, warranty_expiry, notes) VALUES
 -- Rack A01 (Row A - Compute)
-('ast-101', 'TAG-10001', 'SN-DELL-R750-001', 'BC-AST-10001', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a01', 1, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 01'),
-('ast-102', 'TAG-10002', 'SN-DELL-R750-002', 'BC-AST-10002', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a01', 3, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 02'),
-('ast-103', 'TAG-10003', 'SN-HPE-DL380-001', 'BC-AST-10003', 'HPE', 'ProLiant DL380 Gen10 Plus (2x EPYC 7763)', 'server', 2, 'loc-rack-a01', 5, 2, 'front', 'deployed', 'good', '2027-12-31', 'Database Cluster Host A'),
-('ast-104', 'TAG-10004', 'SN-ARISTA-7050-01', 'BC-AST-10004', 'Arista Networks', '7050SX3-48YC8 48x 25G SFP28 + 8x 100G Spine', 'switch', 1, 'loc-rack-a01', 41, 1, 'front', 'deployed', 'new', '2029-01-15', 'Top-of-Rack Switch A01-Spine1'),
-('ast-105', 'TAG-10005', 'SN-APC-3000VA-01', 'BC-AST-10005', 'APC Schneider', 'Smart-UPS SRT 3000VA RM 208V', 'pdu', 2, 'loc-rack-a01', 39, 2, 'front', 'deployed', 'good', '2026-11-20', 'Rack A01 Primary Redundant UPS'),
+('ast-101', 'cat-cmp-srv', 'TAG-10001', 'SN-DELL-R750-001', 'BC-AST-10001', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a01', 1, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 01'),
+('ast-102', 'cat-cmp-srv', 'TAG-10002', 'SN-DELL-R750-002', 'BC-AST-10002', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a01', 3, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 02'),
+('ast-103', 'cat-cmp-srv', 'TAG-10003', 'SN-HPE-DL380-001', 'BC-AST-10003', 'HPE', 'ProLiant DL380 Gen10 Plus (2x EPYC 7763)', 'server', 2, 'loc-rack-a01', 5, 2, 'front', 'deployed', 'good', '2027-12-31', 'Database Cluster Host A'),
+('ast-104', 'cat-net-sw',  'TAG-10004', 'SN-ARISTA-7050-01', 'BC-AST-10004', 'Arista Networks', '7050SX3-48YC8 48x 25G SFP28 + 8x 100G Spine', 'switch', 1, 'loc-rack-a01', 41, 1, 'front', 'deployed', 'new', '2029-01-15', 'Top-of-Rack Switch A01-Spine1'),
+('ast-105', 'cat-fac-pwr', 'TAG-10005', 'SN-APC-3000VA-01', 'BC-AST-10005', 'APC Schneider', 'Smart-UPS SRT 3000VA RM 208V', 'pdu', 2, 'loc-rack-a01', 39, 2, 'front', 'deployed', 'good', '2026-11-20', 'Rack A01 Primary Redundant UPS'),
 
 -- Rack A02 (Row A - Compute)
-('ast-106', 'TAG-10006', 'SN-DELL-R750-003', 'BC-AST-10006', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a02', 1, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 03'),
-('ast-107', 'TAG-10007', 'SN-CSCO-UCS-001', 'BC-AST-10007', 'Cisco', 'UCS C220 M6 Rack Server (1U Dual Xeon)', 'server', 1, 'loc-rack-a02', 3, 1, 'front', 'deployed', 'good', '2027-09-15', 'Edge Gateway Ingress Router'),
-('ast-108', 'TAG-10008', 'SN-ARISTA-7050-02', 'BC-AST-10008', 'Arista Networks', '7050SX3-48YC8 48x 25G SFP28 + 8x 100G Spine', 'switch', 1, 'loc-rack-a02', 41, 1, 'front', 'deployed', 'new', '2029-01-15', 'Top-of-Rack Switch A02-Spine2'),
+('ast-106', 'cat-cmp-srv', 'TAG-10006', 'SN-DELL-R750-003', 'BC-AST-10006', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 'loc-rack-a02', 1, 2, 'front', 'deployed', 'new', '2028-06-30', 'Primary Kubernetes Worker Node 03'),
+('ast-107', 'cat-cmp-srv', 'TAG-10007', 'SN-CSCO-UCS-001', 'BC-AST-10007', 'Cisco', 'UCS C220 M6 Rack Server (1U Dual Xeon)', 'server', 1, 'loc-rack-a02', 3, 1, 'front', 'deployed', 'good', '2027-09-15', 'Edge Gateway Ingress Router'),
+('ast-108', 'cat-net-sw',  'TAG-10008', 'SN-ARISTA-7050-02', 'BC-AST-10008', 'Arista Networks', '7050SX3-48YC8 48x 25G SFP28 + 8x 100G Spine', 'switch', 1, 'loc-rack-a02', 41, 1, 'front', 'deployed', 'new', '2029-01-15', 'Top-of-Rack Switch A02-Spine2'),
 
 -- Rack B01 (Row B - Storage)
-('ast-109', 'TAG-10009', 'SN-NETAPP-A400-01', 'BC-AST-10009', 'NetApp', 'AFF A400 All-Flash Array Controller (4U NVMe)', 'storage', 4, 'loc-rack-b01', 1, 4, 'front', 'deployed', 'new', '2028-10-10', 'SAN Central Block Storage Pool'),
-('ast-110', 'TAG-10010', 'SN-PURE-FLASHA-01', 'BC-AST-10010', 'Pure Storage', 'FlashArray//X50R3 DirectFlash 24x 18.3TB', 'storage', 3, 'loc-rack-b01', 5, 3, 'front', 'deployed', 'new', '2029-03-01', 'Fast Tier-0 NVMe Analytics Storage'),
-('ast-111', 'TAG-10011', 'SN-CSCO-N9K-001', 'BC-AST-10011', 'Cisco Systems', 'Nexus 93180YC-FX3 48p 1/10/25G SFP28 + 6p 100G', 'switch', 1, 'loc-rack-b01', 41, 1, 'front', 'deployed', 'new', '2028-04-18', 'Core SAN Interconnect Switch'),
+('ast-109', 'cat-cmp-str', 'TAG-10009', 'SN-NETAPP-A400-01', 'BC-AST-10009', 'NetApp', 'AFF A400 All-Flash Array Controller (4U NVMe)', 'storage', 4, 'loc-rack-b01', 1, 4, 'front', 'deployed', 'new', '2028-10-10', 'SAN Central Block Storage Pool'),
+('ast-110', 'cat-cmp-str', 'TAG-10010', 'SN-PURE-FLASHA-01', 'BC-AST-10010', 'Pure Storage', 'FlashArray//X50R3 DirectFlash 24x 18.3TB', 'storage', 3, 'loc-rack-b01', 5, 3, 'front', 'deployed', 'new', '2029-03-01', 'Fast Tier-0 NVMe Analytics Storage'),
+('ast-111', 'cat-net-sw',  'TAG-10011', 'SN-CSCO-N9K-001', 'BC-AST-10011', 'Cisco Systems', 'Nexus 93180YC-FX3 48p 1/10/25G SFP28 + 6p 100G', 'switch', 1, 'loc-rack-b01', 41, 1, 'front', 'deployed', 'new', '2028-04-18', 'Core SAN Interconnect Switch'),
 
 -- Unassigned Assets in Staging Depot
-('ast-112', 'TAG-10012', 'SN-DELL-R650-SPARE', 'BC-AST-10012', 'Dell Technologies', 'PowerEdge R650 1U Compute (Cold Spare)', 'server', 1, 'loc-room-2', NULL, 1, 'front', 'in_stock', 'new', '2028-12-01', 'Hot standby spare server'),
-('ast-113', 'TAG-10013', 'SN-INTEL-NIC-100G', 'BC-AST-10013', 'Intel', 'E810-CQDA2 Dual-Port 100GbE PCIe Adapter', 'other', 1, 'loc-shelf-s2', NULL, 1, 'front', 'in_stock', 'new', '2027-05-10', 'Unboxed spare NIC card');
+('ast-112', 'cat-cmp-srv', 'TAG-10012', 'SN-DELL-R650-SPARE', 'BC-AST-10012', 'Dell Technologies', 'PowerEdge R650 1U Compute (Cold Spare)', 'server', 1, 'loc-room-2', NULL, 1, 'front', 'in_stock', 'new', '2028-12-01', 'Hot standby spare server'),
+('ast-113', 'cat-cmp-srv', 'TAG-10013', 'SN-INTEL-NIC-100G', 'BC-AST-10013', 'Intel', 'E810-CQDA2 Dual-Port 100GbE PCIe Adapter', 'other', 1, 'loc-shelf-s2', NULL, 1, 'front', 'in_stock', 'new', '2027-05-10', 'Unboxed spare NIC card');
 
 -- 3. Consumables & Stock Inventory SKUs
 INSERT OR IGNORE INTO items (id, sku, name, category, category_id, is_serialized, unit_of_measure, min_stock_alert, max_stock_level) VALUES

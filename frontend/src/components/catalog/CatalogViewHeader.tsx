@@ -1,6 +1,7 @@
 import React from 'react';
-import { Library, Plus, Filter, Search, RefreshCw, FileSpreadsheet, Network } from 'lucide-react';
+import { BookOpen, Plus, FileSpreadsheet, RefreshCw, Search, Network } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { FilterTriggerButton } from '../common/FilterTriggerButton';
 
 interface CatalogViewHeaderProps {
   totalCount: number;
@@ -32,7 +33,7 @@ export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
       {/* Title & Count Badge */}
       <div className="flex items-center space-x-2.5">
         <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <Library className="w-5 h-5" />
+          <BookOpen className="w-5 h-5" />
         </div>
         <div>
           <div className="flex items-center space-x-2">
@@ -62,22 +63,11 @@ export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
           />
         </div>
 
-        <button
+        <FilterTriggerButton
+          activeCount={activeFilterCount}
           onClick={onOpenFilterDialog}
-          className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-xl text-xs font-semibold shadow transition ${
-            activeFilterCount > 0
-              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-emerald-500/30'
-              : 'bg-surface-elevated hover:bg-surface text-foreground border-border'
-          }`}
-        >
-          <Filter className="w-4 h-4 text-emerald-400" />
-          <span>{t('common.filter')}</span>
-          {activeFilterCount > 0 && (
-            <span className="px-1.5 py-0.2 bg-emerald-500 text-slate-950 font-bold rounded-full text-[10px]">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+          shortcutHint="F"
+        />
 
         {onNavigateCategories && (
           <button

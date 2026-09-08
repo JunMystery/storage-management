@@ -48,6 +48,7 @@ func main() {
 			"004_continuous_uom_and_spools.sql",
 			"005_catalog_hardware_models.sql",
 			"006_categories_taxonomy.sql",
+			"007_add_asset_category_id.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)

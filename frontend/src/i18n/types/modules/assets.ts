@@ -14,6 +14,9 @@ export interface AssetsTranslations {
   barcode: string;
   manufacturer: string;
   model: string;
+  category: string;
+  selectCategory: string;
+  allCategories: string;
   deviceType: string;
   formFactor: string;
   powerWatts: string;

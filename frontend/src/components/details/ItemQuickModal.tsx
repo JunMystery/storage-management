@@ -45,7 +45,7 @@ export const ItemQuickModal: React.FC = () => {
         <div className="p-5 space-y-3 text-xs">
           <div>
             <h3 className="font-semibold text-white text-sm">{activeItem.name}</h3>
-            <p className="text-slate-400 text-[11px] mt-0.5 capitalize">{activeItem.category || 'General'}</p>
+            <p className="text-slate-400 text-[11px] mt-0.5 capitalize">{activeItem.category_path || activeItem.category || 'General'}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2.5 pt-2">

@@ -41,6 +41,9 @@ func (h *AssetHandler) List(w http.ResponseWriter, r *http.Request) {
 	if d := q.Get("device_type"); d != "" {
 		filter.DeviceType = &d
 	}
+	if cat := q.Get("category_id"); cat != "" {
+		filter.CategoryID = &cat
+	}
 	if search := q.Get("search"); search != "" {
 		filter.SearchQuery = &search
 	}

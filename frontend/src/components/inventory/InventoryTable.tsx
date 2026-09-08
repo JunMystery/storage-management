@@ -2,6 +2,8 @@ import React from 'react';
 import { Item } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 import { Package, ArrowUpDown, PackageMinus, PackagePlus, Info, Copy } from 'lucide-react';
 import { formatStockQty, formatSpoolBreakdown } from '../../lib/formatUom';
 import { useI18n } from '../../i18n/useI18n';
@@ -88,23 +90,18 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
               <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border text-foreground">
+          <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <tr>
-                <td colSpan={6} className="text-center py-12 text-slate-400">
-                  <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                  {t('inventory.loadingCatalog')}
-                </td>
-              </tr>
+              <TableSkeleton columns={6} rows={7} />
             ) : totalItems === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-12 text-slate-400">
-                  <Package className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  {t('inventory.noItemsFound')}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={6}
+                icon={<Package className="w-6 h-6 text-emerald-400" />}
+                title={t('inventory.noItemsFound') || 'No Items Found'}
+                description={t('modules.inventory.subtitle')}
+              />
             ) : (
-              paginatedItems.map((item) => {
+              paginatedItems.map((item, rIdx) => {
                 const maxCap = item.max_stock_level > 0 ? item.max_stock_level : 100;
                 const pct = Math.min(100, Math.round((item.total_on_hand / maxCap) * 100));
                 const isLow = item.total_on_hand <= item.min_stock_alert && item.total_on_hand > 0;
@@ -116,15 +113,16 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                     key={item.id}
                     onClick={() => onSelectItem?.(item)}
                     onContextMenu={(e) => openContextMenu(e, getItemRowActions(item), item.sku)}
-                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
+                    style={{ animationDelay: `${Math.min(rIdx * 30, 240)}ms` }}
+                    className="hover:bg-surface-elevated/70 transition-colors cursor-pointer group select-none animate-row-enter"
                   >
                     <td className="px-4 py-3.5">
                       <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{item.sku}</div>
                       <div className="text-foreground font-medium mt-0.5">{item.name}</div>
                     </td>
                     <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-surface-elevated text-foreground font-medium border border-border text-[11px]">
-                        {item.category || 'General'}
+                      <span className="px-2.5 py-1 rounded-full bg-surface-elevated text-foreground font-medium border border-border text-[11px]" title={item.category_path || item.category}>
+                        {item.category_path || item.category || 'General'}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 min-w-[160px]">

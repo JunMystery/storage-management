@@ -22,6 +22,8 @@ const (
 type Asset struct {
 	ID              string      `json:"id"`
 	ItemID          *string     `json:"item_id,omitempty"`
+	CategoryID      *string     `json:"category_id,omitempty"`
+	CategoryPath    string      `json:"category_path,omitempty"`
 	AssetTag        string      `json:"asset_tag"`
 	SerialNumber    string      `json:"serial_number"`
 	Barcode         string      `json:"barcode,omitempty"`
@@ -56,6 +58,7 @@ type AssetFilter struct {
 	LocationID   *string
 	Manufacturer *string
 	DeviceType   *string
+	CategoryID   *string
 	SearchQuery  *string
 	Limit        int
 	Offset       int

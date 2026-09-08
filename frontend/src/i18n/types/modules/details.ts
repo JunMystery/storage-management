@@ -28,4 +28,20 @@ export interface DetailsTranslations {
   stockLocationNotice: string;
   depotStockNotice: string;
   auditHistoryLive: string;
+  tabAuditTrail: string;
+  primaryIp: string;
+  primaryMac: string;
+  managementIp: string;
+  managementMac: string;
+  mountDevice: string;
+  unmountDevice: string;
+  relocateAsset: string;
+  hardwareProfile: string;
+  networkProfile: string;
+  rackLocationBadge: string;
+  unmountedNotice: string;
+  orderLifecycle: string;
+  orderLifecycleDesc: string;
+  spatialRoute: string;
+  close: string;
 }

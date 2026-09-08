@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AlertCircle, Package, Layers } from 'lucide-react';
 import { request } from '../../lib/api';
+import { categoryApi } from '../../lib/categoryApi';
+import { Category } from '../../types';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
 
 interface CreateItemModalProps {
   isOpen: boolean;
+  categoriesList?: Category[];
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -42,10 +45,12 @@ const PACKAGE_UNIT_OPTIONS: ComboBoxOption[] = [
   { value: 'reel', label: 'reel (Drum / Drum Reels)' },
 ];
 
-export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClose, onSuccess }) => {
+export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, categoriesList, onClose, onSuccess }) => {
   const { t } = useI18n();
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
+  const [categories, setCategories] = useState<Category[]>(categoriesList || []);
+  const [categoryId, setCategoryId] = useState('');
   const [category, setCategory] = useState('Transceivers');
   const [unitOfMeasure, setUnitOfMeasure] = useState('pcs');
   const [packageUnit, setPackageUnit] = useState('none');
@@ -54,6 +59,49 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
   const [maxStockLevel, setMaxStockLevel] = useState(100);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (categoriesList && categoriesList.length > 0) {
+      setCategories(categoriesList);
+      if (!categoryId) {
+        setCategoryId(categoriesList[0].id);
+        setCategory(categoriesList[0].name);
+      }
+    } else {
+      categoryApi
+        .listFlat()
+        .then((cats) => {
+          setCategories(cats || []);
+          if (cats && cats.length > 0 && !categoryId) {
+            setCategoryId(cats[0].id);
+            setCategory(cats[0].name);
+          }
+        })
+        .catch(() => {});
+    }
+  }, [categoriesList]);
+
+  const categoryOptions: ComboBoxOption[] =
+    categories.length > 0
+      ? categories
+          .filter((c) => c.classification === 'consumable' || c.classification === 'spares' || c.classification === 'general' || !c.classification)
+          .map((c) => ({
+            value: c.id,
+            label: c.name,
+            sublabel: c.name_path,
+          }))
+      : CATEGORY_OPTIONS;
+
+  const handleCategoryChange = (val: string) => {
+    const selected = categories.find((c) => c.id === val);
+    if (selected) {
+      setCategoryId(selected.id);
+      setCategory(selected.name);
+    } else {
+      setCategoryId('');
+      setCategory(val);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +118,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
           sku: sku.trim(),
           name: name.trim(),
           category,
+          category_id: categoryId || undefined,
           unit_of_measure: unitOfMeasure,
           package_unit: packageUnit !== 'none' ? packageUnit : undefined,
           package_size: packageUnit !== 'none' ? Number(packageSize) : 0,
@@ -140,10 +189,11 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, onClos
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.category')}</label>
             <ComboBox
-              options={CATEGORY_OPTIONS}
-              value={category}
-              onChange={setCategory}
+              options={categoryOptions}
+              value={categoryId || category}
+              onChange={handleCategoryChange}
               placeholder={t('common.selectOption')}
+              searchPlaceholder={t('modules.assets.selectCategory') || 'Search category...'}
             />
           </div>
         </div>

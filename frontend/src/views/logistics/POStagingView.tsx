@@ -60,7 +60,7 @@ export const POStagingView: React.FC = () => {
 
   const handleAddLine = () => {
     const found = itemsCatalog.find((i) => i.sku === selectedSku);
-    const name = found ? found.name : selectedSku || 'Custom Hardware Device';
+    const name = found ? found.name : selectedSku || t('procurement.customHardwareDevice');
     const newLine: StagedLine = {
       id: Math.random().toString(36).substr(2, 9),
       sku: selectedSku || 'SKU-CUSTOM',

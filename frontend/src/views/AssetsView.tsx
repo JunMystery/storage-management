@@ -1,23 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Asset, Location } from '../types';
+import { Asset, Location, Category } from '../types';
 import { request } from '../lib/api';
+import { categoryApi } from '../lib/categoryApi';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
 import { useEntityDetail } from '../components/details/useEntityDetail';
 import { useAssetSelection } from '../hooks/useAssetSelection';
-import { BatchDeviceModal } from '../components/BatchDeviceModal';
-import { MountAssetModal } from '../components/MountAssetModal';
-import { RelocateAssetModal } from '../components/RelocateAssetModal';
-import { POInboundAssetModal } from '../components/procurement/POInboundAssetModal';
-import { CreateCatalogItemModal } from '../components/catalog/CreateCatalogItemModal';
+import { useI18n } from '../i18n/useI18n';
+import { AssetModalsHost } from '../components/asset/AssetModalsHost';
 import { AssetsViewHeader } from '../components/asset/AssetsViewHeader';
 import { AssetBulkActionBar } from '../components/asset/AssetBulkActionBar';
-import { AssetBulkStatusModal } from '../components/asset/AssetBulkStatusModal';
 import { AssetSerializedTable } from '../components/asset/AssetSerializedTable';
 import { AssetFormView } from './details/AssetFormView';
 import { AssetDetailView } from './details/AssetDetailView';
 import {
-  AssetFilterDialog,
   AssetFilterState,
   DEFAULT_ASSET_FILTERS,
   countActiveAssetFilters,
@@ -28,10 +24,13 @@ const ASSET_EXTRACTORS = [
 ];
 
 export const AssetsView: React.FC = () => {
+  const { t } = useI18n();
   const { consumePendingFilters } = useAppNavigation();
   const { registerNavigationHandlers } = useEntityDetail();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -61,13 +60,15 @@ export const AssetsView: React.FC = () => {
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [locRes, assetsRes] = await Promise.all([
+      const [locRes, assetsRes, catsRes] = await Promise.all([
         request<Location[]>('/api/v1/locations/tree'),
         request<Asset[]>('/api/v1/assets'),
+        categoryApi.listFlat().catch(() => []),
       ]);
       const assetList = assetsRes || [];
       setLocations(locRes || []);
       setAssets(assetList);
+      setCategories(catsRes || []);
 
       if (selectedAsset) {
         const updated = assetList.find((a) => a.id === selectedAsset.id);
@@ -104,6 +105,22 @@ export const AssetsView: React.FC = () => {
     if (filters.locationId !== '') {
       result = result.filter((a) => a.location_id === filters.locationId);
     }
+    if (selectedCategoryId !== 'all') {
+      const selectedCat = categories.find((c) => c.id === selectedCategoryId);
+      if (selectedCat) {
+        result = result.filter(
+          (a) =>
+            a.category_id === selectedCategoryId ||
+            (a.category_path && a.category_path.startsWith(selectedCat.name_path))
+        );
+      }
+    } else if (filters.categoryId !== 'all') {
+      result = result.filter(
+        (a) =>
+          a.category_id === filters.categoryId ||
+          (a.category_path && a.category_path.includes(filters.categoryId))
+      );
+    }
     if (filters.formFactorU !== 'all') {
       const u = Number(filters.formFactorU);
       result = result.filter((a) => (u >= 8 ? (a.rack_unit_height || 1) >= 8 : a.rack_unit_height === u));
@@ -113,7 +130,7 @@ export const AssetsView: React.FC = () => {
       result = result.filter((a) => a.manufacturer && a.manufacturer.toLowerCase().includes(m));
     }
     return searchCollection(result, searchQuery, ASSET_EXTRACTORS);
-  }, [assets, filters, searchQuery]);
+  }, [assets, categories, selectedCategoryId, filters, searchQuery]);
 
   const {
     selectedAssetIds,
@@ -169,7 +186,7 @@ export const AssetsView: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 relative pb-16">
+    <div className="space-y-4">
       <AssetsViewHeader
         serializedCount={assets.length}
         searchQuery={searchQuery}
@@ -180,6 +197,37 @@ export const AssetsView: React.FC = () => {
         onOpenPOInboundModal={() => setShowPOInboundModal(true)}
         onOpenCreateCatalogModal={() => setIsCatalogModalOpen(true)}
       />
+
+      {/* Category Hierarchy Filter Bar */}
+      {categories.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <button
+            onClick={() => setSelectedCategoryId('all')}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              selectedCategoryId === 'all'
+                ? 'bg-emerald-500 text-white shadow-sm'
+                : 'bg-surface-elevated text-slate-300 hover:text-white border border-border'
+            }`}
+          >
+            {t('assets.allCategories')}
+          </button>
+          {categories
+            .filter((c) => c.level_depth <= 1 && (c.classification === 'equipment' || c.classification === 'general'))
+            .map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategoryId(cat.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  selectedCategoryId === cat.id
+                    ? 'bg-emerald-500 text-white shadow-sm'
+                    : 'bg-surface-elevated text-slate-300 hover:text-white border border-border'
+                }`}
+              >
+                {cat.name}
+              </button>
+            ))}
+        </div>
+      )}
 
       <AssetSerializedTable
         assets={filteredAssets}
@@ -214,81 +262,20 @@ export const AssetsView: React.FC = () => {
         onBulkDelete={handleBulkDelete}
       />
 
-      {showBulkStatusModal && (
-        <AssetBulkStatusModal
-          isOpen={showBulkStatusModal}
-          selectedAssetIds={selectedAssetIds}
-          onClose={() => setShowBulkStatusModal(false)}
-          onSuccess={() => {
-            setSelectedAssetIds([]);
-            loadData();
-          }}
-        />
-      )}
-
-      {showFilterDialog && (
-        <AssetFilterDialog
-          isOpen={showFilterDialog}
-          filters={filters}
-          locationsList={locations}
-          onClose={() => setShowFilterDialog(false)}
-          onUpdateFilter={(k, v) => setFilters((p) => ({ ...p, [k]: v }))}
-          onResetFilters={() => setFilters(DEFAULT_ASSET_FILTERS)}
-        />
-      )}
-
-      {showBatchModal && (
-        <BatchDeviceModal
-          locationsList={locations}
-          onClose={() => setShowBatchModal(false)}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showMountModal && (
-        <MountAssetModal
-          initialAsset={modalAssetTarget}
-          locationsList={locations}
-          onClose={() => {
-            setShowMountModal(false);
-            setModalAssetTarget(null);
-          }}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showRelocateModal && (
-        <RelocateAssetModal
-          initialAsset={modalAssetTarget}
-          initialAssetIds={selectedAssetIds}
-          locationsList={locations}
-          onClose={() => {
-            setShowRelocateModal(false);
-            setModalAssetTarget(null);
-          }}
-          onSuccess={() => {
-            setSelectedAssetIds([]);
-            loadData();
-          }}
-        />
-      )}
-
-      {showPOInboundModal && (
-        <POInboundAssetModal
-          isOpen={showPOInboundModal}
-          onClose={() => setShowPOInboundModal(false)}
-          onSuccess={loadData}
-        />
-      )}
-
-      {isCatalogModalOpen && (
-        <CreateCatalogItemModal
-          isOpen={isCatalogModalOpen}
-          initialType="asset_model"
-          onClose={() => setIsCatalogModalOpen(false)}
-          onSuccess={loadData}
-        />
-      )}
+      <AssetModalsHost
+        locations={locations} categories={categories}
+        showFilterDialog={showFilterDialog} setShowFilterDialog={setShowFilterDialog}
+        filters={filters} setFilters={setFilters}
+        showBatchModal={showBatchModal} setShowBatchModal={setShowBatchModal}
+        showMountModal={showMountModal} setShowMountModal={setShowMountModal}
+        showRelocateModal={showRelocateModal} setShowRelocateModal={setShowRelocateModal}
+        showPOInboundModal={showPOInboundModal} setShowPOInboundModal={setShowPOInboundModal}
+        isCatalogModalOpen={isCatalogModalOpen} setIsCatalogModalOpen={setIsCatalogModalOpen}
+        showBulkStatusModal={showBulkStatusModal} setShowBulkStatusModal={setShowBulkStatusModal}
+        modalAssetTarget={modalAssetTarget} setModalAssetTarget={setModalAssetTarget}
+        selectedAssetIds={selectedAssetIds} setSelectedAssetIds={setSelectedAssetIds}
+        onRefresh={loadData} matchCount={filteredAssets.length} totalCount={assets.length}
+      />
     </div>
   );
 };

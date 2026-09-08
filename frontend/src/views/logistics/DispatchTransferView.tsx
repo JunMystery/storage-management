@@ -74,7 +74,7 @@ export const DispatchTransferView: React.FC = () => {
               type: 'asset',
               identifier: a.asset_tag,
               name: `${a.manufacturer || ''} ${a.model_name || 'Hardware Asset'}`.trim(),
-              originLocation: a.location_id || 'Current Location',
+              originLocation: a.location_id || t('transactions.origin'),
               availableStock: 1,
               unit: 'unit',
               selected: true,
@@ -92,7 +92,7 @@ export const DispatchTransferView: React.FC = () => {
               type: 'consumable',
               identifier: i.sku,
               name: i.name,
-              originLocation: 'Storage Depot',
+              originLocation: t('transactions.origin'),
               availableStock: i.total_on_hand || 100,
               unit: i.unit_of_measure || 'units',
               selected: true,
@@ -197,7 +197,7 @@ export const DispatchTransferView: React.FC = () => {
           dest_location_id: r.destinationLocationId || locations[0]?.id || '',
           quantity: r.type === 'asset' ? 1 : r.transferQty,
         })),
-        reason: 'Consolidated Relocation Session',
+        reason: t('transactions.relocation'),
       });
 
       if (soundEnabled) {

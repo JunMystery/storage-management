@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from './context/AuthContext';
+import { useI18n } from './i18n/useI18n';
 import { NavigationProvider, useAppNavigation } from './context/NavigationContext';
 import { Sidebar } from './components/Sidebar';
 import { DashboardView } from './views/DashboardView';
@@ -25,6 +26,7 @@ import { TransactionQuickModal } from './components/details/TransactionQuickModa
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const { t } = useI18n();
   const { currentView, navigateToView } = useAppNavigation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
@@ -33,7 +35,7 @@ export const AppContent: React.FC = () => {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <span className="text-xs text-slate-400 font-mono">Initializing Storage Engine...</span>
+          <span className="text-xs text-slate-400 font-mono">{t('common.initializingEngine')}</span>
         </div>
       </div>
     );

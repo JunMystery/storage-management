@@ -1,6 +1,7 @@
 import React from 'react';
-import { Location } from '../../types';
+import { Location, Category } from '../../types';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface AssetIdentityFieldsProps {
   assetTag: string;
@@ -13,6 +14,9 @@ interface AssetIdentityFieldsProps {
   setModelName: (v: string) => void;
   deviceType: string;
   setDeviceType: (v: string) => void;
+  categoryId?: string;
+  setCategoryId?: (v: string) => void;
+  categoriesList?: Category[];
   formFactorU: number;
   setFormFactorU: (v: number) => void;
   powerWatts: number;
@@ -44,6 +48,9 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   setModelName,
   deviceType,
   setDeviceType,
+  categoryId,
+  setCategoryId,
+  categoriesList,
   formFactorU,
   setFormFactorU,
   powerWatts,
@@ -52,6 +59,17 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   setLocationId,
   locationsList,
 }) => {
+  const { t } = useI18n();
+
+  const categoryOptions: ComboBoxOption[] = [
+    { value: '', label: `(${t('common.selectOption')})` },
+    ...(categoriesList || []).map((cat) => ({
+      value: cat.id,
+      label: cat.name_path,
+      sublabel: `Code: ${cat.code}`,
+    })),
+  ];
+
   const locationOptions: ComboBoxOption[] = [
     { value: '', label: '(Unassigned Storage)' },
     ...locationsList.map((loc) => ({
@@ -65,7 +83,9 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
     <>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Asset Tag *</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.assetTag')} *
+          </label>
           <input
             type="text"
             required
@@ -76,7 +96,9 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Serial Number *</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.serialNumber')} *
+          </label>
           <input
             type="text"
             required
@@ -90,7 +112,9 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Manufacturer *</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.manufacturer')} *
+          </label>
           <input
             type="text"
             required
@@ -101,7 +125,9 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Model Name *</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.model')} *
+          </label>
           <input
             type="text"
             required
@@ -113,19 +139,49 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Device Type</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.category')}
+          </label>
+          <ComboBox
+            options={categoryOptions}
+            value={categoryId || ''}
+            onChange={(catId) => {
+              if (setCategoryId) setCategoryId(catId);
+              const found = (categoriesList || []).find((c) => c.id === catId);
+              if (found) {
+                const code = found.code.toUpperCase();
+                if (code.includes('SW')) setDeviceType('switch');
+                else if (code.includes('RT')) setDeviceType('router');
+                else if (code.includes('SRV')) setDeviceType('server');
+                else if (code.includes('STR')) setDeviceType('storage');
+                else if (code.includes('PWR') || code.includes('PDU')) setDeviceType('pdu');
+              }
+            }}
+            placeholder={t('assets.selectCategory')}
+            searchPlaceholder="Search category..."
+          />
+        </div>
+        <div>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.deviceType')}
+          </label>
           <ComboBox
             options={DEVICE_TYPE_OPTIONS}
             value={deviceType}
             onChange={setDeviceType}
-            placeholder="Select type"
+            placeholder={t('assets.deviceType')}
             searchPlaceholder="Search type..."
           />
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Form Factor (U)</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.formFactor')} (U)
+          </label>
           <input
             type="number"
             min={1}
@@ -136,10 +192,13 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Power (Watts)</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">
+            {t('assets.powerWatts')}
+          </label>
           <input
             type="number"
             min={0}
+            step={10}
             value={powerWatts}
             onChange={(e) => setPowerWatts(Number(e.target.value))}
             className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"

@@ -9,9 +9,9 @@ import (
 func (r *AssetRepo) ListByRack(ctx context.Context, rackLocationID string) ([]domain.Asset, error) {
 	query := `
 		SELECT ` + assetSelectFields + `
-		FROM assets
-		WHERE location_id = ? AND status = 'deployed'
-		ORDER BY rack_unit_start ASC
+		FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+		WHERE a.location_id = ? AND a.status = 'deployed'
+		ORDER BY a.rack_unit_start ASC
 	`
 	rows, err := r.db.QueryContext(ctx, query, rackLocationID)
 	if err != nil {
@@ -34,13 +34,13 @@ func (r *AssetRepo) GetRackCollisions(ctx context.Context, rackLocationID string
 	uEnd := uStart + uHeight - 1
 	query := `
 		SELECT ` + assetSelectFields + `
-		FROM assets
-		WHERE location_id = ?
-		  AND status = 'deployed'
-		  AND id != ?
-		  AND (rack_face = ? OR rack_face = 'both' OR ? = 'both')
-		  AND (rack_unit_start <= ?)
-		  AND ((rack_unit_start + rack_unit_height - 1) >= ?)
+		FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+		WHERE a.location_id = ?
+		  AND a.status = 'deployed'
+		  AND a.id != ?
+		  AND (a.rack_face = ? OR a.rack_face = 'both' OR ? = 'both')
+		  AND (a.rack_unit_start <= ?)
+		  AND ((a.rack_unit_start + a.rack_unit_height - 1) >= ?)
 	`
 	rows, err := r.db.QueryContext(ctx, query, rackLocationID, excludeAssetID, face, face, uEnd, uStart)
 	if err != nil {

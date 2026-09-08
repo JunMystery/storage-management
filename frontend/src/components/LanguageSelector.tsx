@@ -14,7 +14,7 @@ const ISO_LANGUAGE_BADGES: Record<SupportedLanguage, { code: string; color: stri
 };
 
 export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = false }) => {
-  const { language, setLanguage } = useI18n();
+  const { language, setLanguage, t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [coords, setCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -40,15 +40,26 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
   const toggleDropdown = () => {
     if (!isOpen && buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect();
-      const popoverWidth = 240;
-      const popoverHeight = 280;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const shouldFlip = spaceBelow < popoverHeight && rect.top > spaceBelow;
+      const popoverWidth = 210;
+      const popoverHeight = 160;
+      let top = 0;
+      let left = 0;
 
-      setCoords({
-        top: shouldFlip ? rect.top - popoverHeight - 6 : rect.bottom + 6,
-        left: Math.max(8, Math.min(rect.right - popoverWidth, window.innerWidth - popoverWidth - 8)),
-      });
+      if (compact) {
+        left = rect.right + 10;
+        top = Math.max(12, Math.min(rect.top - 40, window.innerHeight - popoverHeight - 12));
+      } else {
+        if (rect.right + 40 > window.innerWidth) {
+          left = Math.max(12, rect.right - popoverWidth);
+        } else {
+          left = Math.max(12, Math.min(rect.left, window.innerWidth - popoverWidth - 12));
+        }
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const shouldFlip = spaceBelow < popoverHeight && rect.top > spaceBelow;
+        top = shouldFlip ? rect.top - popoverHeight - 8 : rect.bottom + 8;
+      }
+
+      setCoords({ top, left });
       setSearchQuery('');
       setIsOpen(true);
     } else {
@@ -102,9 +113,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
         type="button"
         onClick={toggleDropdown}
         className={`flex items-center gap-1.5 rounded-xl border border-border bg-surface-elevated/60 hover:bg-surface-elevated text-foreground text-xs font-semibold transition active:scale-95 shadow-sm ${
-          compact ? 'p-2 justify-center' : 'px-2.5 py-1.5 w-28 max-w-[112px]'
+          compact ? 'p-2 justify-center' : 'px-2.5 py-1.5 flex-1 justify-center'
         }`}
-        title={currentLang.label}
+        title={currentLang.nativeLabel}
       >
         <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border shrink-0 ${currentBadge.color}`}>
           {currentBadge.code}
@@ -119,7 +130,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
           <div
             ref={dropdownRef}
             style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
-            className="fixed z-[99999] w-60 rounded-2xl border border-border bg-surface shadow-2xl backdrop-blur-xl py-2 overflow-hidden text-xs divide-y divide-border animate-in fade-in zoom-in-95 duration-150 select-none"
+            className="fixed z-[99999] w-52 rounded-2xl border border-border bg-surface shadow-2xl backdrop-blur-xl py-2 overflow-hidden text-xs divide-y divide-border animate-in fade-in zoom-in-95 duration-150 select-none"
           >
             {/* Search header */}
             <div className="px-2.5 pb-2">
@@ -130,7 +141,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search language..."
+                  placeholder={t('common.searchLanguage')}
                   className="w-full bg-surface-elevated border border-border rounded-xl pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 transition"
                 />
               </div>
@@ -139,11 +150,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
             {/* Language items list */}
             <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5 custom-scrollbar">
               {filteredLanguages.length === 0 ? (
-                <div className="py-6 text-center text-slate-400 text-xs">No language matched</div>
+                <div className="py-4 text-center text-slate-400 text-xs">{t('common.noLanguageMatched')}</div>
               ) : (
                 filteredLanguages.map((lang) => {
                   const isSelected = lang.code === language;
                   const badge = ISO_LANGUAGE_BADGES[lang.code] || { code: lang.code.slice(0, 2).toUpperCase(), color: 'bg-slate-500/20 text-slate-400 border-slate-500/40' };
+                  const subLabel = lang.code === 'vi'
+                    ? (language === 'vi' ? 'Tiếng Việt' : 'Vietnamese')
+                    : (language === 'vi' ? 'Tiếng Anh' : 'English');
 
                   return (
                     <button
@@ -162,7 +176,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ compact = fa
                         </span>
                         <div className="flex flex-col items-start truncate">
                           <span className="truncate">{lang.nativeLabel}</span>
-                          <span className="text-[10px] text-slate-400">{lang.label}</span>
+                          <span className="text-[10px] text-slate-400">{subLabel}</span>
                         </div>
                       </div>
                       {isSelected && <Check className="w-4 h-4 text-emerald-400 shrink-0" />}

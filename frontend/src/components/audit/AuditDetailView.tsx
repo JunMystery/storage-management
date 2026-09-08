@@ -9,6 +9,7 @@ import {
 import { CycleCount, CycleCountItem } from '../../types';
 import { request } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
+import { TableEmptyState } from '../common/TableEmptyState';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
@@ -166,18 +167,22 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
             </thead>
             <tbody className="divide-y divide-border text-slate-300">
               {items.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-10 text-slate-400">
-                    {t('audits.noItems')}
-                  </td>
-                </tr>
+                <TableEmptyState
+                  colSpan={6}
+                  title={t('audits.noItems')}
+                  description={t('common.noData')}
+                />
               ) : (
-                items.map((item: CycleCountItem) => (
-                  <tr key={item.id} className="hover:bg-surface-elevated/40 transition-colors">
+                items.map((item: CycleCountItem, idx: number) => (
+                  <tr
+                    key={item.id}
+                    className="table-row-hover animate-row-enter transition-colors"
+                    style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
+                  >
                     <td className="px-4 py-3 font-mono font-bold text-white">
-                      {item.asset_tag || item.item_sku || 'Unassigned'}
+                      {item.asset_tag || item.item_sku || t('common.unassigned')}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">{item.asset_model || item.item_name || 'N/A'}</td>
+                    <td className="px-4 py-3 text-slate-300">{item.asset_model || item.item_name || t('common.na')}</td>
                     <td className="px-4 py-3 text-center font-mono">{item.expected_qty}</td>
                     <td className="px-4 py-3 text-center font-mono font-bold text-emerald-400">
                       {item.counted_qty}

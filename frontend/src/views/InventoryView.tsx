@@ -1,19 +1,17 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Search, Filter } from 'lucide-react';
-import { Item, Location } from '../types';
+import { Search } from 'lucide-react';
+import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
+import { Item, Location, Category } from '../types';
 import { request } from '../lib/api';
+import { categoryApi } from '../lib/categoryApi';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
-import { AdjustStockModal } from '../components/InventoryModals';
-import { IssueConsumableModal } from '../components/inventory/IssueConsumableModal';
-import { IntakeConsumableModal } from '../components/inventory/IntakeConsumableModal';
-import { BatchConsumableModal } from '../components/inventory/BatchConsumableModal';
 import { InventoryViewHeader } from '../components/inventory/InventoryViewHeader';
 import { InventoryKpiGrid } from '../components/inventory/InventoryKpiGrid';
 import { InventoryTable } from '../components/inventory/InventoryTable';
 import { ItemDetailView } from './details/ItemDetailView';
+import { InventoryModalsHost } from '../components/inventory/InventoryModalsHost';
 import {
-  InventoryFilterDialog,
   InventoryFilterState,
   DEFAULT_INVENTORY_FILTERS,
   countActiveInventoryFilters,
@@ -30,6 +28,8 @@ export const InventoryView: React.FC = () => {
   const { consumePendingFilters } = useAppNavigation();
   const [items, setItems] = useState<Item[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
@@ -62,13 +62,15 @@ export const InventoryView: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [itemsRes, locsRes] = await Promise.all([
+      const [itemsRes, locsRes, catsRes] = await Promise.all([
         request<Item[]>('/api/v1/items'),
         request<Location[]>('/api/v1/locations/tree'),
+        categoryApi.listFlat().catch(() => []),
       ]);
       const list = itemsRes || [];
       setItems(list);
       setLocations(locsRes || []);
+      setCategories(catsRes || []);
 
       if (selectedItemForDetail) {
         const updated = list.find((i) => i.id === selectedItemForDetail.id);
@@ -102,7 +104,19 @@ export const InventoryView: React.FC = () => {
 
   const filteredItems = useMemo(() => {
     let result = items;
-    if (filters.category !== 'all') {
+    const activeCatId = selectedCategoryId !== 'all' ? selectedCategoryId : (filters.categoryId !== 'all' ? filters.categoryId : null);
+    if (activeCatId) {
+      const selectedCat = categories.find((c) => c.id === activeCatId);
+      if (selectedCat) {
+        result = result.filter(
+          (i) =>
+            i.category_id === activeCatId ||
+            (i.category_path && i.category_path.startsWith(selectedCat.name_path)) ||
+            i.category === selectedCat.name ||
+            i.category === selectedCat.name_path
+        );
+      }
+    } else if (filters.category !== 'all') {
       result = result.filter((i) => i.category === filters.category);
     }
     if (filters.stockLevel === 'low_stock') {
@@ -116,7 +130,7 @@ export const InventoryView: React.FC = () => {
       result = result.filter((i) => i.unit_of_measure === filters.unitOfMeasure);
     }
     return searchCollection(result, searchQuery, INVENTORY_SEARCH_EXTRACTORS);
-  }, [items, filters, searchQuery]);
+  }, [items, categories, selectedCategoryId, filters, searchQuery]);
 
   const activeFilterCount = countActiveInventoryFilters(filters);
 
@@ -133,18 +147,9 @@ export const InventoryView: React.FC = () => {
       <ItemDetailView
         item={selectedItemForDetail}
         onBack={() => setSelectedItemForDetail(null)}
-        onAdjustStock={(itm) => {
-          setActiveItemTarget(itm);
-          setShowAdjustModal(true);
-        }}
-        onIssueStock={(itm) => {
-          setActiveItemTarget(itm);
-          setShowIssueModal(true);
-        }}
-        onIntakeStock={(itm) => {
-          setActiveItemTarget(itm);
-          setShowIntakeModal(true);
-        }}
+        onAdjustStock={(itm) => { setActiveItemTarget(itm); setShowAdjustModal(true); }}
+        onIssueStock={(itm) => { setActiveItemTarget(itm); setShowIssueModal(true); }}
+        onIntakeStock={(itm) => { setActiveItemTarget(itm); setShowIntakeModal(true); }}
       />
     );
   }
@@ -153,14 +158,8 @@ export const InventoryView: React.FC = () => {
     <div className="space-y-4">
       <InventoryViewHeader
         itemCount={items.length}
-        onOpenIntake={() => {
-          setActiveItemTarget(null);
-          setShowIntakeModal(true);
-        }}
-        onOpenIssue={() => {
-          setActiveItemTarget(null);
-          setShowIssueModal(true);
-        }}
+        onOpenIntake={() => { setActiveItemTarget(null); setShowIntakeModal(true); }}
+        onOpenIssue={() => { setActiveItemTarget(null); setShowIssueModal(true); }}
         onOpenBatch={() => setShowBatchModal(true)}
         onRefresh={loadData}
       />
@@ -171,6 +170,46 @@ export const InventoryView: React.FC = () => {
         lowStockCount={kpis.lowStockCount}
         outOfStockCount={kpis.outOfStockCount}
       />
+
+      {/* Category Hierarchy Quick-Filter Bar */}
+      {categories.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <button
+            onClick={() => setSelectedCategoryId('all')}
+            className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+              selectedCategoryId === 'all'
+                ? 'bg-emerald-500 text-white shadow-sm'
+                : 'bg-surface-elevated text-slate-300 hover:text-white border border-border'
+            }`}
+          >
+            {t('modules.assets.allCategories')}
+          </button>
+          {categories
+            .filter((c) => c.level_depth <= 2 && (c.classification === 'consumable' || c.classification === 'spares' || c.classification === 'general' || !c.classification))
+            .map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategoryId(cat.id === selectedCategoryId ? 'all' : cat.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors flex items-center gap-1.5 ${
+                  selectedCategoryId === cat.id
+                    ? 'bg-emerald-500 text-white shadow-sm font-semibold'
+                    : 'bg-surface-elevated text-slate-300 hover:text-white border border-border'
+                }`}
+              >
+                <span>{cat.name_path}</span>
+                {typeof cat.item_count === 'number' && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.2 rounded-full ${
+                      selectedCategoryId === cat.id ? 'bg-emerald-700 text-white' : 'bg-surface text-slate-400'
+                    }`}
+                  >
+                    {cat.item_count}
+                  </span>
+                )}
+              </button>
+            ))}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
@@ -184,96 +223,44 @@ export const InventoryView: React.FC = () => {
           />
         </div>
 
-        <button
+        <FilterTriggerButton
+          activeCount={activeFilterCount}
           onClick={() => setShowFilterDialog(true)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-xl text-xs font-semibold shadow transition ${
-            activeFilterCount > 0
-              ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-emerald-500/30'
-              : 'bg-surface-elevated hover:bg-surface text-foreground border-border'
-          }`}
-        >
-          <Filter className="w-4 h-4 text-emerald-400" />
-          <span>{t('core.common.filter')}</span>
-          {activeFilterCount > 0 && (
-            <span className="px-1.5 py-0.2 bg-emerald-500 text-slate-950 font-bold rounded-full text-[10px]">
-              {activeFilterCount}
-            </span>
-          )}
-        </button>
+          shortcutHint="F"
+        />
       </div>
 
       <InventoryTable
         items={filteredItems}
         isLoading={isLoading}
         onSelectItem={(item) => setSelectedItemForDetail(item)}
-        onIntakeItem={(item) => {
-          setActiveItemTarget(item);
-          setShowIntakeModal(true);
-        }}
-        onIssueItem={(item) => {
-          setActiveItemTarget(item);
-          setShowIssueModal(true);
-        }}
-        onAdjustItem={(item) => {
-          setActiveItemTarget(item);
-          setShowAdjustModal(true);
-        }}
+        onIntakeItem={(item) => { setActiveItemTarget(item); setShowIntakeModal(true); }}
+        onIssueItem={(item) => { setActiveItemTarget(item); setShowIssueModal(true); }}
+        onAdjustItem={(item) => { setActiveItemTarget(item); setShowAdjustModal(true); }}
       />
 
-      {showFilterDialog && (
-        <InventoryFilterDialog
-          isOpen={showFilterDialog}
-          filters={filters}
-          onClose={() => setShowFilterDialog(false)}
-          onUpdateFilter={(k, v) => setFilters((p) => ({ ...p, [k]: v }))}
-          onResetFilters={() => setFilters(DEFAULT_INVENTORY_FILTERS)}
-        />
-      )}
-
-      {showBatchModal && (
-        <BatchConsumableModal
-          onClose={() => setShowBatchModal(false)}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showIntakeModal && (
-        <IntakeConsumableModal
-          initialItem={activeItemTarget}
-          itemsList={items}
-          locationsList={locations}
-          onClose={() => {
-            setShowIntakeModal(false);
-            setActiveItemTarget(null);
-          }}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showIssueModal && (
-        <IssueConsumableModal
-          initialItem={activeItemTarget}
-          itemsList={items}
-          locationsList={locations}
-          onClose={() => {
-            setShowIssueModal(false);
-            setActiveItemTarget(null);
-          }}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showAdjustModal && activeItemTarget && (
-        <AdjustStockModal
-          isOpen={showAdjustModal}
-          item={activeItemTarget}
-          onClose={() => {
-            setShowAdjustModal(false);
-            setActiveItemTarget(null);
-          }}
-          onSuccess={loadData}
-        />
-      )}
+      <InventoryModalsHost
+        items={items}
+        locations={locations}
+        categories={categories}
+        showFilterDialog={showFilterDialog}
+        setShowFilterDialog={setShowFilterDialog}
+        filters={filters}
+        setFilters={setFilters}
+        showBatchModal={showBatchModal}
+        setShowBatchModal={setShowBatchModal}
+        showIntakeModal={showIntakeModal}
+        setShowIntakeModal={setShowIntakeModal}
+        showIssueModal={showIssueModal}
+        setShowIssueModal={setShowIssueModal}
+        showAdjustModal={showAdjustModal}
+        setShowAdjustModal={setShowAdjustModal}
+        activeItemTarget={activeItemTarget}
+        setActiveItemTarget={setActiveItemTarget}
+        loadData={loadData}
+        matchCount={filteredItems.length}
+        totalCount={items.length}
+      />
     </div>
   );
 };

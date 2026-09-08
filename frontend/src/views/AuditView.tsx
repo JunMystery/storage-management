@@ -53,7 +53,7 @@ export const AuditView: React.FC = () => {
   const handleStartAudit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!targetLocationId) {
-      setModalError('Target location is required');
+      setModalError(t('audits.locationRequired'));
       return;
     }
     setIsStarting(true);
@@ -70,7 +70,7 @@ export const AuditView: React.FC = () => {
         setSelectedAuditId(newAudit.id);
       }
     } catch (err: any) {
-      setModalError(err?.message || 'Failed to start audit session');
+      setModalError(err?.message || t('audits.startError'));
     } finally {
       setIsStarting(false);
     }

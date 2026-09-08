@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Server, Check, AlertCircle } from 'lucide-react';
-import { Asset, Location } from '../../types';
+import { Asset, Location, Category } from '../../types';
 import { api } from '../../lib/api';
+import { categoryApi } from '../../lib/categoryApi';
 import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
 import { AssetIdentityFields } from '../../components/asset/AssetIdentityFields';
 import { AssetNetworkSpecsFields } from '../../components/asset/AssetNetworkSpecsFields';
@@ -9,6 +10,7 @@ import { AssetNetworkSpecsFields } from '../../components/asset/AssetNetworkSpec
 interface AssetFormViewProps {
   initialAsset?: Asset | null;
   locationsList: Location[];
+  categoriesList?: Category[];
   onBack: () => void;
   onSuccess: () => void;
 }
@@ -16,11 +18,14 @@ interface AssetFormViewProps {
 export const AssetFormView: React.FC<AssetFormViewProps> = ({
   initialAsset,
   locationsList,
+  categoriesList,
   onBack,
   onSuccess,
 }) => {
   const isEdit = !!initialAsset;
 
+  const [categories, setCategories] = useState<Category[]>(categoriesList || []);
+  const [categoryId, setCategoryId] = useState(initialAsset?.category_id || '');
   const [assetTag, setAssetTag] = useState('');
   const [serialNumber, setSerialNumber] = useState('');
   const [manufacturer, setManufacturer] = useState('');
@@ -39,7 +44,14 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!categoriesList || categoriesList.length === 0) {
+      categoryApi.listFlat().then((res) => setCategories(res || [])).catch(() => {});
+    }
+  }, [categoriesList]);
+
+  useEffect(() => {
     if (initialAsset) {
+      setCategoryId(initialAsset.category_id || '');
       setAssetTag(initialAsset.asset_tag);
       setSerialNumber(initialAsset.serial_number);
       setManufacturer(initialAsset.manufacturer);
@@ -62,6 +74,7 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
     setError(null);
 
     const payload: Partial<Asset> = {
+      category_id: categoryId || undefined,
       asset_tag: assetTag.trim(),
       serial_number: serialNumber.trim(),
       manufacturer: manufacturer.trim(),
@@ -160,6 +173,9 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
               setModelName={setModelName}
               deviceType={deviceType}
               setDeviceType={setDeviceType}
+              categoryId={categoryId}
+              setCategoryId={setCategoryId}
+              categoriesList={categories}
               formFactorU={formFactorU}
               setFormFactorU={setFormFactorU}
               powerWatts={powerWatts}

@@ -66,6 +66,10 @@ export interface CoreTranslations {
     filterRecords: string;
     activeFiltersCount: string;
     activeCount: string;
+    activeFilters: string;
+    clearFilter: string;
+    noActiveFilters: string;
+    matchingRecords: string;
     notSpecified: string;
     copyToClipboard: string;
     selectOption: string;
@@ -77,6 +81,8 @@ export interface CoreTranslations {
     toggleTheme: string;
     searchLanguage: string;
     noLanguageMatched: string;
+    collapseSidebar: string;
+    expandSidebar: string;
     paginationShowing: string;
     paginationOf: string;
     paginationRecords: string;

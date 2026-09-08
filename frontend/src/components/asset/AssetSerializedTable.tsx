@@ -3,6 +3,8 @@ import { Asset } from '../../types';
 import { Server, CheckSquare, Square, MinusSquare, Info, Layers, ArrowRightLeft, Edit, Trash2 } from 'lucide-react';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 import { AssetRowActionMenu } from './AssetRowActionMenu';
 import { useI18n } from '../../i18n/useI18n';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
@@ -149,26 +151,27 @@ export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-400">{t('common.loading')}</td>
-              </tr>
+              <TableSkeleton columns={7} rows={7} showCheckbox={Boolean(onToggleSelect)} />
             ) : assets.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-12 text-center text-slate-400 space-y-2">
-                  <Server className="w-8 h-8 text-slate-600 mx-auto" />
-                  <p>{t('assets.subtitle')}</p>
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={8}
+                icon={<Server className="w-6 h-6 text-emerald-400" />}
+                title={t('assets.noMatchingAssets') || 'No Assets Found'}
+                description={t('assets.subtitle')}
+              />
             ) : (
-              paginatedItems.map((asset) => {
+              paginatedItems.map((asset, rIdx) => {
                 const isSelected = selectedAssetIds.includes(asset.id);
                 return (
                   <tr
                     key={asset.id}
                     onClick={() => onInspectAsset(asset)}
                     onContextMenu={(e) => openContextMenu(e, getAssetRowActions(asset), asset.asset_tag)}
-                    className={`transition-colors cursor-pointer group select-none ${
-                      isSelected ? 'bg-emerald-500/10 hover:bg-emerald-500/15' : 'hover:bg-surface-elevated/70'
+                    style={{ animationDelay: `${Math.min(rIdx * 30, 240)}ms` }}
+                    className={`transition-colors cursor-pointer group select-none animate-row-enter ${
+                      isSelected
+                        ? 'bg-emerald-500/10 hover:bg-emerald-500/15 border-l-2 border-emerald-500'
+                        : 'hover:bg-surface-elevated/70'
                     }`}
                   >
                     {onToggleSelect && (
@@ -194,7 +197,12 @@ export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
                       <span className="text-[10px] text-slate-400 font-mono block truncate">SN: {asset.serial_number}</span>
                     </td>
                     <td className="py-2.5 px-3 text-slate-300 capitalize truncate">
-                      {asset.device_type} ({asset.form_factor_u}U)
+                      <div>{asset.device_type} ({asset.form_factor_u}U)</div>
+                      {asset.category_path && (
+                        <div className="text-[10px] text-emerald-400 font-sans truncate" title={asset.category_path}>
+                          {asset.category_path}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-400 truncate">
                       {asset.rack_unit_start ? `U${asset.rack_unit_start} (${asset.rack_face})` : 'Unmounted'}

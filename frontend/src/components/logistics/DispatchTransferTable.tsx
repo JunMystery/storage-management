@@ -1,8 +1,10 @@
 import React from 'react';
 import { Location } from '../../types';
-import { Layers, Boxes, Trash2 } from 'lucide-react';
+import { Layers, Boxes, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { ComboBox } from '../common/ComboBox';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 
 export interface TransferRow {
   id: string;
@@ -108,20 +110,20 @@ export const DispatchTransferTable: React.FC<DispatchTransferTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-400">{t('common.loading')}</td>
-              </tr>
+              <TableSkeleton columns={8} rows={5} />
             ) : items.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="py-8 text-center text-slate-400">
-                  {t('transactions.noTransactions')}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={8}
+                title={t('transactions.noTransactions')}
+                description={t('common.noData')}
+                icon={<ArrowRightLeft className="w-8 h-8 text-emerald-400/80" />}
+              />
             ) : (
-              items.map((row) => (
+              items.map((row, idx) => (
                 <tr
                   key={row.id}
-                  className={`transition-colors ${row.selected ? 'bg-emerald-500/10' : 'hover:bg-surface-elevated/50'}`}
+                  className={`table-row-hover animate-row-enter transition-colors ${row.selected ? 'bg-emerald-500/10' : ''}`}
+                  style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
                 >
                   <td className="py-3 px-3 text-center">
                     <input

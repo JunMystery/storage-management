@@ -11,6 +11,7 @@ export interface InventoryTranslations {
   sku: string;
   itemName: string;
   category: string;
+  selectCategory: string;
   unit: string;
   onHand: string;
   minAlert: string;

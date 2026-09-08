@@ -140,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                title="Collapse sidebar"
+                title={t('common.collapseSidebar')}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
               >
                 <PanelLeftClose className="w-4 h-4" />
@@ -151,7 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 type="button"
                 onClick={onToggleCollapse}
-                title="Expand sidebar"
+                title={t('common.expandSidebar')}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all cursor-pointer"
               >
                 <PanelLeft className="w-4 h-4" />

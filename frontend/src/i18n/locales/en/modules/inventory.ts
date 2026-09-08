@@ -13,6 +13,7 @@ export const enInventory: InventoryTranslations = {
   sku: 'SKU Code',
   itemName: 'Item Name',
   category: 'Category',
+  selectCategory: 'Select Category',
   unit: 'Unit of Measure',
   onHand: 'On Hand',
   minAlert: 'Min Alert Threshold',

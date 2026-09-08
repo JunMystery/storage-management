@@ -27,6 +27,7 @@ type RegisterAssetInput struct {
 	AssetTag        string     `json:"asset_tag"`
 	SerialNumber    string     `json:"serial_number"`
 	Barcode         string     `json:"barcode,omitempty"`
+	CategoryID      *string    `json:"category_id,omitempty"`
 	Manufacturer    string     `json:"manufacturer"`
 	ModelName       string     `json:"model_name"`
 	DeviceType      string     `json:"device_type"`
@@ -69,6 +70,7 @@ func (s *AssetService) RegisterAsset(ctx context.Context, input RegisterAssetInp
 		AssetTag:        input.AssetTag,
 		SerialNumber:    input.SerialNumber,
 		Barcode:         barcode,
+		CategoryID:      input.CategoryID,
 		Manufacturer:    input.Manufacturer,
 		ModelName:       input.ModelName,
 		DeviceType:      input.DeviceType,

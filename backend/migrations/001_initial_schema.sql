@@ -72,6 +72,31 @@ CREATE INDEX IF NOT EXISTS idx_locations_id_path ON locations(id_path);
 CREATE INDEX IF NOT EXISTS idx_locations_name_path ON locations(name_path);
 CREATE INDEX IF NOT EXISTS idx_locations_barcode ON locations(barcode);
 
+-- 4b. PRODUCT CATEGORIES TAXONOMY
+CREATE TABLE IF NOT EXISTS categories (
+    id VARCHAR(36) PRIMARY KEY,
+    parent_id VARCHAR(36) REFERENCES categories(id) ON DELETE RESTRICT,
+    code VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(128) NOT NULL,
+    description TEXT,
+    icon VARCHAR(32) DEFAULT 'folder',
+    color VARCHAR(32) DEFAULT 'emerald',
+    level_depth INT NOT NULL DEFAULT 0,
+    sort_order INT NOT NULL DEFAULT 0,
+    id_path VARCHAR(1024) NOT NULL,
+    name_path VARCHAR(2048) NOT NULL,
+    classification VARCHAR(32) NOT NULL DEFAULT 'general',
+    attributes_schema_json TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_categories_id_path ON categories(id_path);
+CREATE INDEX IF NOT EXISTS idx_categories_name_path ON categories(name_path);
+CREATE INDEX IF NOT EXISTS idx_categories_code ON categories(code);
+
 -- 5. ITEM CATALOG (Bulk SKUs & Device Definitions)
 CREATE TABLE IF NOT EXISTS items (
     id VARCHAR(36) PRIMARY KEY,
@@ -100,6 +125,7 @@ CREATE INDEX IF NOT EXISTS idx_items_category ON items(category);
 CREATE TABLE IF NOT EXISTS assets (
     id VARCHAR(36) PRIMARY KEY,
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
+    category_id VARCHAR(36),
     asset_tag VARCHAR(64) NOT NULL UNIQUE,
     serial_number VARCHAR(128) NOT NULL UNIQUE,
     barcode VARCHAR(64) UNIQUE,

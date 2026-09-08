@@ -1,9 +1,11 @@
 import React from 'react';
-import { ArrowRight, User, RefreshCw, Info, Copy, Package } from 'lucide-react';
+import { ArrowRight, User, Info, Copy, Package } from 'lucide-react';
 import { TransactionGroup } from '../../types/transactionGroup';
 import { useI18n } from '../../i18n/useI18n';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 
 interface TransactionTableProps {
@@ -81,27 +83,22 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-slate-400">
-                  <div className="flex flex-col items-center gap-2">
-                    <RefreshCw className="w-5 h-5 animate-spin text-emerald-400" />
-                    <span>{t('common.loading')}</span>
-                  </div>
-                </td>
-              </tr>
+              <TableSkeleton columns={7} rows={7} />
             ) : totalItems === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-slate-400">
-                  {t('transactions.noTransactions')}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={7}
+                icon={<ArrowRight className="w-6 h-6 text-emerald-400" />}
+                title={t('transactions.noTransactions') || 'No Movement Logs'}
+                description={t('transactions.subtitle')}
+              />
             ) : (
-              paginatedItems.map((tx) => (
+              paginatedItems.map((tx, rIdx) => (
                 <tr
                   key={tx.id}
                   onClick={() => onSelectTransaction?.(tx)}
                   onContextMenu={(e) => handleRowContextMenu(e, tx)}
-                  className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group select-none"
+                  style={{ animationDelay: `${Math.min(rIdx * 30, 240)}ms` }}
+                  className="hover:bg-surface-elevated/70 transition-colors cursor-pointer group select-none animate-row-enter"
                 >
                   <td className="py-3 px-4 font-mono text-[11px] whitespace-nowrap">
                     <div className="flex items-center gap-1.5 font-semibold text-emerald-400">

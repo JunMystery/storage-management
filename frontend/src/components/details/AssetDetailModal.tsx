@@ -74,7 +74,7 @@ export const AssetDetailModal: React.FC = () => {
               <div className="bg-surface-elevated p-3 rounded-xl border border-border">
                 <span className="text-slate-400 block mb-1">{t('assets.placement')}</span>
                 <span className="text-white font-medium">
-                  {activeAsset.rack_unit_start ? `U${activeAsset.rack_unit_start} (${activeAsset.rack_face || 'front'})` : 'Unmounted'}
+                  {activeAsset.rack_unit_start ? `U${activeAsset.rack_unit_start} (${activeAsset.rack_face || 'front'})` : t('details.unmountedNotice')}
                 </span>
               </div>
               <div className="bg-surface-elevated p-3 rounded-xl border border-border">
@@ -102,18 +102,18 @@ export const AssetDetailModal: React.FC = () => {
             <div className="space-y-4">
               <div className="bg-surface-elevated p-4 rounded-xl border border-border space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Primary Production IP</span>
+                  <span className="text-slate-400">{t('details.primaryIp')}</span>
                   <span className="font-mono text-white font-semibold">{activeAsset.primary_ip || '—'}</span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                  <span className="text-slate-400">Primary MAC Address</span>
+                  <span className="text-slate-400">{t('details.primaryMac')}</span>
                   <span className="font-mono text-slate-300">{activeAsset.primary_mac || '—'}</span>
                 </div>
               </div>
 
               <div className="bg-surface-elevated p-4 rounded-xl border border-border space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400">Out-of-Band IPMI / iDRAC IP</span>
+                  <span className="text-slate-400">{t('details.managementIp')}</span>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-emerald-400 font-bold">{activeAsset.mgmt_ip || '—'}</span>
                     {activeAsset.mgmt_ip && (
@@ -130,7 +130,7 @@ export const AssetDetailModal: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-border/50">
-                  <span className="text-slate-400">Management MAC</span>
+                  <span className="text-slate-400">{t('details.managementMac')}</span>
                   <span className="font-mono text-slate-300">{activeAsset.mgmt_mac || '—'}</span>
                 </div>
               </div>
@@ -145,7 +145,7 @@ export const AssetDetailModal: React.FC = () => {
                   <span>{t('details.powerWatts')}</span>
                 </div>
                 <span className="font-mono text-amber-400 font-bold text-sm">
-                  {activeAsset.power_watts ? `${activeAsset.power_watts} W` : 'Auto'}
+                  {activeAsset.power_watts ? `${activeAsset.power_watts} W` : '—'}
                 </span>
               </div>
               <div className="bg-surface-elevated p-4 rounded-xl border border-border">

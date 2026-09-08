@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { User, Role } from '../../types';
 import { Edit3, Trash2, Shield } from 'lucide-react';
 import { Pagination } from '../common/Pagination';
+import { TableSkeleton } from '../common/TableSkeleton';
+import { TableEmptyState } from '../common/TableEmptyState';
 import { AVAILABLE_VIEWS } from '../UserModals';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -63,27 +65,26 @@ export const UserTable: React.FC<UserTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <tr>
-                <td colSpan={6} className="text-center py-12 text-slate-400">
-                  <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-                  {t('users.loadingAccounts')}
-                </td>
-              </tr>
+              <TableSkeleton columns={6} rows={pageSize > 5 ? 5 : pageSize} />
             ) : totalItems === 0 ? (
-              <tr>
-                <td colSpan={6} className="text-center py-12 text-slate-400">
-                  <Shield className="w-8 h-8 mx-auto mb-2 opacity-40" />
-                  {t('users.noUsers')}
-                </td>
-              </tr>
+              <TableEmptyState
+                colSpan={6}
+                title={t('users.noUsers')}
+                description={t('common.noData')}
+                icon={<Shield className="w-8 h-8 text-emerald-400/80" />}
+              />
             ) : (
-              paginatedItems.map((u) => {
+              paginatedItems.map((u, idx) => {
                 const allowedList = u.allowed_views && u.allowed_views.length > 0
                   ? u.allowed_views
                   : AVAILABLE_VIEWS.map((v) => v.id);
 
                 return (
-                  <tr key={u.id} className="table-row-hover">
+                  <tr
+                    key={u.id}
+                    className="table-row-hover animate-row-enter"
+                    style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
+                  >
                     <td className="px-4 py-3.5 font-medium text-foreground">
                       <div className="flex items-center space-x-2.5">
                         <div className="w-7 h-7 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-slate-300 font-bold text-xs uppercase">
