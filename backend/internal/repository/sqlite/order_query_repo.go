@@ -11,7 +11,7 @@ import (
 
 func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus) ([]domain.Order, error) {
 	query := `
-		SELECT o.id, o.order_number, o.order_type, o.status, o.invoice_id, o.assigned_user_id,
+		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.invoice_id, o.assigned_user_id,
 		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
 		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
 		       o.target_location_id, COALESCE(o.reference_ticket, ''), COALESCE(o.notes, ''), o.created_at, o.updated_at
@@ -50,7 +50,7 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 	for rows.Next() {
 		var o domain.Order
 		if err := rows.Scan(
-			&o.ID, &o.OrderNumber, &o.OrderType, &o.Status,
+			&o.ID, &o.OrderNumber, &o.OrderType, &o.Status, &o.Currency,
 			&o.InvoiceID, &o.AssignedUserID,
 			&o.CreatedByUserID, &o.CreatedByName,
 			&o.ApprovedByUserID, &o.ApprovedByName,

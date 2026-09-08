@@ -231,7 +231,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                       {totalUnits.toLocaleString()}
                     </td>
                     <td className="px-5 py-3 text-xs font-mono font-bold text-emerald-400 whitespace-nowrap">
-                      {formatCurrency(rowTotal)}
+                      {formatCurrency(rowTotal, ord.currency || 'USD')}
                     </td>
                     <td className="px-5 py-3 text-xs text-slate-300 whitespace-nowrap" title={ord.created_by_name || '—'}>
                       {ord.created_by_name || '—'}

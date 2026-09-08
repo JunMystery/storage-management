@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Category, CategoryTreeNode, CategoryClassification, AttributeSchemaDef, UpdateCategoryRequest } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 import { Save, Trash2, Plus, X, Tag, Sliders, AlertCircle } from 'lucide-react';
 
 interface CategoryDetailPanelProps {
@@ -169,32 +170,27 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">{t('categories.parentCategory')}</label>
-            <select
+            <ComboBox
               disabled={!canEdit}
               value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-              className="w-full px-2 py-1 text-xs bg-surface-elevated border border-border rounded-lg text-foreground focus:outline-none focus:border-emerald-500/60"
-            >
-              <option value="">{t('categories.noParent')}</option>
-              {availableParents.map((p) => (
-                <option key={p.id} value={p.id}>{p.name_path}</option>
-              ))}
-            </select>
+              onChange={(val) => setParentId(val)}
+              options={[{ value: '', label: t('categories.noParent') }, ...availableParents.map((p) => ({ value: p.id, label: p.name_path }))]}
+              size="sm"
+            />
           </div>
           <div>
             <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">{t('categories.classification')}</label>
-            <select
+            <ComboBox
               disabled={!canEdit}
               value={classification}
-              onChange={(e) => setClassification(e.target.value as CategoryClassification)}
-              className="w-full px-2 py-1 text-xs bg-surface-elevated border border-border rounded-lg text-foreground focus:outline-none focus:border-emerald-500/60"
-            >
-              <option value="equipment">{t('categories.classificationEquipment')}</option>
-              <option value="consumable">{t('categories.classificationConsumable')}</option>
-              <option value="spares">{t('categories.classificationSpares')}</option>
-              <option value="tools">{t('categories.classificationTools')}</option>
-              <option value="general">{t('categories.classificationGeneral')}</option>
-            </select>
+              onChange={(val) => setClassification(val as CategoryClassification)}
+              options={[
+                { value: 'equipment', label: t('categories.classificationEquipment') }, { value: 'consumable', label: t('categories.classificationConsumable') },
+                { value: 'spares', label: t('categories.classificationSpares') }, { value: 'tools', label: t('categories.classificationTools') }, { value: 'general', label: t('categories.classificationGeneral') },
+              ]}
+              size="sm"
+              searchable={false}
+            />
           </div>
         </div>
 
@@ -209,7 +205,7 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
               <button
                 type="button"
                 onClick={handleAddAttribute}
-                className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-lg hover:bg-emerald-500/25"
+                className="flex items-center gap-1 px-2 py-0.5 text-[11px] text-teal-400 hover:text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/30 rounded-lg transition-colors"
               >
                 <Plus className="w-3 h-3" />
                 <span>{t('categories.addAttribute')}</span>
@@ -226,7 +222,7 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
                   placeholder={t('categories.attrKey')}
                   disabled={!canEdit}
                   value={attr.key}
-                  onChange={(e) => handleUpdateAttribute(idx, 'key', e.target.value)}
+                  onChange={(e) => handleUpdateAttribute(idx, 'key', e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                   className="w-24 px-1.5 py-0.5 text-[11px] bg-surface border border-border rounded font-mono text-foreground"
                 />
                 <input
@@ -237,17 +233,18 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
                   onChange={(e) => handleUpdateAttribute(idx, 'label', e.target.value)}
                   className="flex-1 px-1.5 py-0.5 text-[11px] bg-surface border border-border rounded text-foreground"
                 />
-                <select
+                <ComboBox
                   disabled={!canEdit}
                   value={attr.type}
-                  onChange={(e) => handleUpdateAttribute(idx, 'type', e.target.value)}
-                  className="w-20 px-1 py-0.5 text-[11px] bg-surface border border-border rounded text-foreground"
-                >
-                  <option value="string">{t('categories.attrTypeString')}</option>
-                  <option value="number">{t('categories.attrTypeNumber')}</option>
-                  <option value="boolean">{t('categories.attrTypeBoolean')}</option>
-                  <option value="select">{t('categories.attrTypeSelect')}</option>
-                </select>
+                  onChange={(val) => handleUpdateAttribute(idx, 'type', val)}
+                  options={[
+                    { value: 'string', label: t('categories.attrTypeString') }, { value: 'number', label: t('categories.attrTypeNumber') },
+                    { value: 'boolean', label: t('categories.attrTypeBoolean') }, { value: 'select', label: t('categories.attrTypeSelect') },
+                  ]}
+                  size="sm"
+                  searchable={false}
+                  className="w-24 text-[11px]"
+                />
                 <input
                   type="text"
                   placeholder={t('categories.attrUnit')}

@@ -181,7 +181,7 @@ export const POSerialBatchInput: React.FC<POSerialBatchInputProps> = ({
         rows={4}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder={t('procurement.enterOrScanSerials')}
+        placeholder={t('procurement.serialsPlaceholder')}
         className="w-full px-3 py-2 bg-surface-elevated border border-border rounded-xl text-xs font-mono text-foreground placeholder:text-slate-500 outline-none focus:border-emerald-500 resize-y"
       />
 

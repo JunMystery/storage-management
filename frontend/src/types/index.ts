@@ -180,6 +180,7 @@ export interface Order {
   order_number: string;
   order_type: 'inbound_po' | 'outbound_dispatch' | 'rma_return' | 'internal_project';
   status: 'draft' | 'pending_approval' | 'approved' | 'in_progress' | 'completed' | 'cancelled' | 'rejected';
+  currency?: 'USD' | 'VND' | string;
   invoice_id?: string;
   assigned_user_id?: string;
   created_by_user_id?: string;

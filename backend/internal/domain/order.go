@@ -78,6 +78,7 @@ type Order struct {
 	OrderNumber      string          `json:"order_number"`
 	OrderType        OrderType       `json:"order_type"`
 	Status           OrderStatus     `json:"status"`
+	Currency         string          `json:"currency"`
 	InvoiceID        *string         `json:"invoice_id,omitempty"`
 	AssignedUserID   *string         `json:"assigned_user_id,omitempty"`
 	CreatedByUserID  *string         `json:"created_by_user_id,omitempty"`

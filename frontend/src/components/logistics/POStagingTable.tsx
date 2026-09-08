@@ -21,6 +21,7 @@ export interface StagedLineItem {
 interface POStagingTableProps {
   lines: StagedLineItem[];
   locations: Location[];
+  currency?: string;
   onUpdateQuantity: (index: number, qty: number) => void;
   onUpdateLocation: (index: number, locationId: string) => void;
   onOpenSerialModal: (index: number) => void;
@@ -29,6 +30,7 @@ interface POStagingTableProps {
 export const POStagingTable: React.FC<POStagingTableProps> = ({
   lines,
   locations,
+  currency = 'USD',
   onUpdateQuantity,
   onUpdateLocation,
   onOpenSerialModal,
@@ -123,7 +125,7 @@ export const POStagingTable: React.FC<POStagingTableProps> = ({
                     )}
                   </td>
                   <td className="p-3 text-right font-semibold text-foreground">
-                    {formatCurrency(line.receivingQty * line.unitPrice)}
+                    {formatCurrency(line.receivingQty * line.unitPrice, currency)}
                   </td>
                 </tr>
               );

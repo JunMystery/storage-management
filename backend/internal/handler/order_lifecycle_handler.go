@@ -98,6 +98,7 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 		ReferenceTicket  *string `json:"reference_ticket"`
 		InvoiceID        *string `json:"invoice_id"`
 		TargetLocationID *string `json:"target_location_id"`
+		Currency         *string `json:"currency"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
@@ -111,6 +112,7 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 		req.ReferenceTicket,
 		req.InvoiceID,
 		req.TargetLocationID,
+		req.Currency,
 		userID,
 		userName,
 		userRole,

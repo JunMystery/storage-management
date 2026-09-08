@@ -195,6 +195,7 @@ export const POStagingView: React.FC = () => {
       <POStagingTable
         lines={stagedLines}
         locations={locations}
+        currency={selectedOrder?.currency}
         onUpdateQuantity={handleUpdateQuantity}
         onUpdateLocation={handleUpdateLocation}
         onOpenSerialModal={(idx) => setActiveSerialIndex(idx)}
@@ -208,7 +209,7 @@ export const POStagingView: React.FC = () => {
               {t('procurement.totalUnits')}: <span className="font-bold text-foreground font-mono">{totalReceivingCount}</span> ({linesToReceive.length} {t('procurement.itemsCount')})
             </div>
             <div className="text-slate-500">
-              {t('procurement.stagedValuation')}: <span className="font-semibold text-emerald-400 font-mono">{formatCurrency(totalReceivingValue)}</span>
+              {t('procurement.stagedValuation')}: <span className="font-semibold text-emerald-400 font-mono">{formatCurrency(totalReceivingValue, selectedOrder?.currency || 'USD')}</span>
             </div>
             {validationError && (
               <div className="text-amber-400 flex items-center gap-1 font-semibold pt-1">
@@ -243,7 +244,7 @@ export const POStagingView: React.FC = () => {
             <div className="p-3 bg-surface-elevated rounded-xl border border-border/60 text-xs space-y-1">
               <div>{t('procurement.orderNumber')}: <span className="font-mono font-bold text-foreground">{selectedOrder?.order_number}</span></div>
               <div>{t('procurement.totalUnits')}: <span className="font-mono font-bold text-emerald-400">{totalReceivingCount}</span></div>
-              <div>{t('procurement.totalCost')}: <span className="font-mono font-bold text-slate-200">{formatCurrency(totalReceivingValue)}</span></div>
+              <div>{t('procurement.totalCost')}: <span className="font-mono font-bold text-slate-200">{formatCurrency(totalReceivingValue, selectedOrder?.currency || 'USD')}</span></div>
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button

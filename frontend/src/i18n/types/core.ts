@@ -208,4 +208,11 @@ export interface CoreTranslations {
     noRoomsConfigured: string;
   };
   locations: LocationTranslations;
+  lifecycle: {
+    draft: string;
+    approval: string;
+    ordered: string;
+    receiving: string;
+    completed: string;
+  };
 }

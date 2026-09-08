@@ -16,6 +16,7 @@ func (s *ProcurementService) UpdateDraftOrder(
 	referenceTicket *string,
 	invoiceID *string,
 	targetLocationID *string,
+	currency *string,
 	userID string,
 	userName string,
 	userRole domain.Role,
@@ -26,7 +27,7 @@ func (s *ProcurementService) UpdateDraftOrder(
 	}
 
 	if order.Status != domain.OrderStatusDraft {
-		return nil, errors.New("only draft purchase orders can be modified")
+		return nil, errors.New("cannot modify order or change currency after draft stage")
 	}
 
 	isCreator := (order.CreatedByUserID != nil && *order.CreatedByUserID == userID) || (order.AssignedUserID != nil && *order.AssignedUserID == userID)
@@ -46,6 +47,13 @@ func (s *ProcurementService) UpdateDraftOrder(
 	}
 	if targetLocationID != nil {
 		order.TargetLocationID = targetLocationID
+	}
+	if currency != nil && *currency != "" {
+		cur := *currency
+		if cur != "USD" && cur != "VND" {
+			return nil, errors.New("unsupported currency: must be USD or VND")
+		}
+		order.Currency = cur
 	}
 
 	if err := s.orderRepo.UpdateOrder(ctx, order); err != nil {

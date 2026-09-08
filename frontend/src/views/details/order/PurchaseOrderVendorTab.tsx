@@ -2,7 +2,7 @@ import React from 'react';
 import { Order } from '../../../types';
 import { useI18n } from '../../../i18n/useI18n';
 import { PropertyRow, PropertyGroup } from '../../../components/common/PropertyRow';
-import { Building, CreditCard, FileText, Calendar, Save, Loader2 } from 'lucide-react';
+import { Building, CreditCard, FileText, Calendar, Save, Loader2, DollarSign } from 'lucide-react';
 
 interface PurchaseOrderVendorTabProps {
   order: Order;
@@ -44,7 +44,7 @@ export const PurchaseOrderVendorTab: React.FC<PurchaseOrderVendorTabProps> = ({
                 type="text"
                 value={invoiceId}
                 onChange={(e) => setInvoiceId(e.target.value)}
-                placeholder="INV-XXXX"
+                placeholder={t('procurement.invoicePlaceholder')}
                 className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs font-mono text-foreground focus:border-emerald-500 outline-none"
               />
             </div>
@@ -56,13 +56,14 @@ export const PurchaseOrderVendorTab: React.FC<PurchaseOrderVendorTabProps> = ({
                 type="text"
                 value={referenceTicket}
                 onChange={(e) => setReferenceTicket(e.target.value)}
-                placeholder="REQ-XXXX / PO-Vendor-Ref"
+                placeholder={t('procurement.referenceTicketPlaceholder')}
                 className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs text-foreground focus:border-emerald-500 outline-none"
               />
             </div>
           </div>
         ) : (
           <>
+            <PropertyRow label={t('procurement.currency')} value={order.currency || 'USD'} icon={<DollarSign className="w-3.5 h-3.5" />} isMono />
             <PropertyRow label={t('procurement.invoiceNumber')} value={order.invoice_id} icon={<CreditCard className="w-3.5 h-3.5" />} isMono copyable />
             <PropertyRow label={t('procurement.referenceTicket')} value={order.reference_ticket} icon={<FileText className="w-3.5 h-3.5" />} copyable />
           </>

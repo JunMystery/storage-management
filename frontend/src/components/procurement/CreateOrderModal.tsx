@@ -4,6 +4,7 @@ import { ShoppingCart, X, Plus, Trash2 } from 'lucide-react';
 import { Item } from '../../types';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 
 interface CreateOrderModalProps {
   isOpen: boolean;
@@ -126,6 +127,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                 type="text"
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
+                placeholder={t('procurement.orderNumberPlaceholder')}
                 className="input-field w-full py-1.5 px-3 rounded-lg bg-background border border-border font-mono"
                 required
               />
@@ -136,7 +138,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                 type="text"
                 value={vendor}
                 onChange={(e) => setVendor(e.target.value)}
-                placeholder="e.g. Dell Enterprise, FPT"
+                placeholder={t('procurement.vendorPlaceholder')}
                 className="input-field w-full py-1.5 px-3 rounded-lg bg-background border border-border"
               />
             </div>
@@ -146,7 +148,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Ghi chú đơn hàng / Hợp đồng tham chiếu"
+                placeholder={t('procurement.notesPlaceholder')}
                 className="input-field w-full py-1.5 px-3 rounded-lg bg-background border border-border"
               />
             </div>
@@ -161,31 +163,31 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                 className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded bg-emerald-600/20 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-600/30"
               >
                 <Plus className="w-3 h-3" />
-                <span>Add Item</span>
+                <span>{t('procurement.addItemToPo')}</span>
               </button>
             </div>
 
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
               {lines.map((l, idx) => (
                 <div key={idx} className="flex items-center gap-2 p-2 bg-surface-elevated rounded-lg border border-border/60">
-                  <select
+                  <ComboBox
                     value={l.itemId}
-                    onChange={(e) => {
-                      const newId = e.target.value;
-                      setLines((prev) => prev.map((item, i) => i === idx ? { ...item, itemId: newId } : item));
+                    onChange={(newId) => {
+                      setLines((prev) => prev.map((item, i) => (i === idx ? { ...item, itemId: newId } : item)));
                     }}
-                    className="input-field py-1 px-2 text-xs rounded bg-background border border-border flex-1"
-                  >
-                    {itemsCatalog.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.is_serialized ? '[Device] ' : '[Part] '} {it.name} ({it.sku})
-                      </option>
-                    ))}
-                  </select>
+                    placeholder={t('procurement.selectItemPlaceholder')}
+                    options={itemsCatalog.map((it) => ({
+                      value: it.id,
+                      label: `${it.is_serialized ? '[Device] ' : '[Part] '}${it.name} (${it.sku})`,
+                    }))}
+                    size="sm"
+                    className="flex-1"
+                  />
                   <input
                     type="number"
                     min={1}
                     value={l.quantity}
+                    placeholder="1"
                     onChange={(e) => {
                       const q = parseInt(e.target.value, 10) || 1;
                       setLines((prev) => prev.map((item, i) => i === idx ? { ...item, quantity: q } : item));
@@ -197,6 +199,7 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
                     type="number"
                     min={0}
                     value={l.unitPrice}
+                    placeholder="0.00"
                     onChange={(e) => {
                       const p = parseFloat(e.target.value) || 0;
                       setLines((prev) => prev.map((item, i) => i === idx ? { ...item, unitPrice: p } : item));
@@ -217,13 +220,13 @@ export const CreateOrderModal: React.FC<CreateOrderModalProps> = ({
           </div>
 
           <div className="flex justify-between items-center pt-2 border-t border-border">
-            <span className="text-slate-400">Total Estimated: <span className="font-bold text-emerald-400 font-mono">{formatCurrency(totalCost)}</span></span>
+            <span className="text-slate-400">{t('procurement.totalCost')}: <span className="font-bold text-emerald-400 font-mono">{formatCurrency(totalCost)}</span></span>
             <div className="flex gap-2">
               <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-lg bg-surface-elevated hover:bg-slate-700 text-slate-300">
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow">
-                {isSubmitting ? 'Creating...' : t('procurement.createOrder')}
+                {isSubmitting ? `${t('common.loading')}...` : t('procurement.createOrder')}
               </button>
             </div>
           </div>

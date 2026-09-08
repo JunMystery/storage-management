@@ -193,4 +193,11 @@ export const viCore: CoreTranslations = {
     noRoomsConfigured: 'Chưa có phòng máy nào được cấu hình.',
   },
   locations: viLocation,
+  lifecycle: {
+    draft: 'Bản Thảo',
+    approval: 'Chờ Duyệt',
+    ordered: 'Đã Duyệt',
+    receiving: 'Đang Nhập Kho',
+    completed: 'Hoàn Tất',
+  },
 };

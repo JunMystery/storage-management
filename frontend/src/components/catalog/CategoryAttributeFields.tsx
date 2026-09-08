@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Category, AttributeSchemaDef } from '../../types';
 import { categoryApi } from '../../lib/categoryApi';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 import { Sliders } from 'lucide-react';
 
 interface CategoryAttributeFieldsProps {
@@ -75,18 +76,16 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
         <label className="block text-[11px] font-medium text-slate-300 mb-1">
           {t('catalog.tableCategory')} *
         </label>
-        <select
+        <ComboBox
           value={selectedCategoryId || ''}
-          onChange={(e) => handleSelectCategory(e.target.value)}
-          className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
-        >
-          <option value="">{t('common.selectOption')}</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name_path} ({c.code})
-            </option>
-          ))}
-        </select>
+          onChange={(val) => handleSelectCategory(val)}
+          placeholder={t('common.selectOption')}
+          options={[
+            { value: '', label: t('common.selectOption') },
+            ...categories.map((c) => ({ value: c.id, label: `${c.name_path} (${c.code})` })),
+          ]}
+          searchable={true}
+        />
       </div>
 
       {activeSchema.length > 0 && (
@@ -103,16 +102,17 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
                   {field.label} {field.unit ? `(${field.unit})` : ''} {field.required ? '*' : ''}
                 </label>
                 {field.type === 'select' ? (
-                  <select
+                  <ComboBox
                     value={customAttributes[field.key] || ''}
-                    onChange={(e) => handleAttributeChange(field.key, e.target.value)}
-                    className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="">{t('common.selectOption')}</option>
-                    {(field.options || []).map((opt) => (
-                      <option key={opt} value={opt}>{opt}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => handleAttributeChange(field.key, val)}
+                    placeholder={t('common.selectOption')}
+                    options={[
+                      { value: '', label: t('common.selectOption') },
+                      ...(field.options || []).map((opt) => ({ value: opt, label: opt })),
+                    ]}
+                    size="sm"
+                    searchable={true}
+                  />
                 ) : field.type === 'number' ? (
                   <input
                     type="number"
@@ -121,15 +121,18 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
                     className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 ) : field.type === 'boolean' ? (
-                  <select
+                  <ComboBox
                     value={customAttributes[field.key] !== undefined ? String(customAttributes[field.key]) : ''}
-                    onChange={(e) => handleAttributeChange(field.key, e.target.value === 'true')}
-                    className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="">{t('common.selectOption')}</option>
-                    <option value="true">{t('common.yes')}</option>
-                    <option value="false">{t('common.no')}</option>
-                  </select>
+                    onChange={(val) => handleAttributeChange(field.key, val === 'true')}
+                    placeholder={t('common.selectOption')}
+                    options={[
+                      { value: '', label: t('common.selectOption') },
+                      { value: 'true', label: t('common.yes') },
+                      { value: 'false', label: t('common.no') },
+                    ]}
+                    size="sm"
+                    searchable={false}
+                  />
                 ) : (
                   <input
                     type="text"

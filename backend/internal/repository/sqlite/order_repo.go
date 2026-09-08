@@ -31,25 +31,35 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 	if order.Status == "" {
 		order.Status = domain.OrderStatusDraft
 	}
+	if order.Currency == "" {
+		order.Currency = "USD"
+	}
 	now := time.Now().UTC()
-	order.CreatedAt = now
-	order.UpdatedAt = now
-
+	order.CreatedAt, order.UpdatedAt = now, now
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
 
-	query := `
-		INSERT INTO orders (id, order_number, order_type, status, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`
+	if order.CreatedByUserID != nil {
+		var uid string
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = ?`, *order.CreatedByUserID).Scan(&uid); err != nil {
+			order.CreatedByUserID = nil
+		}
+	}
+	if order.AssignedUserID != nil {
+		var uid string
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = ?`, *order.AssignedUserID).Scan(&uid); err != nil {
+			order.AssignedUserID = nil
+		}
+	}
+
+	query := `INSERT INTO orders (id, order_number, order_type, status, currency, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err = tx.ExecContext(ctx, query,
-		order.ID, order.OrderNumber, order.OrderType, order.Status,
+		order.ID, order.OrderNumber, order.OrderType, order.Status, order.Currency,
 		order.InvoiceID, order.AssignedUserID, order.CreatedByUserID, order.ApprovedByUserID,
-		order.TargetLocationID, order.ReferenceTicket, order.Notes,
-		order.CreatedAt, order.UpdatedAt,
+		order.TargetLocationID, order.ReferenceTicket, order.Notes, order.CreatedAt, order.UpdatedAt,
 	)
 	if err != nil {
 		return err
@@ -91,24 +101,12 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 }
 
 func (r *OrderRepo) UpdateOrder(ctx context.Context, order *domain.Order) error {
-	query := `
-		UPDATE orders SET
-			notes = ?,
-			reference_ticket = ?,
-			invoice_id = ?,
-			target_location_id = ?,
-			updated_at = ?
-		WHERE id = ?
-	`
+	if order.Currency == "" {
+		order.Currency = "USD"
+	}
+	query := `UPDATE orders SET notes = ?, reference_ticket = ?, invoice_id = ?, target_location_id = ?, currency = ?, updated_at = ? WHERE id = ?`
 	now := time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query,
-		order.Notes,
-		order.ReferenceTicket,
-		order.InvoiceID,
-		order.TargetLocationID,
-		now,
-		order.ID,
-	)
+	_, err := r.db.ExecContext(ctx, query, order.Notes, order.ReferenceTicket, order.InvoiceID, order.TargetLocationID, order.Currency, now, order.ID)
 	return err
 }
 
@@ -148,7 +146,7 @@ func (r *OrderRepo) AddOrderItem(ctx context.Context, orderID string, item *doma
 
 func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order, error) {
 	query := `
-		SELECT o.id, o.order_number, o.order_type, o.status, o.invoice_id, o.assigned_user_id,
+		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.invoice_id, o.assigned_user_id,
 		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
 		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
 		       o.target_location_id, COALESCE(o.reference_ticket, ''), COALESCE(o.notes, ''), o.created_at, o.updated_at
@@ -159,7 +157,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 	`
 	var o domain.Order
 	err := r.db.QueryRowContext(ctx, query, id, id).Scan(
-		&o.ID, &o.OrderNumber, &o.OrderType, &o.Status,
+		&o.ID, &o.OrderNumber, &o.OrderType, &o.Status, &o.Currency,
 		&o.InvoiceID, &o.AssignedUserID,
 		&o.CreatedByUserID, &o.CreatedByName,
 		&o.ApprovedByUserID, &o.ApprovedByName,

@@ -193,4 +193,11 @@ export const enCore: CoreTranslations = {
     noRoomsConfigured: 'No spatial rooms configured yet.',
   },
   locations: enLocation,
+  lifecycle: {
+    draft: 'Draft',
+    approval: 'Pending Approval',
+    ordered: 'Approved',
+    receiving: 'Receiving',
+    completed: 'Completed',
+  },
 };

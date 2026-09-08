@@ -223,6 +223,7 @@ CREATE TABLE IF NOT EXISTS orders (
     order_number VARCHAR(128) NOT NULL UNIQUE,
     order_type VARCHAR(32) NOT NULL,
     status VARCHAR(32) NOT NULL DEFAULT 'draft',
+    currency VARCHAR(8) NOT NULL DEFAULT 'USD',
     invoice_id VARCHAR(36) REFERENCES invoices(id) ON DELETE SET NULL,
     assigned_user_id VARCHAR(36),
     approved_by_user_id VARCHAR(36),

@@ -7,6 +7,7 @@ import { POSerialBatchInput } from './POSerialBatchInput';
 interface POItemAddModalProps {
   isOpen: boolean;
   item: Item | null;
+  currency?: string;
   onClose: () => void;
   onAdd: (itemData: Partial<OrderItem>) => Promise<void>;
 }
@@ -14,10 +15,11 @@ interface POItemAddModalProps {
 export const POItemAddModal: React.FC<POItemAddModalProps> = ({
   isOpen,
   item,
+  currency = 'USD',
   onClose,
   onAdd,
 }) => {
-  const { t } = useI18n();
+  const { t, formatCurrency } = useI18n();
   const [quantity, setQuantity] = useState<number>(1);
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -168,15 +170,16 @@ export const POItemAddModal: React.FC<POItemAddModalProps> = ({
             {/* Unit Price */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-400 mb-1.5">
-                {t('procurement.unitPrice')}
+                {t('procurement.unitPrice')} ({currency})
               </label>
               <div className="relative">
-                <span className="absolute left-2.5 top-2 text-slate-500 text-xs">$</span>
+                <span className="absolute left-2.5 top-2 text-slate-500 text-xs font-mono">{currency === 'VND' ? '₫' : '$'}</span>
                 <input
                   type="number"
                   min={0}
-                  step={0.01}
+                  step={currency === 'VND' ? '1000' : '0.01'}
                   value={unitPrice}
+                  placeholder="0"
                   onChange={(e) => setUnitPrice(parseFloat(e.target.value) || 0)}
                   className="w-full pl-6 pr-3 py-2 bg-surface-elevated border border-border rounded-xl text-xs font-mono font-bold text-foreground outline-none focus:border-emerald-500"
                 />
@@ -187,7 +190,7 @@ export const POItemAddModal: React.FC<POItemAddModalProps> = ({
           {/* Subtotal Preview */}
           <div className="flex justify-between items-center px-3 py-2 rounded-xl bg-surface-elevated border border-border/60 text-xs">
             <span className="text-slate-400">{t('procurement.subtotal')}:</span>
-            <span className="font-mono font-bold text-emerald-400">${(effectiveQty * unitPrice).toFixed(2)}</span>
+            <span className="font-mono font-bold text-emerald-400">{formatCurrency(effectiveQty * unitPrice, currency)}</span>
           </div>
 
           {/* Footer Actions */}
@@ -213,7 +216,7 @@ export const POItemAddModal: React.FC<POItemAddModalProps> = ({
               ) : (
                 <>
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{t('procurement.addToList')}</span>
+                  <span>{t('procurement.addItemToPo')}</span>
                 </>
               )}
             </button>

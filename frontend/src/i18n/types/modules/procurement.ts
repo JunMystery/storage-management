@@ -206,4 +206,15 @@ export interface ProcurementTranslations {
   countLabel: string;
   generateAction: string;
   serialNumbersList: string;
+  currency: string;
+  currencyUsd: string;
+  currencyVnd: string;
+  currencyLockedAfterApproval: string;
+  referenceTicket: string;
+  referenceTicketPlaceholder: string;
+  invoicePlaceholder: string;
+  vendorPlaceholder: string;
+  orderNumberPlaceholder: string;
+  serialsPlaceholder: string;
+  selectItemPlaceholder: string;
 }

@@ -7,9 +7,10 @@ import { OrderItemSerialsModal } from './order/OrderItemSerialsModal';
 
 interface OrderItemsTableProps {
   items?: OrderItem[];
+  currency?: string;
 }
 
-export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [] }) => {
+export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [], currency = 'USD' }) => {
   const { t, formatCurrency } = useI18n();
   const [selectedSerialsItem, setSelectedSerialsItem] = useState<OrderItem | null>(null);
 
@@ -93,10 +94,10 @@ export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [] }) 
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right font-mono text-slate-300">
-                      {formatCurrency(item.unit_price || 0)}
+                      {formatCurrency(item.unit_price || 0, currency)}
                     </td>
                     <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400">
-                      {formatCurrency(item.subtotal || (item.unit_price || 0) * ful)}
+                      {formatCurrency(item.subtotal || (item.unit_price || 0) * ful, currency)}
                     </td>
                   </tr>
                 );

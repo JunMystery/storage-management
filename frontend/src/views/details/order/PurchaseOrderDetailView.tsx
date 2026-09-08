@@ -47,6 +47,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
   const [notes, setNotes] = useState(order.notes || '');
   const [referenceTicket, setReferenceTicket] = useState(order.reference_ticket || '');
   const [invoiceId, setInvoiceId] = useState(order.invoice_id || '');
+  const [currency, setCurrency] = useState(order.currency || 'USD');
 
   const isCreator = Boolean(
     (currentOrder.created_by_user_id && user && currentOrder.created_by_user_id === user.id) ||
@@ -63,6 +64,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
     setNotes(order.notes || '');
     setReferenceTicket(order.reference_ticket || '');
     setInvoiceId(order.invoice_id || '');
+    setCurrency(order.currency || 'USD');
   }, [order]);
 
   useEffect(() => {
@@ -82,6 +84,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
         notes,
         reference_ticket: referenceTicket,
         invoice_id: invoiceId,
+        currency,
       });
       setCurrentOrder(updated);
       onUpdateOrder?.(updated);
@@ -133,20 +136,10 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
   const canReceive = currentOrder.status === 'in_progress';
 
   const lifecycleSteps: LifecycleStep[] = useMemo(() => {
-    const statusOrder: Record<string, number> = {
-      draft: 0,
-      pending_approval: 1,
-      approved: 2,
-      in_progress: 3,
-      completed: 4,
-    };
-    const currentIdx = statusOrder[currentOrder.status] ?? 0;
-    const getStatus = (idx: number): StepState => {
-      if (currentOrder.status === 'cancelled') return 'cancelled';
-      if (currentIdx > idx) return 'completed';
-      if (currentIdx === idx) return 'current';
-      return 'upcoming';
-    };
+    const statusOrder: Record<string, number> = { draft: 0, pending_approval: 1, approved: 2, in_progress: 3, completed: 4 };
+    const curIdx = statusOrder[currentOrder.status] ?? 0;
+    const getStatus = (idx: number): StepState =>
+      currentOrder.status === 'cancelled' ? 'cancelled' : curIdx > idx ? 'completed' : curIdx === idx ? 'current' : 'upcoming';
     return [
       { label: t('lifecycle.draft'), status: getStatus(0) },
       { label: t('lifecycle.approval'), status: getStatus(1) },
@@ -188,6 +181,8 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
           fulfillPct={fulfillPct}
           totalFulfilled={totalFulfilled}
           totalRequested={totalRequested}
+          selectedCurrency={currency}
+          onCurrencyChange={setCurrency}
           canSubmitApproval={canSubmitApproval}
           canDiscard={canDiscard}
           canApprove={canApprove}
@@ -242,7 +237,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
                   />
                 </div>
               )}
-              <OrderItemsTable items={lineItems} />
+              <OrderItemsTable items={lineItems} currency={currentOrder.currency || currency} />
             </div>
           )}
 
@@ -268,6 +263,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
       <POItemAddModal
         isOpen={isItemModalOpen}
         item={scannedItem}
+        currency={currentOrder.currency || currency}
         onClose={() => {
           setIsItemModalOpen(false);
           setScannedItem(null);

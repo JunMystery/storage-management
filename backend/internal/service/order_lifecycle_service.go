@@ -14,6 +14,12 @@ func (s *ProcurementService) CreateDraftOrder(ctx context.Context, order *domain
 	if order.OrderType == "" {
 		order.OrderType = domain.OrderTypeInboundPO
 	}
+	if order.Currency == "" {
+		order.Currency = "USD"
+	}
+	if order.Currency != "USD" && order.Currency != "VND" {
+		return nil, errors.New("unsupported currency: must be USD or VND")
+	}
 	order.Status = domain.OrderStatusDraft
 	order.CreatedByUserID = &userID
 	order.ApprovedByUserID = nil

@@ -3,6 +3,7 @@ import { Order } from '../../../types';
 import { useI18n } from '../../../i18n/useI18n';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { LocationBreadcrumbDisplay } from '../../../components/common/LocationBreadcrumbDisplay';
+import { ComboBox } from '../../../components/common/ComboBox';
 import {
   ShoppingBag,
   CheckCircle,
@@ -13,6 +14,7 @@ import {
   Truck,
   Ban,
   Loader2,
+  Lock,
 } from 'lucide-react';
 
 interface PurchaseOrderSidebarProps {
@@ -21,6 +23,8 @@ interface PurchaseOrderSidebarProps {
   fulfillPct: number;
   totalFulfilled: number;
   totalRequested: number;
+  selectedCurrency?: string;
+  onCurrencyChange?: (c: string) => void;
   canSubmitApproval: boolean;
   canDiscard: boolean;
   canApprove: boolean;
@@ -41,6 +45,8 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
   fulfillPct,
   totalFulfilled,
   totalRequested,
+  selectedCurrency,
+  onCurrencyChange,
   canSubmitApproval,
   canDiscard,
   canApprove,
@@ -77,7 +83,33 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
         <div className="pt-3 border-t border-border/60 space-y-2.5">
           <div className="flex justify-between items-baseline">
             <span className="text-[10px] uppercase font-semibold text-slate-400">{t('procurement.totalCost')}</span>
-            <span className="font-mono font-bold text-lg text-emerald-400">{formatCurrency(totalValuation)}</span>
+            <span className="font-mono font-bold text-lg text-emerald-400">
+              {formatCurrency(totalValuation, selectedCurrency || order.currency || 'USD')}
+            </span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] uppercase font-semibold text-slate-400">{t('procurement.currency')}</span>
+            {order.status === 'draft' && onCurrencyChange ? (
+              <ComboBox
+                value={selectedCurrency || order.currency || 'USD'}
+                onChange={(val) => onCurrencyChange(val)}
+                options={[
+                  { value: 'USD', label: t('procurement.currencyUsd') },
+                  { value: 'VND', label: t('procurement.currencyVnd') },
+                ]}
+                searchable={false}
+                size="sm"
+                className="w-28 font-mono font-bold"
+              />
+            ) : (
+              <div
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-elevated border border-border/80 text-xs font-mono text-slate-300"
+                title={t('procurement.currencyLockedAfterApproval')}
+              >
+                <Lock className="w-3 h-3 text-amber-400" />
+                <span className="font-bold">{order.currency || 'USD'}</span>
+              </div>
+            )}
           </div>
           <div className="flex justify-between items-baseline">
             <span className="text-[10px] uppercase font-semibold text-slate-400">{t('details.fulfillProgress')}</span>

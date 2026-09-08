@@ -3,6 +3,7 @@ import { Category, CategoryTreeNode, CategoryClassification } from '../../types'
 import { categoryApi } from '../../lib/categoryApi';
 import { useI18n } from '../../i18n/useI18n';
 import { Modal } from '../common/Modal';
+import { ComboBox } from '../common/ComboBox';
 import { FolderPlus, AlertCircle } from 'lucide-react';
 
 interface CategoryCreateModalProps {
@@ -111,30 +112,32 @@ export const CategoryCreateModal: React.FC<CategoryCreateModalProps> = ({
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">{t('categories.parentCategory')}</label>
-              <select
+              <ComboBox
                 value={parentId}
-                onChange={(e) => setParentId(e.target.value)}
-                className="w-full px-2 py-1.5 text-xs bg-surface-elevated border border-border rounded-lg text-foreground focus:outline-none focus:border-emerald-500/60"
-              >
-                <option value="">{t('categories.noParent')}</option>
-                {allCategories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name_path}</option>
-                ))}
-              </select>
+                onChange={(val) => setParentId(val)}
+                options={[
+                  { value: '', label: t('categories.noParent') },
+                  ...allCategories.map((c) => ({ value: c.id, label: c.name_path })),
+                ]}
+                size="sm"
+                searchable={true}
+              />
             </div>
             <div>
               <label className="block text-[10px] font-semibold text-slate-400 uppercase mb-1">{t('categories.classification')}</label>
-              <select
+              <ComboBox
                 value={classification}
-                onChange={(e) => setClassification(e.target.value as CategoryClassification)}
-                className="w-full px-2 py-1.5 text-xs bg-surface-elevated border border-border rounded-lg text-foreground focus:outline-none focus:border-emerald-500/60"
-              >
-                <option value="equipment">{t('categories.classificationEquipment')}</option>
-                <option value="consumable">{t('categories.classificationConsumable')}</option>
-                <option value="spares">{t('categories.classificationSpares')}</option>
-                <option value="tools">{t('categories.classificationTools')}</option>
-                <option value="general">{t('categories.classificationGeneral')}</option>
-              </select>
+                onChange={(val) => setClassification(val as CategoryClassification)}
+                options={[
+                  { value: 'equipment', label: t('categories.classificationEquipment') },
+                  { value: 'consumable', label: t('categories.classificationConsumable') },
+                  { value: 'spares', label: t('categories.classificationSpares') },
+                  { value: 'tools', label: t('categories.classificationTools') },
+                  { value: 'general', label: t('categories.classificationGeneral') },
+                ]}
+                size="sm"
+                searchable={false}
+              />
             </div>
           </div>
 
