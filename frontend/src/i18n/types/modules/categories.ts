@@ -2,6 +2,8 @@ export interface CategoriesTranslations {
   title: string;
   subtitle: string;
   treeView: string;
+  expandAll: string;
+  collapseAll: string;
   addRootCategory: string;
   addSubcategory: string;
   categoryDetails: string;

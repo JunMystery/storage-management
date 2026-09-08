@@ -9,6 +9,9 @@ export interface ModalProps {
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
   maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl';
+  cardClassName?: string;
+  contentClassName?: string;
+  hideHeader?: boolean;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
@@ -23,21 +26,31 @@ const MAX_WIDTH_MAP = {
   '5xl': 'max-w-5xl',
 };
 
-export const Modal: React.FC<ModalProps> = ({
+export interface DialogPortalProps {
+  isOpen: boolean;
+  onClose?: () => void;
+  children: React.ReactNode;
+  backdropClassName?: string;
+  preventBackdropClose?: boolean;
+}
+
+/**
+ * Universal Dialog Portal & Backdrop wrapper.
+ * Ensures any modal or dialog mounts directly to document.body,
+ * avoiding container-overflow and transform containing-block traps.
+ */
+export const DialogPortal: React.FC<DialogPortalProps> = ({
   isOpen,
   onClose,
-  title,
-  subtitle,
-  icon,
-  maxWidth = 'lg',
   children,
-  footer,
+  backdropClassName = 'bg-black/70 backdrop-blur-md',
+  preventBackdropClose = false,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && onClose) onClose();
     };
 
     const originalOverflow = document.body.style.overflow;
@@ -52,21 +65,44 @@ export const Modal: React.FC<ModalProps> = ({
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const widthClass = MAX_WIDTH_MAP[maxWidth] || 'max-w-lg';
-
-  const modalContent = (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in"
+      className={`fixed inset-0 z-[100] ${backdropClassName} flex items-center justify-center p-4 overflow-y-auto animate-fade-in`}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (!preventBackdropClose && onClose && e.target === e.currentTarget) {
+          onClose();
+        }
       }}
     >
+      {children}
+    </div>,
+    document.body
+  );
+};
+
+export const Modal: React.FC<ModalProps> = ({
+  isOpen,
+  onClose,
+  title,
+  subtitle,
+  icon,
+  maxWidth = 'lg',
+  cardClassName = '',
+  contentClassName = '',
+  hideHeader = false,
+  children,
+  footer,
+}) => {
+  const widthClass = MAX_WIDTH_MAP[maxWidth] || 'max-w-lg';
+
+  return (
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
       <div
-        className={`bg-surface border border-border rounded-2xl w-full ${widthClass} shadow-2xl overflow-hidden my-auto animate-modal-pop flex flex-col max-h-[90vh]`}
+        className={`bg-surface border border-border rounded-2xl w-full ${widthClass} shadow-2xl overflow-hidden my-auto animate-modal-pop flex flex-col max-h-[90vh] ${cardClassName}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        {title && (
+        {!hideHeader && title && (
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-surface-elevated/40 shrink-0">
             <div className="flex items-center space-x-2.5 min-w-0">
               {icon && (
@@ -90,7 +126,7 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Modal Body */}
-        <div className="p-5 overflow-y-auto flex-1">{children}</div>
+        <div className={`p-5 overflow-y-auto flex-1 ${contentClassName}`}>{children}</div>
 
         {/* Modal Footer */}
         {footer && (
@@ -99,8 +135,6 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </DialogPortal>
   );
-
-  return createPortal(modalContent, document.body);
 };

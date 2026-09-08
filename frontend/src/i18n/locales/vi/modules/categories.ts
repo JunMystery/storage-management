@@ -4,6 +4,8 @@ export const viCategories: CategoriesTranslations = {
   title: 'Phân Tầng Nhóm & Danh Mục Sản Phẩm',
   subtitle: 'Tổ chức phân cấp không giới hạn cho Thiết bị CNTT, Cơ điện, Máy móc, Công cụ & Vật tư',
   treeView: 'Cây Phân Tầng',
+  expandAll: 'Mở Rộng Tất Cả',
+  collapseAll: 'Thu Gọn Tất Cả',
   addRootCategory: 'Thêm Nhóm Cấp Gốc',
   addSubcategory: 'Thêm Nhánh Phân Cấp',
   categoryDetails: 'Thông Số Chi Tiết Phân Tầng',

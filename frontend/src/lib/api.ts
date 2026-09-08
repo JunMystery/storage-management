@@ -77,8 +77,38 @@ export interface GenerateAdHocPORequest {
   notes?: string;
 }
 
+export interface StagedLineIntakeInput {
+  order_item_id: string;
+  item_sku?: string;
+  quantity: number;
+  target_location_id: string;
+  serial_numbers?: string[];
+  asset_tag_prefix?: string;
+  notes?: string;
+}
+
+export interface BatchPOIntakeRequest {
+  order_id: string;
+  notes?: string;
+  lines: StagedLineIntakeInput[];
+}
+
+export interface BatchPOIntakeResponse {
+  order_id: string;
+  order_status: string;
+  received_items_count: number;
+  created_assets_count: number;
+  asset_ids?: string[];
+  message: string;
+}
+
 export const api = {
   // Orders & Invoicing
+  batchIntakePO: (orderId: string, data: BatchPOIntakeRequest): Promise<BatchPOIntakeResponse> =>
+    request<BatchPOIntakeResponse>(`/api/v1/orders/${orderId}/intake-staging`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
   listOrders: (type?: string, status?: string) => {
     const params = new URLSearchParams();
     if (type) params.append('type', type);

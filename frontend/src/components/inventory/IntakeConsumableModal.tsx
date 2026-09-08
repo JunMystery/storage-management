@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { PackagePlus, X, Check, Layers } from 'lucide-react';
+import { PackagePlus, Check, Layers } from 'lucide-react';
 import { Item, Location } from '../../types';
 import { api } from '../../lib/api';
+import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { formatStockQty, formatSpoolBreakdown } from '../../lib/formatUom';
 import { useI18n } from '../../i18n/useI18n';
@@ -89,33 +90,15 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-scale-up">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <PackagePlus className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                {t('modules.inventory.intakeStock')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                Receive consumable stock, bulk cable spools, or PO deliveries
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={t('modules.inventory.intakeStock')}
+      subtitle="Receive consumable stock, bulk cable spools, or PO deliveries"
+      icon={<PackagePlus className="w-5 h-5 text-emerald-400" />}
+      maxWidth="lg"
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
               {error}
@@ -241,7 +224,6 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

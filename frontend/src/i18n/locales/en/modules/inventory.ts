@@ -106,5 +106,9 @@ export const enInventory: InventoryTranslations = {
   specsTemplate: 'Default Specs Template (JSON / Spec)',
   serialNumbersList: 'Serial Numbers & Asset Tags',
   serialNumbersPlaceholder: 'Enter serial number (one per line or scan)...',
-  receiveAssetsTitle: 'Receive Hardware Assets into Staging',
+  receiveAssetsTitle: 'Hardware Inbound Asset Intake',
+  poIntakeNotice: 'All inbound stock additions must be processed via Purchase Orders (PO)',
+  createPORequisition: 'Create PO Requisition',
+  stockReductionOnly: 'Stock Reduction Only',
+  stockAdditionNotice: 'Warehouse Policy: Stock quantity increments must strictly originate from the Procurement & PO module. This screen only permits write-offs, loss, or audit downward adjustments.',
 };

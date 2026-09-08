@@ -1,22 +1,15 @@
 import React, { useState, useEffect } from 'react';
+import { ShoppingCart, Plus, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { Order, Invoice } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
 import { useAppNavigation } from '../context/NavigationContext';
-import { Button } from '../components/common/Button';
 import { ProcurementOrdersTable } from '../components/procurement/ProcurementOrdersTable';
 import { ProcurementInvoicesTable } from '../components/procurement/ProcurementInvoicesTable';
 import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
-import { ReceiveModal } from '../components/ProcurementModals';
 import { OrderDetailView } from './details/OrderDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
-import {
-  ShoppingCart,
-  Plus,
-  Loader2,
-  AlertCircle,
-  FileText,
-} from 'lucide-react';
+import { CreateOrderModal } from '../components/procurement/CreateOrderModal';
 
 export const ProcurementView: React.FC = () => {
   const { t } = useI18n();
@@ -27,10 +20,7 @@ export const ProcurementView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'orders' | 'invoices'>('orders');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-
-  // Receive modal states
-  const [receivingOrder, setReceivingOrder] = useState<Order | null>(null);
-  const [selectedItemId, setSelectedItemId] = useState<string>('');
+  const [showCreateOrder, setShowCreateOrder] = useState<boolean>(false);
 
   const fetchData = async () => {
     try {
@@ -84,8 +74,7 @@ export const ProcurementView: React.FC = () => {
         onBack={() => setSelectedOrder(null)}
         onApprove={handleApprove}
         onReceive={(ord) => {
-          setReceivingOrder(ord);
-          if (ord.items && ord.items.length > 0) setSelectedItemId(ord.items[0].id);
+          navigateToView('po-staging', { orderId: ord.id });
         }}
       />
     );
@@ -132,50 +121,51 @@ export const ProcurementView: React.FC = () => {
             </button>
           </div>
 
-          <Button
-            variant="primary"
-            onClick={() => navigateToView('po-staging')}
-            icon={<Plus className="w-4 h-4" />}
+          <button
+            onClick={() => setShowCreateOrder(true)}
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition-all active:scale-95"
           >
-            {t('procurement.createOrder')}
-          </Button>
+            <Plus className="w-4 h-4" />
+            <span>{t('procurement.createOrder')}</span>
+          </button>
         </div>
       </div>
 
-      {/* KPI Metric Strip */}
+      {/* Metric Strip */}
       <ProcurementMetricStrip orders={orders} />
 
       {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" /> {error}
+        <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center gap-2 text-rose-400 text-xs">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="flex justify-center p-12"><Loader2 className="w-8 h-8 text-emerald-500 animate-spin" /></div>
+        <div className="p-12 text-center text-slate-400 bg-surface border border-border rounded-xl">
+          <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400" />
+          <span className="text-xs font-mono">{t('common.loading')}...</span>
+        </div>
       ) : activeTab === 'orders' ? (
         <ProcurementOrdersTable
           orders={orders}
+          isLoading={loading}
           onApprove={handleApprove}
-          onReceive={(ord) => {
-            setReceivingOrder(ord);
-            if (ord.items && ord.items.length > 0) setSelectedItemId(ord.items[0].id);
-          }}
+          onReceive={(ord) => navigateToView('po-staging', { orderId: ord.id })}
           onSelectOrder={(ord) => setSelectedOrder(ord)}
         />
       ) : (
         <ProcurementInvoicesTable invoices={invoices} />
       )}
 
-      {receivingOrder && (
-        <ReceiveModal
-          order={receivingOrder}
-          selectedItemId={selectedItemId}
+      {showCreateOrder && (
+        <CreateOrderModal
+          isOpen={showCreateOrder}
+          onClose={() => setShowCreateOrder(false)}
           onSuccess={() => {
-            setReceivingOrder(null);
+            setShowCreateOrder(false);
             fetchData();
           }}
-          onClose={() => setReceivingOrder(null)}
         />
       )}
     </div>

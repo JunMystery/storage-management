@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Category, CategoryTreeNode, CategoryClassification } from '../../types';
 import { categoryApi } from '../../lib/categoryApi';
 import { useI18n } from '../../i18n/useI18n';
-import { X, FolderPlus, AlertCircle } from 'lucide-react';
+import { Modal } from '../common/Modal';
+import { FolderPlus, AlertCircle } from 'lucide-react';
 
 interface CategoryCreateModalProps {
   isOpen: boolean;
@@ -68,21 +69,14 @@ export const CategoryCreateModal: React.FC<CategoryCreateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="bg-surface border border-border rounded-xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
-        <div className="p-3 border-b border-border bg-surface-elevated/40 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <FolderPlus className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-xs font-bold text-foreground">
-              {parentCategory ? t('categories.addSubcategory') : t('categories.addRootCategory')}
-            </h3>
-          </div>
-          <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-4 space-y-3">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={parentCategory ? t('categories.addSubcategory') : t('categories.addRootCategory')}
+      icon={<FolderPlus className="w-4 h-4 text-emerald-400" />}
+      maxWidth="md"
+    >
+      <form onSubmit={handleSubmit} className="space-y-3">
           {errorMsg && (
             <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
@@ -161,7 +155,6 @@ export const CategoryCreateModal: React.FC<CategoryCreateModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 };

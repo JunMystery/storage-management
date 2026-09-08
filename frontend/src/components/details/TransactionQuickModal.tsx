@@ -3,6 +3,7 @@ import { X, ExternalLink, History, ArrowRight } from 'lucide-react';
 import { useEntityDetail } from './useEntityDetail';
 import { StatusBadge } from '../common/StatusBadge';
 import { useI18n } from '../../i18n/useI18n';
+import { DialogPortal } from '../common/Modal';
 
 export const TransactionQuickModal: React.FC = () => {
   const { activeTransaction, closeDetails, onNavigateToFullTransaction } = useEntityDetail();
@@ -19,7 +20,7 @@ export const TransactionQuickModal: React.FC = () => {
   const txDisplayId = activeTransaction.reference_ticket || `TX-${activeTransaction.id.slice(0, 8)}`;
 
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+    <DialogPortal isOpen={Boolean(activeTransaction)} onClose={closeDetails}>
       <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col animate-modal-pop">
         <div className="p-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center space-x-2">
@@ -79,6 +80,6 @@ export const TransactionQuickModal: React.FC = () => {
           )}
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

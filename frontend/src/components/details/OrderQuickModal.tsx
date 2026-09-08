@@ -2,6 +2,7 @@ import { X, ExternalLink, ShoppingBag } from 'lucide-react';
 import { useEntityDetail } from './useEntityDetail';
 import { StatusBadge } from '../common/StatusBadge';
 import { useI18n } from '../../i18n/useI18n';
+import { DialogPortal } from '../common/Modal';
 
 export const OrderQuickModal: React.FC = () => {
   const { activeOrder, closeDetails, onNavigateToFullOrder } = useEntityDetail();
@@ -16,7 +17,7 @@ export const OrderQuickModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+    <DialogPortal isOpen={Boolean(activeOrder)} onClose={closeDetails}>
       <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col animate-modal-pop">
         <div className="p-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center space-x-2">
@@ -73,6 +74,6 @@ export const OrderQuickModal: React.FC = () => {
           )}
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

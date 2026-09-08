@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { CategoryTreeNode } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
-import { ChevronRight, ChevronDown, Folder, Plus, Search, Layers } from 'lucide-react';
+import { useTreeExpansion } from '../../utils/treeExpansion';
+import { ChevronRight, ChevronDown, ChevronsDown, ChevronsUp, Folder, Plus, Search, Layers } from 'lucide-react';
 
 interface CategoryTreeExplorerProps {
   tree: CategoryTreeNode[];
@@ -19,18 +20,13 @@ export const CategoryTreeExplorer: React.FC<CategoryTreeExplorerProps> = ({
   canEdit,
 }) => {
   const { t } = useI18n();
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const {
+    toggleExpand,
+    expandAll,
+    collapseAll,
+    isExpanded: checkExpanded,
+  } = useTreeExpansion(tree);
   const [searchTerm, setSearchTerm] = useState('');
-
-  const toggleExpand = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpandedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const matchesSearch = (node: CategoryTreeNode): boolean => {
     if (!searchTerm.trim()) return true;
@@ -45,7 +41,7 @@ export const CategoryTreeExplorer: React.FC<CategoryTreeExplorerProps> = ({
     if (!matchesSearch(node)) return null;
 
     const hasChildren = Boolean(node.children && node.children.length > 0);
-    const isExpanded = expandedIds.has(node.id) || Boolean(searchTerm.trim());
+    const isExpanded = checkExpanded(node.id) || Boolean(searchTerm.trim());
     const isSelected = selectedId === node.id;
 
     return (
@@ -121,15 +117,33 @@ export const CategoryTreeExplorer: React.FC<CategoryTreeExplorerProps> = ({
             {tree.length} {t('categories.classificationGeneral').toLowerCase()}
           </span>
         </div>
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            placeholder={t('categories.searchCategories')}
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-2.5 py-1 text-xs bg-surface border border-border rounded-lg text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"
-          />
+        <div className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              placeholder={t('categories.searchCategories')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-2.5 py-1 text-xs bg-surface border border-border rounded-lg text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500/60"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={expandAll}
+            title={t('categories.expandAll')}
+            className="p-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 border border-border rounded-lg transition shrink-0"
+          >
+            <ChevronsDown className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={collapseAll}
+            title={t('categories.collapseAll')}
+            className="p-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 border border-border rounded-lg transition shrink-0"
+          >
+            <ChevronsUp className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
       <div className="p-2 overflow-y-auto flex-1 space-y-0.5">

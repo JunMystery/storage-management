@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Globe, Cpu, Activity, ExternalLink, Zap } from 'lucide-react';
 import { useEntityDetail } from './useEntityDetail';
 import { useI18n } from '../../i18n/useI18n';
+import { DialogPortal } from '../common/Modal';
 
 export const AssetDetailModal: React.FC = () => {
   const { activeAsset, closeDetails } = useEntityDetail();
@@ -11,7 +12,7 @@ export const AssetDetailModal: React.FC = () => {
   if (!activeAsset) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-fade-in">
+    <DialogPortal isOpen={Boolean(activeAsset)} onClose={closeDetails}>
       <div className="bg-surface border border-border rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-modal-pop">
         {/* Header */}
         <div className="p-5 border-b border-border flex items-center justify-between bg-surface-elevated/40">
@@ -168,6 +169,6 @@ export const AssetDetailModal: React.FC = () => {
           </button>
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

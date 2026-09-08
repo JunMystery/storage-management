@@ -166,6 +166,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/receive-assets", orderH.ReceiveAssets)
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/approve", orderH.ApproveOrder)
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/receive", orderH.ReceiveItem)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake-staging", orderH.BatchIntakePO)
 			})
 
 			// Invoices

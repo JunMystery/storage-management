@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, X, Check, AlertCircle } from 'lucide-react';
+import { FileSpreadsheet, Check, AlertCircle } from 'lucide-react';
+import { Modal } from '../common/Modal';
 import { Item } from '../../types';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
@@ -83,33 +84,15 @@ export const BatchConsumableModal: React.FC<BatchConsumableModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden animate-scale-up">
-        {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <FileSpreadsheet className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                {t('modules.inventory.batchImport')}
-              </h2>
-              <p className="text-xs text-slate-400">
-                Bulk register parts, cables, transceivers, and consumables via CSV
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated transition"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title={t('modules.inventory.batchImport')}
+      subtitle="Bulk register parts, cables, transceivers, and consumables via CSV"
+      icon={<FileSpreadsheet className="w-5 h-5 text-emerald-400" />}
+      maxWidth="2xl"
+    >
+      <div className="space-y-4 max-h-[70vh] overflow-y-auto">
           {error && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -201,7 +184,6 @@ export const BatchConsumableModal: React.FC<BatchConsumableModalProps> = ({
             </span>
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

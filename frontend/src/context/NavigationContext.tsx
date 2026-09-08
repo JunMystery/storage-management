@@ -7,6 +7,7 @@ export interface NavigationFilterPayload {
   inventoryFilters?: Partial<InventoryFilterState>;
   searchQuery?: string;
   activeTab?: string;
+  orderId?: string;
 }
 
 interface NavigationContextValue {

@@ -164,6 +164,31 @@ func (h *OrderHandler) ReceiveItem(w http.ResponseWriter, r *http.Request) {
 	JSON(w, http.StatusOK, refreshed)
 }
 
+func (h *OrderHandler) BatchIntakePO(w http.ResponseWriter, r *http.Request) {
+	orderID := chi.URLParam(r, "id")
+	var req domain.BatchPOIntakeRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+	if req.OrderID == "" {
+		req.OrderID = orderID
+	}
+
+	userID := "system"
+	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	if claims != nil {
+		userID = claims.UserID
+	}
+
+	res, err := h.procurementService.BatchIntakePO(r.Context(), req, userID)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, res)
+}
+
 func (h *OrderHandler) ListInvoices(w http.ResponseWriter, r *http.Request) {
 	invoices, err := h.procurementService.ListInvoices(r.Context())
 	if err != nil {

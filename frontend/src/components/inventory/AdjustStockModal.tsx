@@ -22,9 +22,8 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   const { t } = useI18n();
   const [locations, setLocations] = useState<Location[]>([]);
   const [locationId, setLocationId] = useState('');
-  const [deltaType, setDeltaType] = useState<'add' | 'deduct'>('add');
   const [qty, setQty] = useState<number>(1);
-  const [reason, setReason] = useState('Stock intake / manual balance adjustment');
+  const [reason, setReason] = useState('Hao hụt / hư hỏng / điều chỉnh giảm tồn kho');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -59,7 +58,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
       setError('Quantity must be greater than 0');
       return;
     }
-    const finalDelta = deltaType === 'add' ? qty : -qty;
+    const finalDelta = -Math.abs(qty);
     setIsSubmitting(true);
     setError(null);
     try {
@@ -93,11 +92,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         type="button"
         onClick={handleSubmit}
         disabled={isSubmitting}
-        className={`px-5 py-2 rounded-xl text-xs font-semibold text-white transition-colors disabled:opacity-50 ${
-          deltaType === 'add' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-rose-600 hover:bg-rose-500'
-        }`}
+        className="px-5 py-2 rounded-xl text-xs font-semibold text-white transition-colors disabled:opacity-50 bg-rose-600 hover:bg-rose-500"
       >
-        {isSubmitting ? t('common.loading') : deltaType === 'add' ? t('modules.inventory.intakeStock') : t('modules.inventory.issueParts')}
+        {isSubmitting ? t('common.loading') : t('modules.inventory.issueParts')}
       </button>
     </div>
   );
@@ -120,25 +117,13 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
           </div>
         )}
 
-        <div className="flex space-x-2 p-1 bg-slate-800 rounded-xl border border-slate-700">
-          <button
-            type="button"
-            onClick={() => setDeltaType('add')}
-            className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              deltaType === 'add' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            + Inbound Intake / Add
-          </button>
-          <button
-            type="button"
-            onClick={() => setDeltaType('deduct')}
-            className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              deltaType === 'deduct' ? 'bg-rose-600 text-white shadow' : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            - Consume / Deduct
-          </button>
+        <div className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl space-y-1">
+          <span className="text-xs font-semibold text-amber-400 block">
+            {t('inventory.stockReductionOnly')}
+          </span>
+          <p className="text-[11px] text-slate-400 leading-relaxed">
+            {t('inventory.stockAdditionNotice')}
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">

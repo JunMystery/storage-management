@@ -134,6 +134,11 @@ func (h *ItemHandler) Adjust(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.DeltaQty > 0 {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
 	performedBy := "system"
 	if claims := GetUserFromContext(r.Context()); claims != nil {
 		performedBy = claims.UserID

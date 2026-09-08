@@ -1,0 +1,162 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/JunMystery/storage-management/backend/internal/domain"
+	"github.com/google/uuid"
+)
+
+// BatchIntakePO handles receiving staged line items for an approved PO.
+func (s *ProcurementService) BatchIntakePO(
+	ctx context.Context,
+	req domain.BatchPOIntakeRequest,
+	performedBy string,
+) (*domain.BatchPOIntakeResponse, error) {
+	if strings.TrimSpace(req.OrderID) == "" {
+		return nil, domain.ErrInvalidInput
+	}
+	if len(req.Lines) == 0 {
+		return nil, domain.ErrInvalidInput
+	}
+
+	order, err := s.orderRepo.GetOrderByID(ctx, req.OrderID)
+	if err != nil {
+		return nil, err
+	}
+	if order.Status != domain.OrderStatusApproved && order.Status != domain.OrderStatusInProgress {
+		return nil, domain.ErrInvalidInput
+	}
+
+	orderItemMap := make(map[string]*domain.OrderItem)
+	for i := range order.Items {
+		orderItemMap[order.Items[i].ID] = &order.Items[i]
+	}
+
+	createdAssetIDs := make([]string, 0)
+	totalReceivedCount := 0
+
+	for _, line := range req.Lines {
+		if line.Quantity <= 0 || strings.TrimSpace(line.TargetLocationID) == "" {
+			return nil, domain.ErrInvalidInput
+		}
+
+		item, ok := orderItemMap[line.OrderItemID]
+		if !ok {
+			return nil, domain.ErrNotFound
+		}
+
+		remaining := item.QuantityRequested - item.QuantityFulfilled
+		if line.Quantity > remaining {
+			return nil, domain.ErrInvalidInput
+		}
+
+		if item.IsSerialized {
+			if len(line.SerialNumbers) != line.Quantity {
+				return nil, domain.ErrInvalidInput
+			}
+			prefix := strings.TrimSpace(line.AssetTagPrefix)
+			if prefix == "" {
+				prefix = "AST"
+			}
+
+			for idx, sn := range line.SerialNumbers {
+				cleanSN := strings.TrimSpace(sn)
+				if cleanSN == "" {
+					return nil, domain.ErrInvalidInput
+				}
+				existing, _ := s.assetRepo.GetBySerialNumber(ctx, cleanSN)
+				if existing != nil {
+					return nil, fmt.Errorf("serial number %s already exists in inventory", cleanSN)
+				}
+
+				assetID := uuid.New().String()
+				assetTag := fmt.Sprintf("%s-%d-%s", prefix, time.Now().Unix()%100000, assetID[:4])
+				now := time.Now()
+				asset := &domain.Asset{
+					ID:           assetID,
+					ItemID:       &item.ItemID,
+					AssetTag:     assetTag,
+					SerialNumber: cleanSN,
+					Barcode:      assetTag,
+					ModelName:    item.ItemName,
+					DeviceType:   "hardware",
+					RackFace:     "front",
+					Status:       domain.AssetStatusInStock,
+					LocationID:   &line.TargetLocationID,
+					Notes:        line.Notes,
+					CreatedAt:    now,
+					UpdatedAt:    now,
+				}
+
+				if err := s.assetRepo.Create(ctx, asset); err != nil {
+					return nil, err
+				}
+				createdAssetIDs = append(createdAssetIDs, assetID)
+
+				ledger := &domain.MovementLedgerEntry{
+					ID:             uuid.New().String(),
+					MovementType:   domain.MovementInbound,
+					AssetID:        &assetID,
+					DestLocationID: &line.TargetLocationID,
+					Quantity:       1,
+					OrderID:        &req.OrderID,
+					PerformedBy:    performedBy,
+					Notes:          fmt.Sprintf("PO Intake Asset #%d (%s, SN: %s)", idx+1, order.OrderNumber, cleanSN),
+					Timestamp:      time.Now(),
+				}
+				_ = s.ledgerRepo.Record(ctx, ledger)
+			}
+		} else {
+			// Consumable / Bulk item
+			if err := s.itemRepo.AdjustBalance(ctx, item.ItemID, line.TargetLocationID, float64(line.Quantity)); err != nil {
+				return nil, err
+			}
+			qtyFloat := float64(line.Quantity)
+			ledger := &domain.MovementLedgerEntry{
+				ID:             uuid.New().String(),
+				MovementType:   domain.MovementInbound,
+				ItemID:         &item.ItemID,
+				DestLocationID: &line.TargetLocationID,
+				Quantity:       qtyFloat,
+				OrderID:        &req.OrderID,
+				PerformedBy:    performedBy,
+				Notes:          fmt.Sprintf("PO Intake Stock (%s, SKU: %s)", order.OrderNumber, item.ItemSKU),
+				Timestamp:      time.Now(),
+			}
+			_ = s.ledgerRepo.Record(ctx, ledger)
+		}
+
+		if err := s.orderRepo.IncrementItemFulfillment(ctx, line.OrderItemID, line.Quantity); err != nil {
+			return nil, err
+		}
+		item.QuantityFulfilled += line.Quantity
+		totalReceivedCount += line.Quantity
+	}
+
+	allDone := true
+	for _, itm := range order.Items {
+		if itm.QuantityFulfilled < itm.QuantityRequested {
+			allDone = false
+			break
+		}
+	}
+
+	newStatus := domain.OrderStatusInProgress
+	if allDone {
+		newStatus = domain.OrderStatusCompleted
+	}
+	_ = s.orderRepo.UpdateOrderStatus(ctx, req.OrderID, newStatus)
+
+	return &domain.BatchPOIntakeResponse{
+		OrderID:            req.OrderID,
+		OrderStatus:        string(newStatus),
+		ReceivedItemsCount: totalReceivedCount,
+		CreatedAssetsCount: len(createdAssetIDs),
+		AssetIDs:           createdAssetIDs,
+		Message:            "Batch intake confirmed and inventory recorded successfully",
+	}, nil
+}

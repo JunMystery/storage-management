@@ -2,7 +2,6 @@ import React from 'react';
 import { Item, Location, Category } from '../../types';
 import { AdjustStockModal } from '../InventoryModals';
 import { IssueConsumableModal } from './IssueConsumableModal';
-import { IntakeConsumableModal } from './IntakeConsumableModal';
 import { BatchConsumableModal } from './BatchConsumableModal';
 import {
   InventoryFilterDialog,
@@ -20,8 +19,8 @@ interface InventoryModalsHostProps {
   setFilters: React.Dispatch<React.SetStateAction<InventoryFilterState>>;
   showBatchModal: boolean;
   setShowBatchModal: (v: boolean) => void;
-  showIntakeModal: boolean;
-  setShowIntakeModal: (v: boolean) => void;
+  showIntakeModal?: boolean;
+  setShowIntakeModal?: (v: boolean) => void;
   showIssueModal: boolean;
   setShowIssueModal: (v: boolean) => void;
   showAdjustModal: boolean;
@@ -43,8 +42,6 @@ export const InventoryModalsHost: React.FC<InventoryModalsHostProps> = ({
   setFilters,
   showBatchModal,
   setShowBatchModal,
-  showIntakeModal,
-  setShowIntakeModal,
   showIssueModal,
   setShowIssueModal,
   showAdjustModal,
@@ -73,19 +70,6 @@ export const InventoryModalsHost: React.FC<InventoryModalsHostProps> = ({
       {showBatchModal && (
         <BatchConsumableModal
           onClose={() => setShowBatchModal(false)}
-          onSuccess={loadData}
-        />
-      )}
-
-      {showIntakeModal && (
-        <IntakeConsumableModal
-          initialItem={activeItemTarget}
-          itemsList={items}
-          locationsList={locations}
-          onClose={() => {
-            setShowIntakeModal(false);
-            setActiveItemTarget(null);
-          }}
           onSuccess={loadData}
         />
       )}

@@ -106,5 +106,9 @@ export const viInventory: InventoryTranslations = {
   specsTemplate: 'Cấu Hình Mẫu Mặc Định (JSON / Thông Số)',
   serialNumbersList: 'Danh Sách Số Serial & Thẻ Tài Sản',
   serialNumbersPlaceholder: 'Nhập số Serial (mỗi dòng 1 mã hoặc dùng súng quét)...',
-  receiveAssetsTitle: 'Tiếp Nhận Thiết Bị Phần Cứng Vào Kho Đệm Staging',
+  receiveAssetsTitle: 'Nhập Kho Tài Sản Định Danh',
+  poIntakeNotice: 'Tất cả nhập kho mới phải thực hiện thông qua Đơn hàng Mua sắm (PO)',
+  createPORequisition: 'Tạo PO Mua Sắm',
+  stockReductionOnly: 'Chỉ Cho Phép Điều Chỉnh Giảm Tồn Kho',
+  stockAdditionNotice: 'Quy định quản lý kho: Việc tăng số lượng hàng chỉ được phép thực hiện thông qua module Mua Sắm & Đơn Hàng (PO). Màn hình này chỉ dùng để ghi nhận hao hụt hoặc kiểm kê giảm.',
 };

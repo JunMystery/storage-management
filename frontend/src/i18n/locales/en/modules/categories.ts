@@ -4,6 +4,8 @@ export const enCategories: CategoriesTranslations = {
   title: 'Product Taxonomy & Hierarchy',
   subtitle: 'Dynamic multi-level organization across IT, Facilities, Tools, Machinery & Supplies',
   treeView: 'Hierarchy Tree',
+  expandAll: 'Expand All',
+  collapseAll: 'Collapse All',
   addRootCategory: 'Add Root Category',
   addSubcategory: 'Add Subcategory',
   categoryDetails: 'Category Specification',

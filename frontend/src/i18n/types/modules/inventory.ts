@@ -105,4 +105,8 @@ export interface InventoryTranslations {
   serialNumbersList: string;
   serialNumbersPlaceholder: string;
   receiveAssetsTitle: string;
+  poIntakeNotice: string;
+  createPORequisition: string;
+  stockReductionOnly: string;
+  stockAdditionNotice: string;
 }

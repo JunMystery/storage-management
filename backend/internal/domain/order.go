@@ -167,6 +167,31 @@ type BatchReceiveAssetsResponse struct {
 	OrderStatus        string   `json:"order_status"`
 }
 
+type StagedLineIntakeInput struct {
+	OrderItemID      string   `json:"order_item_id"`
+	ItemSKU          string   `json:"item_sku"`
+	Quantity         int      `json:"quantity"`
+	TargetLocationID string   `json:"target_location_id"`
+	SerialNumbers    []string `json:"serial_numbers,omitempty"`
+	AssetTagPrefix   string   `json:"asset_tag_prefix,omitempty"`
+	Notes            string   `json:"notes,omitempty"`
+}
+
+type BatchPOIntakeRequest struct {
+	OrderID string                  `json:"order_id"`
+	Notes   string                  `json:"notes,omitempty"`
+	Lines   []StagedLineIntakeInput `json:"lines"`
+}
+
+type BatchPOIntakeResponse struct {
+	OrderID            string   `json:"order_id"`
+	OrderStatus        string   `json:"order_status"`
+	ReceivedItemsCount int      `json:"received_items_count"`
+	CreatedAssetsCount int      `json:"created_assets_count"`
+	AssetIDs           []string `json:"asset_ids,omitempty"`
+	Message            string   `json:"message"`
+}
+
 type GenerateAdHocPORequest struct {
 	ItemSKU     string  `json:"item_sku"`
 	ItemName    string  `json:"item_name"`

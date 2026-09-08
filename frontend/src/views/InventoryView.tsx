@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Search } from 'lucide-react';
+import { Search, ShoppingCart } from 'lucide-react';
 import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
 import { Item, Location, Category } from '../types';
 import { request } from '../lib/api';
@@ -25,6 +25,7 @@ const INVENTORY_SEARCH_EXTRACTORS = [
 
 export const InventoryView: React.FC = () => {
   const { t } = useI18n();
+  const { navigateToView } = useAppNavigation();
   const { consumePendingFilters } = useAppNavigation();
   const [items, setItems] = useState<Item[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -39,7 +40,6 @@ export const InventoryView: React.FC = () => {
 
   // Workflow Modal States
   const [showBatchModal, setShowBatchModal] = useState<boolean>(false);
-  const [showIntakeModal, setShowIntakeModal] = useState<boolean>(false);
   const [showIssueModal, setShowIssueModal] = useState<boolean>(false);
   const [showAdjustModal, setShowAdjustModal] = useState<boolean>(false);
   const [activeItemTarget, setActiveItemTarget] = useState<Item | null>(null);
@@ -149,7 +149,7 @@ export const InventoryView: React.FC = () => {
         onBack={() => setSelectedItemForDetail(null)}
         onAdjustStock={(itm) => { setActiveItemTarget(itm); setShowAdjustModal(true); }}
         onIssueStock={(itm) => { setActiveItemTarget(itm); setShowIssueModal(true); }}
-        onIntakeStock={(itm) => { setActiveItemTarget(itm); setShowIntakeModal(true); }}
+        onIntakeStock={(itm) => { setActiveItemTarget(itm); navigateToView('procurement'); }}
       />
     );
   }
@@ -158,7 +158,7 @@ export const InventoryView: React.FC = () => {
     <div className="space-y-4">
       <InventoryViewHeader
         itemCount={items.length}
-        onOpenIntake={() => { setActiveItemTarget(null); setShowIntakeModal(true); }}
+        onOpenIntake={() => { setActiveItemTarget(null); navigateToView('procurement'); }}
         onOpenIssue={() => { setActiveItemTarget(null); setShowIssueModal(true); }}
         onOpenBatch={() => setShowBatchModal(true)}
         onRefresh={loadData}
@@ -174,6 +174,14 @@ export const InventoryView: React.FC = () => {
       {/* Category Hierarchy Quick-Filter Bar */}
       {categories.length > 0 && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <button
+            onClick={() => navigateToView('procurement')}
+            className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm"
+            title={t('inventory.poIntakeNotice')}
+          >
+            <ShoppingCart className="w-3.5 h-3.5" />
+            <span>{t('inventory.createPORequisition')}</span>
+          </button>
           <button
             onClick={() => setSelectedCategoryId('all')}
             className={`px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
@@ -234,7 +242,7 @@ export const InventoryView: React.FC = () => {
         items={filteredItems}
         isLoading={isLoading}
         onSelectItem={(item) => setSelectedItemForDetail(item)}
-        onIntakeItem={(item) => { setActiveItemTarget(item); setShowIntakeModal(true); }}
+        onIntakeItem={() => { navigateToView('procurement'); }}
         onIssueItem={(item) => { setActiveItemTarget(item); setShowIssueModal(true); }}
         onAdjustItem={(item) => { setActiveItemTarget(item); setShowAdjustModal(true); }}
       />
@@ -249,8 +257,6 @@ export const InventoryView: React.FC = () => {
         setFilters={setFilters}
         showBatchModal={showBatchModal}
         setShowBatchModal={setShowBatchModal}
-        showIntakeModal={showIntakeModal}
-        setShowIntakeModal={setShowIntakeModal}
         showIssueModal={showIssueModal}
         setShowIssueModal={setShowIssueModal}
         showAdjustModal={showAdjustModal}

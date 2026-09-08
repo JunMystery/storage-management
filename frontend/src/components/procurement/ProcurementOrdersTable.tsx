@@ -5,7 +5,7 @@ import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/TableSkeleton';
 import { TableEmptyState } from '../common/TableEmptyState';
 import { StatusBadge } from '../common/StatusBadge';
-import { CheckCircle, PackageCheck, Info, Copy } from 'lucide-react';
+import { CheckCircle, PackageCheck, Info, Copy, ArrowDownToLine } from 'lucide-react';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -136,13 +136,17 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                         {t('procurement.approveOrder')}
                       </button>
                     )}
-                    {ord.status !== 'completed' && (
+                    {ord.status === 'approved' && (
                       <button
-                        onClick={() => onReceive(ord)}
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-sm shadow-emerald-900/30 active:scale-90 transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReceive(ord);
+                        }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-sm transition-all"
+                        title={t('procurement.proceedToIntake')}
                       >
-                        <PackageCheck className="w-3.5 h-3.5 inline mr-1" />
-                        {t('procurement.receiveItem')}
+                        <ArrowDownToLine className="w-3.5 h-3.5" />
+                        <span>{t('procurement.proceedToIntake')}</span>
                       </button>
                     )}
                   </td>

@@ -96,4 +96,20 @@ export interface ProcurementTranslations {
   expectedUnits: string;
   unitSlot: string;
   vendorSupplier: string;
+  proceedToIntake: string;
+  selectPOToStage: string;
+  selectApprovedPO: string;
+  batchApplyLocation: string;
+  applyToAllLines: string;
+  receivingQty: string;
+  orderedQty: string;
+  remainingQty: string;
+  targetLocation: string;
+  serialsConfigured: string;
+  configureSerials: string;
+  confirmIntakeTitle: string;
+  confirmIntakePrompt: string;
+  intakeSuccess: string;
+  backToProcurement: string;
+  noApprovedPOs: string;
 }
