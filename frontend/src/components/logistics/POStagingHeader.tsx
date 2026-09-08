@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, CheckCircle, ShoppingCart } from 'lucide-react';
+import { ArrowLeft, CheckCircle, ShoppingCart, MapPin } from 'lucide-react';
 import { Order, Location } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { ComboBox } from '../common/ComboBox';
@@ -8,10 +8,7 @@ interface POStagingHeaderProps {
   orders: Order[];
   selectedOrder: Order | null;
   onSelectOrder: (ord: Order) => void;
-  locations: Location[];
-  batchLocationId: string;
-  setBatchLocationId: (id: string) => void;
-  onApplyBatchLocation: () => void;
+  stagingLocation?: Location | null;
   onBack: () => void;
 }
 
@@ -19,10 +16,6 @@ export const POStagingHeader: React.FC<POStagingHeaderProps> = ({
   orders,
   selectedOrder,
   onSelectOrder,
-  locations,
-  batchLocationId,
-  setBatchLocationId,
-  onApplyBatchLocation,
   onBack,
 }) => {
   const { t, formatDate } = useI18n();
@@ -95,28 +88,13 @@ export const POStagingHeader: React.FC<POStagingHeaderProps> = ({
               {selectedOrder.status}
             </span>
           </div>
-          {/* Batch apply location */}
-          <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
-            <div className="flex-1 min-w-[130px]">
-              <ComboBox
-                size="sm"
-                value={batchLocationId}
-                onChange={setBatchLocationId}
-                options={locations.map((loc) => ({
-                  value: loc.id,
-                  label: loc.name_path || loc.name,
-                }))}
-                placeholder={`${t('procurement.targetLocation')}...`}
-              />
+          {/* Default Staging Destination */}
+          <div className="col-span-2 sm:col-span-1">
+            <span className="text-slate-500 block">{t('procurement.poStagingArea')}:</span>
+            <div className="flex items-center gap-1.5 mt-0.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-medium" title={t('procurement.virtualStagingBufferDesc')}>
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate font-semibold">{t('procurement.virtualStagingBuffer')}</span>
             </div>
-            <button
-              onClick={onApplyBatchLocation}
-              disabled={!batchLocationId}
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white whitespace-nowrap transition-colors"
-              title={t('procurement.applyToAllLines')}
-            >
-              {t('procurement.batchApplyLocation')}
-            </button>
           </div>
         </div>
       )}

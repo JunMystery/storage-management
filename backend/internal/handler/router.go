@@ -190,8 +190,14 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				aud.Get("/", auditH.List)
 				aud.Get("/{id}", auditH.Get)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", auditH.Start)
+				aud.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", auditH.Delete)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reconcile", auditH.Reconcile)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}/items/{itemId}", auditH.UpdateItem)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/items/{itemId}", auditH.DeleteItem)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/reconcile", auditH.StartReconcile)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/start-reconcile", auditH.StartReconcile)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reopen", auditH.Reopen)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/complete", auditH.Complete)
 			})
 
 			// Transfers & Batch Relocations

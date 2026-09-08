@@ -59,6 +59,7 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 	}
 
 	targetLocationsSet := make(map[string]bool)
+	ledgerEntries := make([]domain.MovementLedgerEntry, 0, len(input.Items))
 	assetCount := 0
 	consumableCount := 0
 
@@ -97,7 +98,7 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 			})
 
 			// Record in Ledger with the unified Transaction ID (reference_ticket)
-			_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+			ledgerEntries = append(ledgerEntries, domain.MovementLedgerEntry{
 				ID:               uuid.NewString(),
 				MovementType:     domain.MovementRelocation,
 				AssetID:          &asset.ID,
@@ -149,7 +150,7 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 			})
 
 			// Record in Ledger with the unified Transaction ID
-			_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+			ledgerEntries = append(ledgerEntries, domain.MovementLedgerEntry{
 				ID:               uuid.NewString(),
 				MovementType:     domain.MovementRelocation,
 				ItemID:           &it.EntityID,
@@ -169,6 +170,10 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 		return nil, fmt.Errorf("failed to save transfer record: %w", err)
 	}
 
+	for i := range ledgerEntries {
+		_ = s.ledgerRepo.Record(ctx, &ledgerEntries[i])
+	}
+
 	targetLocs := make([]string, 0, len(targetLocationsSet))
 	for locID := range targetLocationsSet {
 		targetLocs = append(targetLocs, locID)
@@ -181,6 +186,7 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 		AssetCount:      assetCount,
 		ConsumableCount: consumableCount,
 		TargetLocations: targetLocs,
+		PerformedBy:     performedBy,
 	}, nil
 }
 

@@ -27,3 +27,10 @@ All AI coding assistants and autonomous agents working in this repository MUST s
 ## 4. 🛑 Strict Git Execution Prohibition Rule
 - **Never run ANY Git commands** (`git ...`, including but not limited to `git commit`, `git add`, `git push`, `git status`, `git diff`, `git checkout`, `git branch`, `git stash`, `git log`, `git grep`, `git tag`) unless explicitly requested by the human user.
 - Autonomous agents must strictly refrain from executing any git command proactively.
+
+---
+
+## 5. 🔲 Mandatory ComboBox UI Component Rule
+- **Always use `ComboBox` instead of native `<select>` dropdowns**: All selection menus, location pickers, category/item selectors, status dropdowns, and entity choosers MUST use the custom `ComboBox` component (`@/components/common/ComboBox`).
+- **Prohibition on Native `<select>`**: NEVER use raw HTML `<select>` elements in any view or component. Native browser popups break dark theme contrast, trigger inconsistent OS styling, and lack search capabilities.
+- **Strict Exception Cases Only**: Native `<select>` is only permitted for trivial numeric page size toggles (e.g., 10, 20, 50 rows per page) where search is explicitly undesirable and dark theme styling is completely overridden.

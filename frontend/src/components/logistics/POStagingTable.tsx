@@ -1,8 +1,7 @@
 import React from 'react';
-import { Box, Cpu, Hash } from 'lucide-react';
+import { Box, Cpu, Hash, MapPin } from 'lucide-react';
 import { Location } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
-import { ComboBox } from '../common/ComboBox';
 
 export interface StagedLineItem {
   orderItemId: string;
@@ -20,19 +19,16 @@ export interface StagedLineItem {
 
 interface POStagingTableProps {
   lines: StagedLineItem[];
-  locations: Location[];
+  stagingLocation?: Location | null;
   currency?: string;
   onUpdateQuantity: (index: number, qty: number) => void;
-  onUpdateLocation: (index: number, locationId: string) => void;
   onOpenSerialModal: (index: number) => void;
 }
 
 export const POStagingTable: React.FC<POStagingTableProps> = ({
   lines,
-  locations,
   currency = 'USD',
   onUpdateQuantity,
-  onUpdateLocation,
   onOpenSerialModal,
 }) => {
   const { t, formatCurrency } = useI18n();
@@ -56,7 +52,7 @@ export const POStagingTable: React.FC<POStagingTableProps> = ({
               <th className="p-3 text-center">{t('procurement.orderedQty')}</th>
               <th className="p-3 text-center">{t('procurement.remainingQty')}</th>
               <th className="p-3 text-center w-28">{t('procurement.receivingQty')}</th>
-              <th className="p-3 min-w-[180px]">{t('procurement.targetLocation')}</th>
+              <th className="p-3 min-w-[180px]">{t('procurement.poStagingArea')}</th>
               <th className="p-3 text-center">{t('procurement.serialNumbersInput')}</th>
               <th className="p-3 text-right">{t('procurement.subtotal')}</th>
             </tr>
@@ -95,17 +91,11 @@ export const POStagingTable: React.FC<POStagingTableProps> = ({
                       className="input-field text-center py-1 px-2 text-xs w-20 rounded font-mono font-bold bg-background border border-border"
                     />
                   </td>
-                  <td className="p-3 min-w-[200px]">
-                    <ComboBox
-                      size="sm"
-                      value={line.targetLocationId}
-                      onChange={(val) => onUpdateLocation(idx, val)}
-                      options={locations.map((loc) => ({
-                        value: loc.id,
-                        label: loc.name_path || loc.name,
-                      }))}
-                      placeholder={`${t('procurement.targetLocation')}...`}
-                    />
+                  <td className="p-3 min-w-[180px]">
+                    <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-sans" title={t('procurement.virtualStagingBufferDesc')}>
+                      <MapPin className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate font-semibold">{t('procurement.virtualStagingBuffer')}</span>
+                    </div>
                   </td>
                   <td className="p-3 text-center">
                     {line.isSerialized ? (

@@ -54,7 +54,7 @@ export const AppContent: React.FC = () => {
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
-      <main className="main-view-container flex-1 min-w-0 p-4 sm:p-5 overflow-y-auto max-w-7xl mx-auto w-full">
+      <main className="main-view-container flex-1 min-w-0 px-3.5 py-3 sm:px-4 sm:py-3.5 overflow-y-auto w-full">
         <div key={currentView} className="animate-view-fade">
           {currentView === 'dashboard' && <DashboardView onNavigate={(v) => navigateToView(v)} />}
           {currentView === 'locations' && <LocationsView />}

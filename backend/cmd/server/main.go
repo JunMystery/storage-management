@@ -52,6 +52,8 @@ func main() {
 			"008_order_drafts_and_activities.sql",
 			"009_po_assets_serials.sql",
 			"010_order_currency.sql",
+			"011_system_virtual_staging.sql",
+			"012_upgrade_audit_system.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)

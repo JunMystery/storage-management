@@ -31,45 +31,63 @@ func NewAuditService(
 	}
 }
 
+type StartAuditInput struct {
+	TargetLocationID *string `json:"target_location_id,omitempty"`
+	ScopeType        string  `json:"scope_type"`
+	ScopeCategoryID  *string `json:"scope_category_id,omitempty"`
+	IsBlind          bool    `json:"is_blind"`
+	Notes            string  `json:"notes"`
+}
+
 func (s *AuditService) StartCycleCount(
 	ctx context.Context,
-	locationID string,
+	input StartAuditInput,
 	userID string,
-	notes string,
 ) (*domain.CycleCount, error) {
-	if locationID == "" {
-		return nil, errors.New("location_id is required to start cycle count")
+	scopeType := input.ScopeType
+	if scopeType == "" {
+		scopeType = "all"
 	}
 
 	cc := &domain.CycleCount{
 		ID:               uuid.NewString(),
 		CountNumber:      fmt.Sprintf("AUD-%d", time.Now().UnixNano()/1e6),
-		TargetLocationID: locationID,
+		TargetLocationID: input.TargetLocationID,
+		ScopeType:        scopeType,
+		ScopeCategoryID:  input.ScopeCategoryID,
+		IsBlind:          input.IsBlind,
 		Status:           domain.CycleCountStatusInProgress,
 		AuditedByUserID:  userID,
 		StartedAt:        time.Now().UTC(),
-		Notes:            notes,
+		Notes:            input.Notes,
 	}
 
-	// 1. Snapshot expected assets in the target location
-	if s.assetRepo != nil {
-		assets, _, err := s.assetRepo.List(ctx, domain.AssetFilter{
-			LocationID: &locationID,
-			Limit:      1000,
-		})
+	// Snapshot expected assets according to scope (unless custom blind audit with no preset)
+	if s.assetRepo != nil && scopeType != "custom" {
+		filter := domain.AssetFilter{Limit: 2000}
+		if input.TargetLocationID != nil && *input.TargetLocationID != "" {
+			filter.LocationID = input.TargetLocationID
+		}
+		if input.ScopeCategoryID != nil && *input.ScopeCategoryID != "" {
+			filter.CategoryID = input.ScopeCategoryID
+		}
+
+		assets, _, err := s.assetRepo.List(ctx, filter)
 		if err == nil {
 			for _, a := range assets {
 				assetIDCopy := a.ID
+				expLocCopy := a.LocationID
 				cc.Items = append(cc.Items, domain.CycleCountItem{
-					ID:               uuid.NewString(),
-					CycleCountID:     cc.ID,
-					AssetID:          &assetIDCopy,
-					AssetTag:         a.AssetTag,
-					AssetModel:       a.ModelName,
-					ExpectedQty:      1,
-					CountedQty:       0,
-					Discrepancy:      -1,
-					ResolutionStatus: domain.CycleCountItemStatusPending,
+					ID:                 uuid.NewString(),
+					CycleCountID:       cc.ID,
+					AssetID:            &assetIDCopy,
+					AssetTag:           a.AssetTag,
+					AssetModel:         a.ModelName,
+					ExpectedLocationID: expLocCopy,
+					ExpectedQty:        1,
+					CountedQty:         0,
+					Discrepancy:        -1,
+					ResolutionStatus:   domain.CycleCountItemStatusPending,
 				})
 			}
 		}
@@ -90,24 +108,28 @@ func (s *AuditService) ListCycleCounts(ctx context.Context, status *domain.Cycle
 	return s.auditRepo.ListCycleCounts(ctx, status)
 }
 
+func (s *AuditService) DeleteCycleCount(ctx context.Context, id string) error {
+	return s.auditRepo.DeleteCycleCount(ctx, id)
+}
+
 func (s *AuditService) RecordScan(
 	ctx context.Context,
 	cycleCountID string,
 	barcode string,
+	scannedLocationID *string,
 	notes string,
 ) (*domain.CycleCount, error) {
 	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
 	if err != nil {
 		return nil, err
 	}
-	if cc.Status != domain.CycleCountStatusInProgress {
-		return nil, errors.New("cannot record scan on a closed cycle count")
+	if cc.Status != domain.CycleCountStatusInProgress && cc.Status != domain.CycleCountStatusDraft {
+		return nil, errors.New("cannot record scan on a locked/completed cycle count")
 	}
 
 	var assetID *string
 	var itemID *string
 
-	// 1. Check if scan matches an asset
 	if s.assetRepo != nil {
 		asset, err := s.assetRepo.GetByBarcode(ctx, barcode)
 		if err == nil && asset != nil {
@@ -115,7 +137,6 @@ func (s *AuditService) RecordScan(
 		}
 	}
 
-	// 2. Check if scan matches a consumable item SKU
 	if assetID == nil && s.itemRepo != nil {
 		item, err := s.itemRepo.GetBySKU(ctx, barcode)
 		if err == nil && item != nil {
@@ -127,15 +148,87 @@ func (s *AuditService) RecordScan(
 		return nil, fmt.Errorf("barcode %q not recognized as asset or item SKU", barcode)
 	}
 
-	// 3. Record scan in audit repository
-	if err := s.auditRepo.RecordScan(ctx, cycleCountID, assetID, itemID, 1, notes); err != nil {
+	if err := s.auditRepo.RecordScan(ctx, cycleCountID, assetID, itemID, scannedLocationID, 1, notes); err != nil {
 		return nil, fmt.Errorf("failed to record audit scan: %w", err)
 	}
 
 	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
 }
 
-func (s *AuditService) ReconcileAndComplete(
+func (s *AuditService) UpdateItemCountedQty(
+	ctx context.Context,
+	cycleCountID string,
+	itemID string,
+	countedQty int,
+	notes string,
+) (*domain.CycleCount, error) {
+	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+	if err != nil {
+		return nil, err
+	}
+	if cc.Status != domain.CycleCountStatusInProgress && cc.Status != domain.CycleCountStatusDraft {
+		return nil, errors.New("cannot modify counts on a locked/completed cycle count")
+	}
+	if countedQty < 0 {
+		return nil, errors.New("counted quantity cannot be negative")
+	}
+
+	if err := s.auditRepo.UpdateItemCountedQty(ctx, itemID, countedQty, notes); err != nil {
+		return nil, err
+	}
+	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+}
+
+func (s *AuditService) DeleteItem(
+	ctx context.Context,
+	cycleCountID string,
+	itemID string,
+) (*domain.CycleCount, error) {
+	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+	if err != nil {
+		return nil, err
+	}
+	if cc.Status != domain.CycleCountStatusInProgress && cc.Status != domain.CycleCountStatusDraft {
+		return nil, errors.New("cannot delete items from a locked/completed cycle count")
+	}
+
+	if err := s.auditRepo.DeleteItem(ctx, itemID); err != nil {
+		return nil, err
+	}
+	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+}
+
+func (s *AuditService) StartReconciliation(ctx context.Context, cycleCountID string) (*domain.CycleCount, error) {
+	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+	if err != nil {
+		return nil, err
+	}
+	if cc.Status == domain.CycleCountStatusCompleted {
+		return nil, errors.New("cycle count is already completed")
+	}
+
+	if err := s.auditRepo.UpdateCycleCountStatus(ctx, cycleCountID, domain.CycleCountStatusReconciling, nil, nil); err != nil {
+		return nil, err
+	}
+	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+}
+
+func (s *AuditService) ReopenAudit(ctx context.Context, cycleCountID string) (*domain.CycleCount, error) {
+	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+	if err != nil {
+		return nil, err
+	}
+	if cc.Status == domain.CycleCountStatusCompleted {
+		return nil, errors.New("completed cycle count cannot be reopened")
+	}
+
+	if err := s.auditRepo.UpdateCycleCountStatus(ctx, cycleCountID, domain.CycleCountStatusInProgress, nil, nil); err != nil {
+		return nil, err
+	}
+	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
+}
+
+func (s *AuditService) FinalizeAndComplete(
 	ctx context.Context,
 	cycleCountID string,
 	approverUserID string,
@@ -145,12 +238,11 @@ func (s *AuditService) ReconcileAndComplete(
 	if err != nil {
 		return nil, err
 	}
-	if cc.Status != domain.CycleCountStatusInProgress {
-		return nil, errors.New("cycle count is not in progress")
+	if cc.Status == domain.CycleCountStatusCompleted {
+		return nil, errors.New("cycle count is already completed")
 	}
 
 	now := time.Now().UTC()
-	// Record adjustments in ledger for any discrepancies
 	if s.ledgerRepo != nil {
 		for _, item := range cc.Items {
 			if item.Discrepancy != 0 {
@@ -159,13 +251,26 @@ func (s *AuditService) ReconcileAndComplete(
 					MovementType:   domain.MovementType("adjustment"),
 					AssetID:        item.AssetID,
 					ItemID:         item.ItemID,
-					DestLocationID: &cc.TargetLocationID,
+					DestLocationID: cc.TargetLocationID,
 					Quantity:       float64(item.Discrepancy),
 					PerformedBy:    approverUserID,
-					Notes:          fmt.Sprintf("Cycle Count %s adjustment: discrepancy %d", cc.CountNumber, item.Discrepancy),
+					Notes:          fmt.Sprintf("Audit %s discrepancy: %d (%s)", cc.CountNumber, item.Discrepancy, notes),
 					Timestamp:      now,
 				}
 				_ = s.ledgerRepo.Record(ctx, entry)
+			}
+		}
+	}
+
+	// Update location for misplaced assets
+	if s.assetRepo != nil {
+		for _, item := range cc.Items {
+			if item.IsMisplaced && item.AssetID != nil && item.ScannedLocationID != nil {
+				asset, err := s.assetRepo.GetByID(ctx, *item.AssetID)
+				if err == nil && asset != nil {
+					asset.LocationID = item.ScannedLocationID
+					_ = s.assetRepo.Update(ctx, asset)
+				}
 			}
 		}
 	}

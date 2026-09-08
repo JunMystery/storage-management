@@ -6,11 +6,9 @@ import { LocationAssetsTable } from '../components/LocationAssetsTable';
 import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
 import { LocationModalsHost } from '../components/location/LocationModalsHost';
-import { MapPin } from 'lucide-react';
-import { useI18n } from '../i18n/useI18n';
+import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
 
 export const LocationsView: React.FC = () => {
-  const { t } = useI18n();
   const [locations, setLocations] = useState<Location[]>([]);
   const [allAssets, setAllAssets] = useState<Asset[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
@@ -49,10 +47,6 @@ export const LocationsView: React.FC = () => {
       const locList = locsRes || [];
       setLocations(locList);
       setAllAssets(assetsRes || []);
-      if (!selectedLocation && locList.length > 0) {
-        const firstRack = locList.find((l) => l.location_type === 'rack') || locList[0];
-        setSelectedLocation(firstRack);
-      }
     } catch (err) {
       console.error('Failed to load locations & assets:', err);
     } finally {
@@ -177,16 +171,15 @@ export const LocationsView: React.FC = () => {
             onRefresh={loadData}
           />
         ) : (
-          <div className="bg-surface rounded-xl border border-border h-full flex flex-col items-center justify-center text-slate-400 text-sm p-6 space-y-3">
-            <MapPin className="w-12 h-12 text-slate-600" />
-            <p>{t('locations.searchLocations')}</p>
-            <button
-              onClick={() => openAddModal()}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold"
-            >
-              + {t('locations.addLocation')}
-            </button>
-          </div>
+          <LocationLandingOverview
+            locations={locations}
+            allAssets={allAssets}
+            onSelectLocation={(loc) => setSelectedLocation(loc)}
+            onSelectAsset={(asset) => setSelectedAsset(asset)}
+            onOpenAddModal={openAddModal}
+            onOpenMount={(asset, rack) => openMountSlot(1, asset, rack)}
+            onOpenRelocate={(asset) => openRelocate(asset)}
+          />
         )}
       </div>
 

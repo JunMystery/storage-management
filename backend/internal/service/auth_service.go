@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -131,7 +132,10 @@ func (s *AuthService) SetupMasterAdmin(ctx context.Context, username, email, pas
 func (s *AuthService) Login(ctx context.Context, usernameOrEmail, password, userAgent, ipAddress string) (*AuthTokens, error) {
 	user, err := s.userRepo.GetByUsernameOrEmail(ctx, usernameOrEmail)
 	if err != nil {
-		return nil, domain.ErrUnauthorized
+		if errors.Is(err, domain.ErrNotFound) {
+			return nil, domain.ErrUnauthorized
+		}
+		return nil, err
 	}
 
 	if !user.IsActive {

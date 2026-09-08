@@ -1,27 +1,38 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search } from 'lucide-react';
-import { CycleCount, Location } from '../types';
+import { CycleCount, Location, Category } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
 import { AuditDetailView } from '../components/audit/AuditDetailView';
 import { StartAuditModal } from '../components/audit/StartAuditModal';
 import { AuditSessionsGrid } from '../components/audit/AuditSessionsGrid';
 import { useI18n } from '../i18n/useI18n';
+import { useAuth } from '../context/AuthContext';
 
 const AUDIT_SEARCH_EXTRACTORS = [
-  (a: CycleCount) => [a.count_number, a.location_name, a.notes, a.status],
+  (a: CycleCount) => a.count_number,
+  (a: CycleCount) => a.location_name,
+  (a: CycleCount) => a.notes,
+  (a: CycleCount) => a.scope_type,
 ];
 
 export const AuditView: React.FC = () => {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [audits, setAudits] = useState<CycleCount[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isStartModalOpen, setIsStartModalOpen] = useState<boolean>(false);
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
 
+  const [scopeType, setScopeType] = useState<'all' | 'category' | 'zone' | 'custom'>('all');
+  const [scopeCategoryId, setScopeCategoryId] = useState<string>('');
   const [targetLocationId, setTargetLocationId] = useState<string>('');
+  const [isBlind, setIsBlind] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [modalError, setModalError] = useState<string | null>(null);
@@ -29,15 +40,20 @@ export const AuditView: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [auditRes, locRes] = await Promise.all([
+      const [auditRes, locRes, catRes] = await Promise.all([
         request<CycleCount[]>('/api/v1/audits'),
         request<Location[]>('/api/v1/locations/tree'),
+        request<Category[]>('/api/v1/categories'),
       ]);
       setAudits(auditRes || []);
       const locList = locRes || [];
       setLocations(locList);
+      setCategories(catRes || []);
       if (locList.length > 0 && !targetLocationId) {
         setTargetLocationId(locList[0].id);
+      }
+      if (catRes && catRes.length > 0 && !scopeCategoryId) {
+        setScopeCategoryId(catRes[0].id);
       }
     } catch (err) {
       console.error('Failed to load audit sessions:', err);
@@ -52,7 +68,11 @@ export const AuditView: React.FC = () => {
 
   const handleStartAudit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!targetLocationId) {
+    if (scopeType === 'category' && !scopeCategoryId) {
+      setModalError(t('audits.selectCategory'));
+      return;
+    }
+    if (scopeType === 'zone' && !targetLocationId) {
       setModalError(t('audits.locationRequired'));
       return;
     }
@@ -61,7 +81,13 @@ export const AuditView: React.FC = () => {
     try {
       const newAudit = await request<CycleCount>('/api/v1/audits', {
         method: 'POST',
-        body: JSON.stringify({ target_location_id: targetLocationId, notes }),
+        body: JSON.stringify({
+          scope_type: scopeType,
+          scope_category_id: scopeType === 'category' ? scopeCategoryId : undefined,
+          target_location_id: (scopeType === 'zone' || scopeType === 'custom') ? targetLocationId : undefined,
+          is_blind: isBlind,
+          notes,
+        }),
       });
       setIsStartModalOpen(false);
       setNotes('');
@@ -76,6 +102,18 @@ export const AuditView: React.FC = () => {
     }
   };
 
+  const handleDeleteAudit = async (audit: CycleCount) => {
+    try {
+      await request(`/api/v1/audits/${audit.id}`, { method: 'DELETE' });
+      if (selectedAuditId === audit.id) {
+        setSelectedAuditId(null);
+      }
+      loadData();
+    } catch (err: any) {
+      alert(err?.message || 'Delete failed');
+    }
+  };
+
   const activeAudit = audits.find((a) => a.id === selectedAuditId);
 
   const filteredAudits = useMemo(() => {
@@ -86,8 +124,10 @@ export const AuditView: React.FC = () => {
     return (
       <AuditDetailView
         audit={activeAudit}
+        locations={locations}
         onBack={() => setSelectedAuditId(null)}
         onRefresh={loadData}
+        isAdmin={isAdmin}
       />
     );
   }
@@ -124,37 +164,45 @@ export const AuditView: React.FC = () => {
         </div>
       </div>
 
-      {/* Search & Counter Bar */}
-      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+      {/* Filter / Search Bar */}
+      <div className="bg-surface border border-border rounded-xl p-3 shadow-md flex items-center space-x-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder={t('common.search')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('common.search')}
             className="w-full bg-surface-elevated border border-border rounded-lg pl-9 pr-3 py-1.5 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
-        <div className="text-xs text-slate-400 shrink-0">
-          {t('audits.auditNumber')}: <span className="font-mono text-emerald-400 font-bold">{filteredAudits.length}</span>
-        </div>
       </div>
 
+      {/* Grid */}
       <AuditSessionsGrid
         audits={filteredAudits}
         isLoading={isLoading}
-        onSelectAudit={(id) => setSelectedAuditId(id)}
+        onSelectAudit={(audit) => setSelectedAuditId(audit.id)}
+        onDeleteAudit={handleDeleteAudit}
+        isAdmin={isAdmin}
       />
 
+      {/* Start Modal */}
       <StartAuditModal
         isOpen={isStartModalOpen}
         locations={locations}
+        categories={categories}
+        scopeType={scopeType}
+        scopeCategoryId={scopeCategoryId}
         targetLocationId={targetLocationId}
+        isBlind={isBlind}
         notes={notes}
         isStarting={isStarting}
         modalError={modalError}
+        onScopeTypeChange={setScopeType}
+        onScopeCategoryIdChange={setScopeCategoryId}
         onTargetLocationChange={setTargetLocationId}
+        onIsBlindChange={setIsBlind}
         onNotesChange={setNotes}
         onClose={() => setIsStartModalOpen(false)}
         onSubmit={handleStartAudit}

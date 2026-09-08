@@ -8,6 +8,7 @@ import {
   ChevronsDown,
   ChevronsUp,
   Search,
+  Building2,
 } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -15,7 +16,7 @@ interface FacilityTopologyNavProps {
   locations: Location[];
   selectedLocation: Location | null;
   isLoading: boolean;
-  onSelectLocation: (loc: Location) => void;
+  onSelectLocation: (loc: Location | null) => void;
   onOpenAddModal: (parentId?: string) => void;
   onOpenEditModal: (e: React.MouseEvent | null, loc: Location) => void;
   onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
@@ -45,12 +46,12 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
     return map;
   }, [locations]);
 
-  // Initial expansion: expand root sites, buildings, rooms, racks, shelves
+  // Initial expansion: expand root locations only (facilities/sites)
   useEffect(() => {
     if (locations.length > 0 && expandedIds.size === 0) {
       const initial = new Set<string>();
       locations.forEach((l) => {
-        if (['site', 'building', 'room', 'rack', 'shelf'].includes(l.location_type)) {
+        if (!l.parent_id || l.level_depth === 0) {
           initial.add(l.id);
         }
       });
@@ -185,6 +186,19 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
       )}
 
       <div className="flex-1 overflow-y-auto mt-3 space-y-1 pr-1">
+        {!searchQuery && (
+          <div
+            onClick={() => onSelectLocation(null)}
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer transition text-xs select-none mb-1 border ${
+              selectedLocation === null
+                ? 'bg-emerald-500/15 text-emerald-400 font-bold border-emerald-500/30 shadow-sm'
+                : 'text-slate-300 hover:bg-surface-elevated/80 hover:text-white border-transparent'
+            }`}
+          >
+            <Building2 className={`w-3.5 h-3.5 shrink-0 ${selectedLocation === null ? 'text-emerald-400' : 'text-slate-400'}`} />
+            <span className="truncate">{t('locations.allLocationsOverview')}</span>
+          </div>
+        )}
         {isLoading ? (
           <div className="text-xs text-slate-400 py-4 text-center">{t('common.loading')}</div>
         ) : visibleLocations.length === 0 ? (

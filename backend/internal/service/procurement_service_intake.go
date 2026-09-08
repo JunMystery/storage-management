@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const SystemStagingLocationID = "loc-system-staging"
+
 // BatchIntakePO handles receiving staged line items for an approved PO.
 func (s *ProcurementService) BatchIntakePO(
 	ctx context.Context,
@@ -17,10 +19,10 @@ func (s *ProcurementService) BatchIntakePO(
 	performedBy string,
 ) (*domain.BatchPOIntakeResponse, error) {
 	if strings.TrimSpace(req.OrderID) == "" {
-		return nil, domain.ErrInvalidInput
+		return nil, fmt.Errorf("%w: order_id is required", domain.ErrInvalidInput)
 	}
 	if len(req.Lines) == 0 {
-		return nil, domain.ErrInvalidInput
+		return nil, fmt.Errorf("%w: lines cannot be empty", domain.ErrInvalidInput)
 	}
 
 	order, err := s.orderRepo.GetOrderByID(ctx, req.OrderID)
@@ -28,7 +30,7 @@ func (s *ProcurementService) BatchIntakePO(
 		return nil, err
 	}
 	if order.Status != domain.OrderStatusApproved && order.Status != domain.OrderStatusInProgress {
-		return nil, domain.ErrInvalidInput
+		return nil, fmt.Errorf("%w: order status '%s' is not eligible for intake (must be approved or in_progress)", domain.ErrInvalidInput, order.Status)
 	}
 
 	orderItemMap := make(map[string]*domain.OrderItem)
@@ -39,9 +41,13 @@ func (s *ProcurementService) BatchIntakePO(
 	createdAssetIDs := make([]string, 0)
 	totalReceivedCount := 0
 
-	for _, line := range req.Lines {
-		if line.Quantity <= 0 || strings.TrimSpace(line.TargetLocationID) == "" {
-			return nil, domain.ErrInvalidInput
+	for i := range req.Lines {
+		line := &req.Lines[i]
+		if strings.TrimSpace(line.TargetLocationID) == "" || line.TargetLocationID == "SYSTEM_STAGING" {
+			line.TargetLocationID = SystemStagingLocationID
+		}
+		if line.Quantity <= 0 {
+			return nil, fmt.Errorf("%w: line quantity must be greater than zero", domain.ErrInvalidInput)
 		}
 
 		item, ok := orderItemMap[line.OrderItemID]
@@ -51,12 +57,12 @@ func (s *ProcurementService) BatchIntakePO(
 
 		remaining := item.QuantityRequested - item.QuantityFulfilled
 		if line.Quantity > remaining {
-			return nil, domain.ErrInvalidInput
+			return nil, fmt.Errorf("%w: requested quantity %d exceeds remaining %d for item %s", domain.ErrInvalidInput, line.Quantity, remaining, item.ItemSKU)
 		}
 
 		if item.IsSerialized {
 			if len(line.SerialNumbers) != line.Quantity {
-				return nil, domain.ErrInvalidInput
+				return nil, fmt.Errorf("%w: item %s is serialized and requires %d serials, got %d", domain.ErrInvalidInput, item.ItemSKU, line.Quantity, len(line.SerialNumbers))
 			}
 			prefix := strings.TrimSpace(line.AssetTagPrefix)
 			if prefix == "" {
@@ -66,7 +72,7 @@ func (s *ProcurementService) BatchIntakePO(
 			for idx, sn := range line.SerialNumbers {
 				cleanSN := strings.TrimSpace(sn)
 				if cleanSN == "" {
-					return nil, domain.ErrInvalidInput
+					return nil, fmt.Errorf("%w: empty serial number at index %d for item %s", domain.ErrInvalidInput, idx+1, item.ItemSKU)
 				}
 				existingDupes, _ := s.assetRepo.FindExistingItemSerials(ctx, item.ItemID, []string{cleanSN})
 				if len(existingDupes) > 0 {

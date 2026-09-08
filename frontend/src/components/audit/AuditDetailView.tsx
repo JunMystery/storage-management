@@ -1,149 +1,189 @@
 import React, { useState } from 'react';
-import {
-  ArrowLeft,
-  Barcode,
-  CheckCircle2,
-  AlertTriangle,
-  FileCheck,
-} from 'lucide-react';
-import { CycleCount, CycleCountItem } from '../../types';
+import { Barcode, EyeOff, AlertCircle } from 'lucide-react';
+import { CycleCount, Location } from '../../types';
 import { request } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
-import { TableEmptyState } from '../common/TableEmptyState';
+import { AuditHeaderBar } from './AuditHeaderBar';
+import { AuditActiveLocationBar } from './AuditActiveLocationBar';
+import { AuditItemsTable } from './AuditItemsTable';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
+  locations: Location[];
   onBack: () => void;
   onRefresh: () => void;
+  isAdmin?: boolean;
 }
 
 export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   audit,
+  locations,
   onBack,
   onRefresh,
+  isAdmin = false,
 }) => {
   const { t } = useI18n();
   const [scanCode, setScanCode] = useState('');
   const [isScanning, setIsScanning] = useState(false);
-  const [isReconciling, setIsReconciling] = useState(false);
+  const [isActionLoading, setIsActionLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeLocationId, setActiveLocationId] = useState<string>(
+    audit.target_location_id || (locations.length > 0 ? locations[0].id : '')
+  );
+
+  const isInProgress = audit.status === 'in_progress' || audit.status === 'draft';
+  const isReconciling = audit.status === 'reconciling';
+  const isCompleted = audit.status === 'completed';
 
   const handleScanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!scanCode.trim()) return;
     setIsScanning(true);
+    setError(null);
     try {
       await request(`/api/v1/audits/${audit.id}/scan`, {
         method: 'POST',
-        body: JSON.stringify({ barcode: scanCode.trim() }),
+        body: JSON.stringify({
+          code: scanCode.trim(),
+          scanned_location_id: activeLocationId || undefined,
+        }),
       });
       setScanCode('');
       onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Scan recording failed');
+      setError(err?.message || 'Scan error');
     } finally {
       setIsScanning(false);
     }
   };
 
-  const handleReconcile = async () => {
-    if (!window.confirm('Are you sure you want to reconcile all counts and update the audit ledger?')) {
-      return;
-    }
-    setIsReconciling(true);
+  const handleUpdateCountedQty = async (itemId: string, countedQty: number) => {
+    setError(null);
     try {
-      await request(`/api/v1/audits/${audit.id}/reconcile`, {
-        method: 'POST',
-        body: JSON.stringify({ resolution_notes: 'Reconciled via web audit console' }),
+      await request(`/api/v1/audits/${audit.id}/items/${itemId}`, {
+        method: 'PUT',
+        body: JSON.stringify({ counted_qty: countedQty }),
       });
       onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Reconciliation failed');
+      setError(err?.message || 'Update error');
+    }
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    setError(null);
+    try {
+      await request(`/api/v1/audits/${audit.id}/items/${itemId}`, {
+        method: 'DELETE',
+      });
+      onRefresh();
+    } catch (err: any) {
+      setError(err?.message || 'Delete error');
+    }
+  };
+
+  const handleSendToReconcile = async () => {
+    if (!window.confirm(t('audits.sendToReconcileConfirm'))) return;
+    setIsActionLoading(true);
+    setError(null);
+    try {
+      await request(`/api/v1/audits/${audit.id}/reconcile`, { method: 'POST' });
+      onRefresh();
+    } catch (err: any) {
+      setError(err?.message || 'Reconcile error');
     } finally {
-      setIsReconciling(false);
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleReopen = async () => {
+    if (!window.confirm(t('audits.reopenConfirm'))) return;
+    setIsActionLoading(true);
+    setError(null);
+    try {
+      await request(`/api/v1/audits/${audit.id}/reopen`, { method: 'POST' });
+      onRefresh();
+    } catch (err: any) {
+      setError(err?.message || 'Reopen error');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!window.confirm(t('audits.finalizeConfirm'))) return;
+    setIsActionLoading(true);
+    setError(null);
+    try {
+      await request(`/api/v1/audits/${audit.id}/complete`, { method: 'POST' });
+      onRefresh();
+    } catch (err: any) {
+      setError(err?.message || 'Complete error');
+    } finally {
+      setIsActionLoading(false);
     }
   };
 
   const items = audit.items || [];
   const matchedCount = items.filter((i) => i.resolution_status === 'matched').length;
   const discrepancyCount = items.filter((i) => i.resolution_status === 'discrepancy').length;
+  const misplacedCount = items.filter((i) => i.is_misplaced).length;
 
   return (
-    <div className="space-y-6">
-      {/* Back and Title Bar */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={onBack}
-          className="flex items-center space-x-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>{t('audits.backToSessions')}</span>
-        </button>
+    <div className="space-y-4">
+      <AuditHeaderBar
+        audit={audit}
+        onBack={onBack}
+        isInProgress={isInProgress}
+        isReconciling={isReconciling}
+        isAdmin={isAdmin}
+        isActionLoading={isActionLoading}
+        onSendToReconcile={handleSendToReconcile}
+        onReopen={handleReopen}
+        onComplete={handleComplete}
+      />
 
-        {audit.status === 'in_progress' && (
-          <button
-            onClick={handleReconcile}
-            disabled={isReconciling}
-            className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-lg shadow-sky-900/30 transition-all disabled:opacity-50"
-          >
-            <FileCheck className="w-4 h-4" />
-            <span>{isReconciling ? t('common.loading') : t('audits.reconcileAndClose')}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Header Info */}
-      <div className="bg-surface border border-border rounded-xl p-5 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-3">
-            <h2 className="text-lg font-bold text-white tracking-wide font-mono">{audit.count_number}</h2>
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase border ${
-                audit.status === 'completed'
-                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                  : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-              }`}
-            >
-              {audit.status}
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            {t('audits.targetLocation')}: <span className="text-white font-medium">{audit.location_name || audit.target_location_id}</span>
-          </p>
+      {error && (
+        <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
         </div>
+      )}
 
-        <div className="flex items-center space-x-6">
-          <div className="text-right">
-            <div className="text-[11px] text-emerald-400 font-semibold flex items-center justify-end space-x-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{t('audits.matchedCount', { count: matchedCount })}</span>
-            </div>
-            <div className="text-[11px] text-amber-400 font-semibold flex items-center justify-end space-x-1 mt-0.5">
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>{t('audits.discrepancyCount', { count: discrepancyCount })}</span>
-            </div>
-          </div>
+      {audit.is_blind && isInProgress && (
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center space-x-2">
+          <EyeOff className="w-4 h-4 shrink-0 text-amber-400" />
+          <span>{t('audits.blindModeActive')}</span>
         </div>
-      </div>
+      )}
 
-      {/* Scan Input (if in progress) */}
-      {audit.status === 'in_progress' && (
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-md">
-          <form onSubmit={handleScanSubmit} className="flex items-center space-x-3">
+      {isInProgress && (
+        <AuditActiveLocationBar
+          locations={locations}
+          activeLocationId={activeLocationId}
+          onSelectLocation={setActiveLocationId}
+        />
+      )}
+
+      {isInProgress && (
+        <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
+          <form onSubmit={handleScanSubmit} className="flex gap-2">
             <div className="relative flex-1">
-              <Barcode className="w-5 h-5 absolute left-3 top-2.5 text-emerald-400" />
+              <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder={t('audits.scanPlaceholder')}
                 value={scanCode}
                 onChange={(e) => setScanCode(e.target.value)}
+                placeholder={t('audits.scanPlaceholder')}
+                disabled={isScanning}
+                className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
                 autoFocus
-                className="w-full bg-surface-elevated border border-border rounded-lg pl-10 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
             <button
               type="submit"
-              disabled={isScanning}
-              className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors disabled:opacity-50"
+              disabled={isScanning || !scanCode.trim()}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition"
             >
               {isScanning ? t('common.loading') : t('audits.recordScan')}
             </button>
@@ -151,65 +191,34 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         </div>
       )}
 
-      {/* Line Items Table */}
-      <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="table-head-row">
-              <tr>
-                <th className="table-head-cell">{t('audits.tagSku')}</th>
-                <th className="table-head-cell">{t('audits.nameModel')}</th>
-                <th className="table-head-cell text-center">{t('audits.expected')}</th>
-                <th className="table-head-cell text-center">{t('audits.counted')}</th>
-                <th className="table-head-cell text-center">{t('audits.discrepancy')}</th>
-                <th className="table-head-cell text-right">{t('audits.resolution')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-slate-300">
-              {items.length === 0 ? (
-                <TableEmptyState
-                  colSpan={6}
-                  title={t('audits.noItems')}
-                  description={t('common.noData')}
-                />
-              ) : (
-                items.map((item: CycleCountItem, idx: number) => (
-                  <tr
-                    key={item.id}
-                    className="table-row-hover animate-row-enter transition-colors"
-                    style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
-                  >
-                    <td className="px-4 py-3 font-mono font-bold text-white">
-                      {item.asset_tag || item.item_sku || t('common.unassigned')}
-                    </td>
-                    <td className="px-4 py-3 text-slate-300">{item.asset_model || item.item_name || t('common.na')}</td>
-                    <td className="px-4 py-3 text-center font-mono">{item.expected_qty}</td>
-                    <td className="px-4 py-3 text-center font-mono font-bold text-emerald-400">
-                      {item.counted_qty}
-                    </td>
-                    <td className="px-4 py-3 text-center font-mono">
-                      <span className={item.discrepancy !== 0 ? 'text-amber-400 font-bold' : 'text-slate-500'}>
-                        {item.discrepancy > 0 ? `+${item.discrepancy}` : item.discrepancy}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase border ${
-                          item.resolution_status === 'matched'
-                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                        }`}
-                      >
-                        {item.resolution_status}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+      {(isReconciling || isCompleted) && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="bg-surface border border-border rounded-xl p-3.5 text-center">
+            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.matchedCount')}</span>
+            <span className="text-lg font-bold text-emerald-400 font-mono">{matchedCount}</span>
+          </div>
+          <div className="bg-surface border border-border rounded-xl p-3.5 text-center">
+            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.discrepancyCount')}</span>
+            <span className={`text-lg font-bold font-mono ${discrepancyCount > 0 ? 'text-rose-400' : 'text-slate-400'}`}>
+              {discrepancyCount}
+            </span>
+          </div>
+          <div className="col-span-2 sm:col-span-1 bg-surface border border-border rounded-xl p-3.5 text-center">
+            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.misplaced')}</span>
+            <span className={`text-lg font-bold font-mono ${misplacedCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+              {misplacedCount}
+            </span>
+          </div>
         </div>
-      </div>
+      )}
+
+      <AuditItemsTable
+        items={items}
+        isBlind={!!audit.is_blind}
+        status={audit.status}
+        onUpdateCountedQty={handleUpdateCountedQty}
+        onDeleteItem={handleDeleteItem}
+      />
     </div>
   );
 };

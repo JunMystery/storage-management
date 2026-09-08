@@ -8,6 +8,7 @@ import { useAppNavigation } from '../../context/NavigationContext';
 import { POStagingHeader } from '../../components/logistics/POStagingHeader';
 import { POStagingTable, StagedLineItem } from '../../components/logistics/POStagingTable';
 import { POSerialAllocationModal } from '../../components/logistics/POSerialAllocationModal';
+import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging/stagingDataTransform';
 
 export const POStagingView: React.FC = () => {
   const { t, formatCurrency } = useI18n();
@@ -15,37 +16,47 @@ export const POStagingView: React.FC = () => {
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [batchLocationId, setBatchLocationId] = useState<string>('');
+  const [stagingLocation, setStagingLocation] = useState<Location | null>(null);
   const [stagedLines, setStagedLines] = useState<StagedLineItem[]>([]);
   const [activeSerialIndex, setActiveSerialIndex] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState<boolean>(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  const handleSelectOrder = async (ord: Order) => {
+    try {
+      const full = await api.getOrder(ord.id);
+      setSelectedOrder(full || ord);
+    } catch {
+      setSelectedOrder(ord);
+    }
+  };
+
   useEffect(() => {
     const initData = async () => {
       try {
         const [ordersRes, locsRes] = await Promise.all([
           api.listOrders('inbound_po'),
-          api.listLocations(),
+          api.listLocations().catch(() => []),
         ]);
         const eligibleOrders = (ordersRes || []).filter(
           (o) => o.status === 'approved' || o.status === 'in_progress'
         );
         setOrders(eligibleOrders);
         const locList = locsRes || [];
-        setLocations(locList);
-        if (locList.length > 0) {
-          setBatchLocationId(locList[0].id);
-        }
+        const sysStg = locList.find((l) => l.id === SYSTEM_STAGING_LOCATION_ID) || null;
+        setStagingLocation(sysStg);
 
         const pending = consumePendingFilters();
-        if (pending?.orderId) {
-          const target = eligibleOrders.find((o) => o.id === pending.orderId);
-          if (target) setSelectedOrder(target);
-        } else if (eligibleOrders.length > 0) {
-          setSelectedOrder(eligibleOrders[0]);
+        const targetId = pending?.orderId || (eligibleOrders.length > 0 ? eligibleOrders[0].id : null);
+        if (targetId) {
+          try {
+            const full = await api.getOrder(targetId);
+            setSelectedOrder(full || eligibleOrders.find((o) => o.id === targetId) || null);
+          } catch {
+            const fallback = eligibleOrders.find((o) => o.id === targetId) || null;
+            if (fallback) setSelectedOrder(fallback);
+          }
         }
       } catch (err: any) {
         setNotification({ type: 'error', message: err?.message || 'Failed to initialize staging view' });
@@ -59,7 +70,6 @@ export const POStagingView: React.FC = () => {
       setStagedLines([]);
       return;
     }
-    const defaultLoc = batchLocationId || (locations[0]?.id ?? '');
     const lines: StagedLineItem[] = selectedOrder.items.map((it) => {
       const remaining = Math.max(0, it.quantity_requested - it.quantity_fulfilled);
       const isSerialized = Boolean(it.is_serialized);
@@ -76,7 +86,7 @@ export const POStagingView: React.FC = () => {
         orderedQty: it.quantity_requested,
         fulfilledQty: it.quantity_fulfilled,
         receivingQty: remaining,
-        targetLocationId: defaultLoc,
+        targetLocationId: SYSTEM_STAGING_LOCATION_ID,
         serials,
         unitPrice: it.unit_price || 0,
       };
@@ -84,45 +94,24 @@ export const POStagingView: React.FC = () => {
     setStagedLines(lines);
   }, [selectedOrder]);
 
-  const handleApplyBatchLocation = () => {
-    if (!batchLocationId) return;
-    setStagedLines((prev) => prev.map((l) => ({ ...l, targetLocationId: batchLocationId })));
-  };
-
   const handleUpdateQuantity = (idx: number, qty: number) => {
     setStagedLines((prev) => {
       const updated = [...prev];
       const target = updated[idx];
       const clamped = Math.max(0, Math.min(target.orderedQty - target.fulfilledQty, qty));
-      let serials = target.serials;
-      if (target.isSerialized && serials.length !== clamped) {
-        serials = Array.from({ length: clamped }, (_, i) => target.serials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`);
-      }
+      const serials = target.isSerialized && target.serials.length !== clamped
+        ? Array.from({ length: clamped }, (_, i) => target.serials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`)
+        : target.serials;
       updated[idx] = { ...target, receivingQty: clamped, serials };
       return updated;
     });
   };
 
-  const handleUpdateLocation = (idx: number, locId: string) => {
-    setStagedLines((prev) => {
-      const updated = [...prev];
-      updated[idx] = { ...updated[idx], targetLocationId: locId };
-      return updated;
-    });
-  };
-
   const handleSaveSerials = (serials: string[]) => {
-    if (activeSerialIndex === null) return;
-    setStagedLines((prev) => {
-      const updated = [...prev];
-      updated[activeSerialIndex] = {
-        ...updated[activeSerialIndex],
-        serials,
-        receivingQty: serials.length,
-      };
-      return updated;
-    });
-    setActiveSerialIndex(null);
+    if (activeSerialIndex !== null) {
+      setStagedLines((prev) => prev.map((l, i) => (i === activeSerialIndex ? { ...l, serials, receivingQty: serials.length } : l)));
+      setActiveSerialIndex(null);
+    }
   };
 
   const linesToReceive = useMemo(() => stagedLines.filter((l) => l.receivingQty > 0), [stagedLines]);
@@ -132,7 +121,6 @@ export const POStagingView: React.FC = () => {
   const validationError = useMemo(() => {
     if (linesToReceive.length === 0) return t('procurement.noLineItems');
     for (const l of linesToReceive) {
-      if (!l.targetLocationId) return `${l.sku}: ${t('procurement.targetLocation')}`;
       if (l.isSerialized && l.serials.length !== l.receivingQty) {
         return `${l.sku}: ${t('procurement.configureSerials')} (${l.serials.length}/${l.receivingQty})`;
       }
@@ -151,8 +139,8 @@ export const POStagingView: React.FC = () => {
           order_item_id: l.orderItemId,
           item_sku: l.sku,
           quantity: l.receivingQty,
-          target_location_id: l.targetLocationId,
-          serial_numbers: l.isSerialized ? l.serials : undefined,
+          target_location_id: SYSTEM_STAGING_LOCATION_ID,
+          serial_numbers: l.isSerialized ? l.serials.map((s) => s.trim()).filter(Boolean) : undefined,
           asset_tag_prefix: 'AST',
         })),
       };
@@ -184,20 +172,16 @@ export const POStagingView: React.FC = () => {
       <POStagingHeader
         orders={orders}
         selectedOrder={selectedOrder}
-        onSelectOrder={(ord) => setSelectedOrder(ord)}
-        locations={locations}
-        batchLocationId={batchLocationId}
-        setBatchLocationId={setBatchLocationId}
-        onApplyBatchLocation={handleApplyBatchLocation}
+        onSelectOrder={handleSelectOrder}
+        stagingLocation={stagingLocation}
         onBack={() => navigateToView('procurement')}
       />
 
       <POStagingTable
         lines={stagedLines}
-        locations={locations}
+        stagingLocation={stagingLocation}
         currency={selectedOrder?.currency}
         onUpdateQuantity={handleUpdateQuantity}
-        onUpdateLocation={handleUpdateLocation}
         onOpenSerialModal={(idx) => setActiveSerialIndex(idx)}
       />
 

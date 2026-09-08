@@ -57,18 +57,42 @@ export const api = {
     return request<import('../types').CycleCount[]>(`/api/v1/audits${qs}`);
   },
   getAudit: (id: string) => request<import('../types').CycleCount>(`/api/v1/audits/${id}`),
-  startAudit: (targetLocationId: string, notes?: string) =>
+  startAudit: (input: { target_location_id?: string; scope_type?: string; scope_category_id?: string; is_blind?: boolean; notes?: string }) =>
     request<import('../types').CycleCount>('/api/v1/audits', {
       method: 'POST',
-      body: JSON.stringify({ target_location_id: targetLocationId, notes: notes || '' }),
+      body: JSON.stringify(input),
     }),
-  recordAuditScan: (auditId: string, barcode: string, notes?: string) =>
+  deleteAudit: (id: string) =>
+    request<{ message: string }>(`/api/v1/audits/${id}`, { method: 'DELETE' }),
+  recordAuditScan: (auditId: string, barcode: string, locationId?: string, notes?: string) =>
     request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/scan`, {
       method: 'POST',
-      body: JSON.stringify({ barcode, notes: notes || '' }),
+      body: JSON.stringify({ barcode, location_id: locationId, notes: notes || '' }),
+    }),
+  updateAuditItem: (auditId: string, itemId: string, countedQty: number, notes?: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/items/${itemId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ counted_qty: countedQty, notes: notes || '' }),
+    }),
+  deleteAuditItem: (auditId: string, itemId: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/items/${itemId}`, {
+      method: 'DELETE',
+    }),
+  startReconcileAudit: (auditId: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/start-reconcile`, {
+      method: 'POST',
+    }),
+  reopenAudit: (auditId: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/reopen`, {
+      method: 'POST',
+    }),
+  completeAudit: (auditId: string, notes?: string) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/complete`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || '' }),
     }),
   reconcileAudit: (auditId: string, notes?: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/reconcile`, {
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/complete`, {
       method: 'POST',
       body: JSON.stringify({ notes: notes || '' }),
     }),

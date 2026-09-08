@@ -2,19 +2,23 @@ import React from 'react';
 import { CycleCount } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
-import { ClipboardCheck, Clock, ArrowRight } from 'lucide-react';
+import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AuditSessionsGridProps {
   audits: CycleCount[];
   isLoading: boolean;
-  onSelectAudit: (id: string) => void;
+  onSelectAudit: (audit: CycleCount) => void;
+  onDeleteAudit?: (audit: CycleCount) => void;
+  isAdmin?: boolean;
 }
 
 export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
   audits,
   isLoading,
   onSelectAudit,
+  onDeleteAudit,
+  isAdmin,
 }) => {
   const { t, formatDate } = useI18n();
   const {
@@ -27,56 +31,118 @@ export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
     pageSize,
     goToPage,
     setPageSize,
-  } = usePagination(audits, { initialPageSize: 20 });
+  } = usePagination(audits, { initialPageSize: 12 });
+
+  if (isLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 bg-surface rounded-xl border border-border">
+        <div className="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+        <p className="mt-4 text-xs text-slate-400 font-medium">{t('audits.loadingSessions')}</p>
+      </div>
+    );
+  }
+
+  if (audits.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 bg-surface rounded-xl border border-border text-center">
+        <ClipboardCheck className="w-12 h-12 text-slate-400 mb-3" />
+        <p className="text-sm font-semibold text-foreground">{t('audits.noSessionsFound')}</p>
+      </div>
+    );
+  }
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'completed':
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">{t('audits.statusCompleted')}</span>;
+      case 'reconciling':
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-400 border border-purple-500/30">{t('audits.statusReconciling')}</span>;
+      case 'draft':
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-500/10 text-slate-400 border border-slate-500/30">{t('audits.statusDraft')}</span>;
+      default:
+        return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400 border border-amber-500/30">{t('audits.statusInProgress')}</span>;
+    }
+  };
+
+  const getScopeLabel = (scope?: string) => {
+    switch (scope) {
+      case 'category': return t('audits.scopeCategory');
+      case 'zone': return t('audits.scopeZone');
+      case 'custom': return t('audits.scopeCustom');
+      default: return t('audits.scopeAll');
+    }
+  };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {isLoading ? (
-          <div className="col-span-full text-center py-12 text-slate-400">
-            <div className="w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
-            {t('audits.loadingSessions')}
-          </div>
-        ) : totalItems === 0 ? (
-          <div className="col-span-full text-center py-12 text-slate-400 bg-surface border border-border rounded-xl">
-            <ClipboardCheck className="w-8 h-8 mx-auto mb-2 opacity-40" />
-            {t('audits.noSessionsFound')}
-          </div>
-        ) : (
-          paginatedItems.map((audit) => (
-            <div
-              key={audit.id}
-              onClick={() => onSelectAudit(audit.id)}
-              className="bg-surface hover:bg-surface-elevated border border-border hover:border-emerald-500/40 rounded-xl p-4 sm:p-5 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{audit.count_number}</span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase border ${
-                    audit.status === 'completed'
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                      : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                  }`}
-                >
-                  {audit.status}
+        {paginatedItems.map((audit) => (
+          <div
+            key={audit.id}
+            onClick={() => onSelectAudit(audit)}
+            className="bg-surface hover:bg-surface-elevated border border-border hover:border-emerald-500/40 rounded-xl p-4 sm:p-5 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group flex flex-col justify-between"
+          >
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">
+                  {audit.count_number}
                 </span>
-              </div>
-
-              <div className="mt-3">
-                <div className="text-xs text-foreground font-semibold truncate">{audit.location_name || t('audits.datacenterFloor')}</div>
-                <div className="text-[11px] text-slate-400 mt-1 flex items-center space-x-1 font-mono">
-                  <Clock className="w-3 h-3" />
-                  <span>{formatDate(audit.started_at)}</span>
+                <div className="flex items-center space-x-1.5">
+                  {getStatusBadge(audit.status)}
+                  {isAdmin && onDeleteAudit && (
+                    <button
+                      type="button"
+                      title={t('audits.deleteAuditTicket')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm(t('audits.deleteAuditTicketConfirm'))) {
+                          onDeleteAudit(audit);
+                        }
+                      }}
+                      className="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs font-semibold text-slate-400 group-hover:text-emerald-400">
+              <div className="flex items-center space-x-2 mb-2 flex-wrap gap-y-1">
+                <span className="inline-flex items-center space-x-1 text-[11px] px-2 py-0.5 rounded-md bg-surface-elevated border border-border text-slate-300 font-medium">
+                  <Layers className="w-3 h-3 text-slate-400" />
+                  <span>{getScopeLabel(audit.scope_type)}</span>
+                </span>
+                {audit.is_blind && (
+                  <span className="inline-flex items-center space-x-1 text-[11px] px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 font-medium">
+                    <EyeOff className="w-3 h-3" />
+                    <span>{t('audits.blindAudit')}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="text-xs text-foreground font-semibold line-clamp-1 mb-1">
+                {audit.location_name || t('audits.datacenterFloor')}
+              </div>
+
+              {audit.notes && (
+                <p className="text-xs text-slate-400 line-clamp-2 mt-1 italic">
+                  "{audit.notes}"
+                </p>
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs font-semibold text-slate-400 group-hover:text-emerald-400">
+              <span className="flex items-center space-x-1">
+                <Clock className="w-3.5 h-3.5" />
+                <span>{formatDate(audit.started_at)}</span>
+              </span>
+              <div className="flex items-center space-x-1">
                 <span>{t('audits.viewSessionDetails')}</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
             </div>
-          ))
-        )}
+          </div>
+        ))}
       </div>
 
       <div className="bg-surface rounded-xl border border-border overflow-hidden">

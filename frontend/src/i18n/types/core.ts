@@ -49,6 +49,8 @@ export interface CoreTranslations {
     export: string;
     import: string;
     saving: string;
+    processing: string;
+    noResults: string;
     system: string;
     general: string;
     unconfigured: string;
@@ -152,6 +154,7 @@ export interface CoreTranslations {
     expandSidebar: string;
     dispatch: string;
     poStaging: string;
+    stagingPutaway: string;
     overview: string;
     spatial: string;
     assetsAndStock: string;

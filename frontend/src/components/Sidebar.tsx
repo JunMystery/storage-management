@@ -17,7 +17,7 @@ import {
   Users,
   LogOut,
   ArrowRightLeft,
-  PackagePlus,
+  PackageCheck,
   Library,
   Network,
   Inbox,
@@ -88,8 +88,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: t('nav.supplyChain'),
       items: [
         { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
-        { id: 'staging-intake', label: t('procurement.stagingDockTitle'), icon: Inbox },
-        { id: 'po-staging', label: t('nav.poStaging'), icon: PackagePlus },
+        { id: 'po-staging', label: t('nav.poStaging'), icon: PackageCheck },
+        { id: 'staging-intake', label: t('nav.stagingPutaway'), icon: Inbox },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {

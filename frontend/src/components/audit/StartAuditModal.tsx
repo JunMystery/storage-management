@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertCircle, ClipboardCheck } from 'lucide-react';
-import { Location } from '../../types';
+import { Location, Category } from '../../types';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
@@ -8,11 +8,18 @@ import { useI18n } from '../../i18n/useI18n';
 interface StartAuditModalProps {
   isOpen: boolean;
   locations: Location[];
+  categories: Category[];
+  scopeType: 'all' | 'category' | 'zone' | 'custom';
+  scopeCategoryId: string;
   targetLocationId: string;
+  isBlind: boolean;
   notes: string;
   isStarting: boolean;
   modalError: string | null;
+  onScopeTypeChange: (scope: 'all' | 'category' | 'zone' | 'custom') => void;
+  onScopeCategoryIdChange: (id: string) => void;
   onTargetLocationChange: (id: string) => void;
+  onIsBlindChange: (isBlind: boolean) => void;
   onNotesChange: (notes: string) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -21,21 +28,42 @@ interface StartAuditModalProps {
 export const StartAuditModal: React.FC<StartAuditModalProps> = ({
   isOpen,
   locations,
+  categories,
+  scopeType,
+  scopeCategoryId,
   targetLocationId,
+  isBlind,
   notes,
   isStarting,
   modalError,
+  onScopeTypeChange,
+  onScopeCategoryIdChange,
   onTargetLocationChange,
+  onIsBlindChange,
   onNotesChange,
   onClose,
   onSubmit,
 }) => {
   const { t } = useI18n();
+
   const locationOptions: ComboBoxOption[] = locations.map((loc) => ({
     value: loc.id,
     label: `${loc.name_path || loc.name} (${loc.location_type})`,
     sublabel: loc.code ? `Identifier: ${loc.code}` : undefined,
   }));
+
+  const categoryOptions: ComboBoxOption[] = categories.map((cat) => ({
+    value: cat.id,
+    label: cat.name,
+    sublabel: cat.code ? `Code: ${cat.code}` : undefined,
+  }));
+
+  const scopes: Array<{ value: 'all' | 'category' | 'zone' | 'custom'; label: string }> = [
+    { value: 'all', label: t('audits.scopeAll') },
+    { value: 'category', label: t('audits.scopeCategory') },
+    { value: 'zone', label: t('audits.scopeZone') },
+    { value: 'custom', label: t('audits.scopeCustom') },
+  ];
 
   const footerContent = (
     <div className="flex justify-end space-x-3">
@@ -74,16 +102,68 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
             <span>{modalError}</span>
           </div>
         )}
+
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('audits.targetLocation')} *</label>
-          <ComboBox
-            options={locationOptions}
-            value={targetLocationId}
-            onChange={onTargetLocationChange}
-            placeholder={t('locations.searchLocations')}
-            searchPlaceholder={t('locations.searchLocations')}
-          />
+          <label className="block text-xs font-semibold text-slate-400 mb-1.5">{t('audits.scope')}</label>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {scopes.map((s) => (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => onScopeTypeChange(s.value)}
+                className={`px-3 py-2 rounded-xl text-xs font-semibold border text-center transition ${
+                  scopeType === s.value
+                    ? 'bg-emerald-600/20 border-emerald-500 text-emerald-400'
+                    : 'bg-surface-elevated border-border text-slate-400 hover:text-foreground'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {scopeType === 'category' && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">{t('audits.selectCategory')} *</label>
+            <ComboBox
+              options={categoryOptions}
+              value={scopeCategoryId}
+              onChange={onScopeCategoryIdChange}
+              placeholder={t('audits.selectCategory')}
+              searchPlaceholder={t('audits.selectCategory')}
+            />
+          </div>
+        )}
+
+        {(scopeType === 'zone' || scopeType === 'custom') && (
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">
+              {scopeType === 'zone' ? `${t('audits.selectZone')} *` : t('audits.targetLocation')}
+            </label>
+            <ComboBox
+              options={locationOptions}
+              value={targetLocationId}
+              onChange={onTargetLocationChange}
+              placeholder={t('locations.searchLocations')}
+              searchPlaceholder={t('locations.searchLocations')}
+            />
+          </div>
+        )}
+
+        <label className="flex items-start space-x-2.5 p-3 rounded-xl bg-surface-elevated border border-border cursor-pointer hover:border-emerald-500/50 transition">
+          <input
+            type="checkbox"
+            checked={isBlind}
+            onChange={(e) => onIsBlindChange(e.target.checked)}
+            className="mt-0.5 rounded border-border text-emerald-500 focus:ring-emerald-500"
+          />
+          <div>
+            <span className="block text-xs font-semibold text-foreground">{t('audits.blindAudit')}</span>
+            <span className="block text-[11px] text-slate-400 mt-0.5">{t('audits.blindAuditDesc')}</span>
+          </div>
+        </label>
+
         <div>
           <label className="block text-xs font-semibold text-slate-400 mb-1">{t('common.notes')}</label>
           <input

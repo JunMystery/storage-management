@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Location, Asset } from '../types';
 import { request } from '../lib/api';
-import { MapPin, Plus, Layers, ArrowRightLeft, Edit, Trash2, Sparkles } from 'lucide-react';
+import { Plus, Edit, Trash2, Sparkles } from 'lucide-react';
 import { SpatialLocationVisualizer } from './location/SpatialLocationVisualizer';
 import { ShelfTierVisualizer } from './location/ShelfTierVisualizer';
 import { BinMatrixVisualizer } from './location/BinMatrixVisualizer';
 import { QuickPartitionModal } from './location/QuickPartitionModal';
+import { DirectlyPlacedEquipmentTable } from './location/DirectlyPlacedEquipmentTable';
 import { useI18n } from '../i18n/useI18n';
 
 interface LocationAssetsTableProps {
@@ -158,92 +159,14 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
       )}
 
       {/* 2. Direct Hardware Assets Placed on this Location Node */}
-      <div className="space-y-2 pt-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">
-            Directly Placed Equipment ({assets.length})
-          </span>
-        </div>
-
-        <div className="table-container">
-          <table className="w-full text-left text-xs">
-            <thead className="table-head-row">
-              <tr>
-                <th className="table-head-cell">{t('assets.assetTag')}</th>
-                <th className="table-head-cell">{t('assets.model')}</th>
-                <th className="table-head-cell">{t('inventory.category')}</th>
-                <th className="table-head-cell">{t('common.status')}</th>
-                <th className="table-head-cell text-right">{t('common.actions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading ? (
-                <tr>
-                  <td colSpan={5} className="py-6 text-center text-slate-400">{t('locations.loadingAssets')}</td>
-                </tr>
-              ) : assets.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="py-8 text-center text-slate-400 space-y-2">
-                    <MapPin className="w-6 h-6 text-slate-600 mx-auto" />
-                    <p className="text-xs">No direct equipment assigned to {location.name}.</p>
-                    <button
-                      onClick={() => onOpenRelocate()}
-                      className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow transition"
-                    >
-                      + Place Asset on {location.name}
-                    </button>
-                  </td>
-                </tr>
-              ) : (
-                assets.map((asset) => (
-                  <tr
-                    key={asset.id}
-                    onClick={() => onSelectAsset(asset)}
-                    className="hover:bg-surface-elevated/60 transition-colors cursor-pointer group"
-                    title="Click to view detailed asset profile"
-                  >
-                    <td className="py-2.5 px-3 font-mono font-bold text-emerald-400 group-hover:underline">{asset.asset_tag}</td>
-                    <td className="py-2.5 px-3">
-                      <span className="font-semibold text-white block">{asset.manufacturer} {asset.model_name}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">SN: {asset.serial_number}</span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-300 capitalize">{asset.device_type} ({asset.form_factor_u}U)</td>
-                    <td className="py-2.5 px-3">
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                        {asset.status}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-right space-x-1.5">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenMount(asset);
-                        }}
-                        title="Mount to Rack"
-                        className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
-                      >
-                        <Layers className="w-3 h-3 inline mr-0.5" /> Mount
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenRelocate(asset);
-                        }}
-                        title="Relocate"
-                        className="px-2 py-0.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded text-[10px] font-semibold transition"
-                      >
-                        <ArrowRightLeft className="w-3 h-3 inline mr-0.5" /> Move
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DirectlyPlacedEquipmentTable
+        assets={assets}
+        locationName={location.name}
+        isLoading={isLoading}
+        onSelectAsset={onSelectAsset}
+        onOpenMount={(a) => onOpenMount(a)}
+        onOpenRelocate={(a) => onOpenRelocate(a)}
+      />
     </div>
   );
 };

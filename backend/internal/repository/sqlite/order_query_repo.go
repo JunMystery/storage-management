@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -78,7 +79,8 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 	}
 
 	itemsQuery := fmt.Sprintf(`
-		SELECT oi.id, oi.order_id, oi.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''), COALESCE(i.is_serialized, 0),
+		SELECT oi.id, oi.order_id, oi.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''),
+		       COALESCE(oi.is_serialized, i.is_serialized, 0), COALESCE(oi.serial_numbers, '[]'),
 		       oi.quantity_requested, oi.quantity_fulfilled, oi.unit_price, oi.subtotal, oi.status, oi.created_at
 		FROM order_items oi
 		LEFT JOIN items i ON oi.item_id = i.id
@@ -94,11 +96,15 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 
 	for itemRows.Next() {
 		var it domain.OrderItem
+		var serialsJSON string
 		if err := itemRows.Scan(
-			&it.ID, &it.OrderID, &it.ItemID, &it.ItemName, &it.ItemSKU, &it.IsSerialized,
+			&it.ID, &it.OrderID, &it.ItemID, &it.ItemName, &it.ItemSKU, &it.IsSerialized, &serialsJSON,
 			&it.QuantityRequested, &it.QuantityFulfilled, &it.UnitPrice, &it.Subtotal, &it.Status, &it.CreatedAt,
 		); err != nil {
 			return nil, err
+		}
+		if serialsJSON != "" && serialsJSON != "[]" {
+			_ = json.Unmarshal([]byte(serialsJSON), &it.SerialNumbers)
 		}
 		if idx, ok := orderMap[it.OrderID]; ok {
 			orders[idx].Items = append(orders[idx].Items, it)

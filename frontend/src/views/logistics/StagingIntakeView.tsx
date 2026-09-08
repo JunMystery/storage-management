@@ -1,47 +1,61 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Inbox, CheckCircle, AlertCircle, RefreshCw } from 'lucide-react';
-import { Item, Location, Order } from '../../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { CheckCircle, AlertCircle } from 'lucide-react';
+import { Location, BatchTransferItemInput } from '../../types';
 import { api } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
+import { useAuth } from '../../context/AuthContext';
 import { useAppNavigation } from '../../context/NavigationContext';
-import { StagingSearchInput } from '../../components/procurement/staging/StagingSearchInput';
-import { StagingItemDetailModal, StagedCartItem } from '../../components/procurement/staging/StagingItemDetailModal';
-import { StagingCartTable } from '../../components/procurement/staging/StagingCartTable';
-import { StagingSummaryCard } from '../../components/procurement/staging/StagingSummaryCard';
-import { StagingConfirmModal } from '../../components/procurement/staging/StagingConfirmModal';
+import { StagingDockHeader } from '../../components/procurement/staging/StagingDockHeader';
+import { StagingUniversalFilter } from '../../components/procurement/staging/StagingUniversalFilter';
+import { StagingInventoryTable } from '../../components/procurement/staging/StagingInventoryTable';
+import { StagingPutawaySummary } from '../../components/procurement/staging/StagingPutawaySummary';
+import { StagedRow, StagedSkuGroup, StagedConsumableItem } from '../../components/procurement/staging/StagingIntakeTypes';
+import {
+  identifyStagingLocations,
+  buildStagingRows,
+  filterStagedRows,
+  computeStagedMetrics,
+} from '../../components/procurement/staging/stagingDataTransform';
 
 export const StagingIntakeView: React.FC = () => {
   const { t } = useI18n();
+  const { user } = useAuth();
   const { navigateToView } = useAppNavigation();
+  const operatorName = user?.full_name || user?.username || '';
 
-  const [items, setItems] = useState<Item[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [stagedLines, setStagedLines] = useState<StagedCartItem[]>([]);
+  const [stagingLocations, setStagingLocations] = useState<Location[]>([]);
+  const [rows, setRows] = useState<StagedRow[]>([]);
+  const [expandedSkuIds, setExpandedSkuIds] = useState<Set<string>>(new Set());
 
-  // Dialog states
-  const [selectedItem, setSelectedItem] = useState<Item | null>(null);
-  const [editingLine, setEditingLine] = useState<StagedCartItem | null>(null);
-  const [detailModalOpen, setDetailModalOpen] = useState<boolean>(false);
-  const [confirmModalOpen, setConfirmModalOpen] = useState<boolean>(false);
-  const [selectedOrderId, setSelectedOrderId] = useState<string>('');
+  // Filter states
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedSourceId, setSelectedSourceId] = useState<string>('all');
+  const [selectedType, setSelectedType] = useState<'all' | 'asset' | 'consumable'>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'assigned' | 'unassigned'>('all');
+
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [itemsRes, locsRes, ordersRes] = await Promise.all([
-        api.listItems(),
-        api.listLocations(),
-        api.listOrders(),
+      const [assetsRes, itemsRes, locsRes] = await Promise.all([
+        api.listAssets().catch(() => []),
+        api.listItems().catch(() => []),
+        api.listLocations().catch(() => []),
       ]);
-      setItems(itemsRes || []);
-      setLocations(locsRes || []);
-      setOrders(ordersRes || []);
+
+      const allLocs = locsRes || [];
+      setLocations(allLocs);
+      const stgLocs = identifyStagingLocations(allLocs);
+      setStagingLocations(stgLocs);
+
+      const stgIds = new Set(stgLocs.map((l) => l.id));
+      setRows(buildStagingRows(assetsRes || [], itemsRes || [], allLocs, stgIds));
     } catch (err: any) {
-      setNotification({ type: 'error', message: err?.message || 'Failed to load master data' });
+      setNotification({ type: 'error', message: err?.message || 'Failed to load staging inventory' });
     } finally {
       setIsLoading(false);
     }
@@ -51,58 +65,145 @@ export const StagingIntakeView: React.FC = () => {
     loadData();
   }, []);
 
-  const handleSelectItem = (item: Item) => {
-    setSelectedItem(item);
-    setEditingLine(null);
-    setDetailModalOpen(true);
-  };
-
-  const handleEditLine = (line: StagedCartItem) => {
-    const originalItem = items.find((it) => it.id === line.itemId || it.sku === line.sku) || null;
-    setSelectedItem(originalItem);
-    setEditingLine(line);
-    setDetailModalOpen(true);
-  };
-
-  const handleAddOrUpdateLine = (newLine: StagedCartItem) => {
-    setStagedLines((prev) => {
-      const idx = prev.findIndex((l) => l.id === newLine.id);
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = newLine;
-        return copy;
-      }
-      return [newLine, ...prev];
+  const handleToggleExpand = (skuId: string) => {
+    setExpandedSkuIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(skuId)) next.delete(skuId);
+      else next.add(skuId);
+      return next;
     });
-    setDetailModalOpen(false);
-    setSelectedItem(null);
-    setEditingLine(null);
   };
 
-  const handleRemoveLine = (lineId: string) => {
-    setStagedLines((prev) => prev.filter((l) => l.id !== lineId));
+  // Main row destination: cascades to all child serials
+  const handleUpdateSkuDest = (skuId: string, destId: string) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id !== skuId || !r.isSerialized) return r;
+        const grp = r as StagedSkuGroup;
+        return {
+          ...grp,
+          destLocationId: destId,
+          serials: grp.serials.map((s) => ({ ...s, destLocationId: destId })),
+        };
+      })
+    );
   };
 
-  const handleConfirmCommit = async (notes: string) => {
-    if (stagedLines.length === 0) return;
+  // Child serial destination override
+  const handleUpdateSerialDest = (skuId: string, assetId: string, destId: string) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id !== skuId || !r.isSerialized) return r;
+        const grp = r as StagedSkuGroup;
+        const updatedSerials = grp.serials.map((s) => (s.assetId === assetId ? { ...s, destLocationId: destId } : s));
+        const allSame = updatedSerials.length > 0 && updatedSerials.every((s) => s.destLocationId === destId);
+        return {
+          ...grp,
+          destLocationId: allSame ? destId : grp.destLocationId,
+          serials: updatedSerials,
+        };
+      })
+    );
+  };
+
+  const handleUpdateConsumableQty = (id: string, qty: number) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id === id && !r.isSerialized) {
+          const c = r as StagedConsumableItem;
+          return { ...c, transferQty: Math.max(1, Math.min(c.stagedQty, qty)) };
+        }
+        return r;
+      })
+    );
+  };
+
+  const handleUpdateConsumableDest = (id: string, destId: string) => {
+    setRows((prev) =>
+      prev.map((r) => {
+        if (r.id === id && !r.isSerialized) {
+          const c = r as StagedConsumableItem;
+          return { ...c, destLocationId: destId };
+        }
+        return r;
+      })
+    );
+  };
+
+  const filteredRows = useMemo(
+    () => filterStagedRows(rows, { searchQuery, selectedSourceId, selectedType, selectedStatus }),
+    [rows, searchQuery, selectedSourceId, selectedType, selectedStatus]
+  );
+
+  const handleBatchApplyAll = (destId: string) => {
+    if (!destId) return;
+    const targetIds = new Set(filteredRows.map((r) => r.id));
+    setRows((prev) =>
+      prev.map((r) => {
+        if (!targetIds.has(r.id)) return r;
+        if (r.isSerialized) {
+          const grp = r as StagedSkuGroup;
+          return {
+            ...grp,
+            destLocationId: destId,
+            serials: grp.serials.map((s) => ({ ...s, destLocationId: destId })),
+          };
+        }
+        return { ...(r as StagedConsumableItem), destLocationId: destId };
+      })
+    );
+  };
+
+  const metrics = useMemo(() => computeStagedMetrics(filteredRows), [filteredRows]);
+
+  const handleCommitTransfer = async () => {
     try {
       setIsSubmitting(true);
-      const targetLoc = locations[0]?.id || '';
-      for (const line of stagedLines) {
-        await api.intakeItemStock(
-          line.itemId,
-          line.targetLocationId || targetLoc,
-          line.quantity,
-          notes || `Staging dock receipt for ${line.sku}`,
-          selectedOrderId ? `PO-${selectedOrderId}` : undefined
-        );
-      }
-      setNotification({ type: 'success', message: t('procurement.stagingSavedSuccess') });
-      setStagedLines([]);
-      setConfirmModalOpen(false);
+      const transferItems: BatchTransferItemInput[] = [];
+
+      filteredRows.forEach((r) => {
+        if (r.isSerialized) {
+          (r as StagedSkuGroup).serials.forEach((s) => {
+            if (s.destLocationId) {
+              transferItems.push({
+                entity_type: 'asset',
+                entity_id: s.assetId,
+                source_location_id: s.sourceLocationId || undefined,
+                dest_location_id: s.destLocationId,
+                quantity: 1,
+              });
+            }
+          });
+        } else {
+          const c = r as StagedConsumableItem;
+          if (c.destLocationId) {
+            transferItems.push({
+              entity_type: 'consumable',
+              entity_id: c.itemId,
+              source_location_id: undefined, // Let backend resolve location with active balance
+              dest_location_id: c.destLocationId,
+              quantity: c.transferQty,
+            });
+          }
+        }
+      });
+
+      if (transferItems.length === 0) return;
+
+      const opDisplay = operatorName || 'Operator';
+      const res = await api.batchTransfer({
+        items: transferItems,
+        reason: `Staging Putaway (by ${opDisplay})`,
+        performed_by: user?.id,
+      });
+
+      setNotification({
+        type: 'success',
+        message: `${t('procurement.putawaySuccessMessage')} (${res.reference_ticket || res.transfer_id}) • ${t('procurement.operator')}: ${opDisplay}`,
+      });
       loadData();
     } catch (err: any) {
-      setNotification({ type: 'error', message: err?.message || 'Failed to commit staging batch' });
+      setNotification({ type: 'error', message: err?.message || 'Failed to execute putaway transfer' });
     } finally {
       setIsSubmitting(false);
     }
@@ -110,36 +211,12 @@ export const StagingIntakeView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      {/* Top Banner & Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-4 shadow-md backdrop-blur-sm">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => navigateToView('procurement')}
-            className="p-2 rounded-xl bg-surface-elevated border border-border text-slate-400 hover:text-foreground hover:bg-surface transition-colors"
-            title={t('procurement.backToProcurement')}
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
-          <div>
-            <h1 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Inbox className="w-5 h-5 text-emerald-400" />
-              <span>{t('procurement.stagingDockTitle')}</span>
-            </h1>
-            <p className="text-xs text-slate-400 mt-0.5">{t('procurement.stagingDockSubtitle')}</p>
-          </div>
-        </div>
+      <StagingDockHeader
+        isLoading={isLoading}
+        onRefresh={loadData}
+        onBack={() => navigateToView('procurement')}
+      />
 
-        <button
-          onClick={loadData}
-          disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-surface-elevated hover:bg-surface border border-border text-slate-300 hover:text-foreground transition-colors self-start sm:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>{t('common.refresh')}</span>
-        </button>
-      </div>
-
-      {/* Notification banner */}
       {notification && (
         <div
           className={`p-3.5 rounded-xl border flex items-center justify-between text-xs animate-in fade-in duration-200 ${
@@ -156,53 +233,45 @@ export const StagingIntakeView: React.FC = () => {
         </div>
       )}
 
-      {/* Step 1: Scan & Search Input Bar */}
-      <StagingSearchInput
-        items={items}
-        onSelectItem={handleSelectItem}
-        isLoading={isLoading}
-      />
-
-      {/* Step 2: Staged Queue Data Table */}
-      <StagingCartTable
-        lines={stagedLines}
-        onEditLine={handleEditLine}
-        onRemoveLine={handleRemoveLine}
-      />
-
-      {/* Step 3: Summary Totals & Save Actions */}
-      <StagingSummaryCard
-        lines={stagedLines}
-        onCommit={() => setConfirmModalOpen(true)}
-        onClear={() => setStagedLines([])}
-        isSubmitting={isSubmitting}
-      />
-
-      {/* Item Detail Configuration Dialog */}
-      <StagingItemDetailModal
-        isOpen={detailModalOpen}
-        item={selectedItem}
-        editingLine={editingLine}
-        locations={locations}
-        defaultLocationId={locations[0]?.id}
-        onClose={() => {
-          setDetailModalOpen(false);
-          setSelectedItem(null);
-          setEditingLine(null);
+      <StagingUniversalFilter
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        selectedSourceId={selectedSourceId}
+        onSourceChange={setSelectedSourceId}
+        stagingLocations={stagingLocations}
+        selectedType={selectedType}
+        onTypeChange={setSelectedType}
+        selectedStatus={selectedStatus}
+        onStatusChange={setSelectedStatus}
+        allLocations={locations}
+        onBatchApplyAll={handleBatchApplyAll}
+        onResetFilters={() => {
+          setSearchQuery('');
+          setSelectedSourceId('all');
+          setSelectedType('all');
+          setSelectedStatus('all');
         }}
-        onAdd={handleAddOrUpdateLine}
       />
 
-      {/* Batch Commit Confirmation Dialog */}
-      <StagingConfirmModal
-        isOpen={confirmModalOpen}
-        lines={stagedLines}
-        orders={orders}
-        selectedOrderId={selectedOrderId}
-        onSelectOrderId={setSelectedOrderId}
-        onClose={() => setConfirmModalOpen(false)}
-        onConfirm={handleConfirmCommit}
+      <StagingInventoryTable
+        rows={filteredRows}
+        locations={locations}
+        expandedSkuIds={expandedSkuIds}
+        onToggleExpand={handleToggleExpand}
+        onUpdateSkuDest={handleUpdateSkuDest}
+        onUpdateSerialDest={handleUpdateSerialDest}
+        onUpdateConsumableQty={handleUpdateConsumableQty}
+        onUpdateConsumableDest={handleUpdateConsumableDest}
+      />
+
+      <StagingPutawaySummary
+        totalSkus={metrics.totalSkus}
+        totalUnits={metrics.totalUnits}
+        assignedCount={metrics.assignedCount}
+        unassignedCount={metrics.unassignedCount}
         isSubmitting={isSubmitting}
+        operatorName={operatorName}
+        onCommitTransfer={handleCommitTransfer}
       />
     </div>
   );

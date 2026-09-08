@@ -61,6 +61,8 @@ export interface ProcurementTranslations {
   poStagingTitle: string;
   poStagingSubtitle: string;
   poStagingArea: string;
+  virtualStagingBuffer: string;
+  virtualStagingBufferDesc: string;
   inboundDockReceipt: string;
   finalizeInbound: string;
   generatedInboundCode: string;
@@ -217,4 +219,29 @@ export interface ProcurementTranslations {
   orderNumberPlaceholder: string;
   serialsPlaceholder: string;
   selectItemPlaceholder: string;
+  stagingPutawayTitle: string;
+  stagingPutawaySubtitle: string;
+  universalFilterSearchPlaceholder: string;
+  stagingSourceArea: string;
+  allStagingAreas: string;
+  itemTypeFilter: string;
+  allItemTypes: string;
+  serializedOnly: string;
+  consumablesOnly: string;
+  allocationStatusFilter: string;
+  allAllocationStatus: string;
+  assignedOnly: string;
+  unassignedOnly: string;
+  serialsCountBadge: string;
+  expandSerials: string;
+  collapseSerials: string;
+  destinationLocation: string;
+  batchDestinationHelp: string;
+  executePutawayTransfer: string;
+  putawaySuccessMessage: string;
+  stagedQtyAvailable: string;
+  transferQtyPrompt: string;
+  unassignedDestinationWarning: string;
+  noStagedItemsFound: string;
+  noStagedItemsDesc: string;
 }

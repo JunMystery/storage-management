@@ -43,15 +43,8 @@ func (h *AuditHandler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuditHandler) Start(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		TargetLocationID string `json:"target_location_id"`
-		Notes            string `json:"notes"`
-	}
+	var req service.StartAuditInput
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		Error(w, domain.ErrInvalidInput)
-		return
-	}
-	if req.TargetLocationID == "" {
 		Error(w, domain.ErrInvalidInput)
 		return
 	}
@@ -62,7 +55,7 @@ func (h *AuditHandler) Start(w http.ResponseWriter, r *http.Request) {
 		userID = claims.UserID
 	}
 
-	cc, err := h.auditService.StartCycleCount(r.Context(), req.TargetLocationID, userID, req.Notes)
+	cc, err := h.auditService.StartCycleCount(r.Context(), req, userID)
 	if err != nil {
 		Error(w, err)
 		return
@@ -70,22 +63,43 @@ func (h *AuditHandler) Start(w http.ResponseWriter, r *http.Request) {
 	JSON(w, http.StatusCreated, cc)
 }
 
+func (h *AuditHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if err := h.auditService.DeleteCycleCount(r.Context(), id); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "Audit ticket deleted successfully"})
+}
+
 func (h *AuditHandler) RecordScan(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	var req struct {
-		Barcode string `json:"barcode"`
-		Notes   string `json:"notes"`
+		Barcode           string  `json:"barcode"`
+		Code              string  `json:"code"`
+		LocationID        *string `json:"location_id,omitempty"`
+		ScannedLocationID *string `json:"scanned_location_id,omitempty"`
+		Notes             string  `json:"notes"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
 		return
 	}
-	if req.Barcode == "" {
+	barcode := req.Barcode
+	if barcode == "" {
+		barcode = req.Code
+	}
+	if barcode == "" {
 		Error(w, domain.ErrInvalidInput)
 		return
 	}
 
-	cc, err := h.auditService.RecordScan(r.Context(), id, req.Barcode, req.Notes)
+	locID := req.LocationID
+	if locID == nil {
+		locID = req.ScannedLocationID
+	}
+
+	cc, err := h.auditService.RecordScan(r.Context(), id, barcode, locID, req.Notes)
 	if err != nil {
 		Error(w, err)
 		return
@@ -93,7 +107,58 @@ func (h *AuditHandler) RecordScan(w http.ResponseWriter, r *http.Request) {
 	JSON(w, http.StatusOK, cc)
 }
 
-func (h *AuditHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
+func (h *AuditHandler) UpdateItem(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	itemID := chi.URLParam(r, "itemId")
+	var req struct {
+		CountedQty int    `json:"counted_qty"`
+		Notes      string `json:"notes"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	cc, err := h.auditService.UpdateItemCountedQty(r.Context(), id, itemID, req.CountedQty, req.Notes)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, cc)
+}
+
+func (h *AuditHandler) DeleteItem(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	itemID := chi.URLParam(r, "itemId")
+	cc, err := h.auditService.DeleteItem(r.Context(), id, itemID)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, cc)
+}
+
+func (h *AuditHandler) StartReconcile(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cc, err := h.auditService.StartReconciliation(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, cc)
+}
+
+func (h *AuditHandler) Reopen(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	cc, err := h.auditService.ReopenAudit(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, cc)
+}
+
+func (h *AuditHandler) Complete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	var req struct {
 		Notes string `json:"notes"`
@@ -106,7 +171,7 @@ func (h *AuditHandler) Reconcile(w http.ResponseWriter, r *http.Request) {
 		userID = claims.UserID
 	}
 
-	cc, err := h.auditService.ReconcileAndComplete(r.Context(), id, userID, req.Notes)
+	cc, err := h.auditService.FinalizeAndComplete(r.Context(), id, userID, req.Notes)
 	if err != nil {
 		Error(w, err)
 		return

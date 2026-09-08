@@ -129,4 +129,15 @@ export interface LocationTranslations {
   expand: string;
   collapse: string;
   match: string;
+  allLocationsOverview: string;
+  infrastructureOverview: string;
+  infrastructureOverviewSubtitle: string;
+  quickActionsTitle: string;
+  facilitiesAndSites: string;
+  totalRacksCapacity: string;
+  rackUtilization: string;
+  backToOverview: string;
+  recentEquipment: string;
+  unassignedAssetsCount: string;
+  totalSpatialNodes: string;
 }

@@ -29,6 +29,9 @@ export interface AssetsTranslations {
   inspect: string;
   edit: string;
   delete: string;
+  copyTag: string;
+  copySerial: string;
+  copied: string;
   inStock: string;
   available: string;
   deployed: string;

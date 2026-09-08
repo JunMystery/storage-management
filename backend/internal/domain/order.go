@@ -136,8 +136,9 @@ type BatchTransferItemInput struct {
 }
 
 type BatchTransferRequest struct {
-	Items  []BatchTransferItemInput `json:"items"`
-	Reason string                   `json:"reason,omitempty"`
+	Items       []BatchTransferItemInput `json:"items"`
+	Reason      string                   `json:"reason,omitempty"`
+	PerformedBy string                   `json:"performed_by,omitempty"`
 }
 
 type BatchTransferResponse struct {
@@ -147,6 +148,7 @@ type BatchTransferResponse struct {
 	AssetCount      int      `json:"asset_count"`
 	ConsumableCount int      `json:"consumable_count"`
 	TargetLocations []string `json:"target_locations"`
+	PerformedBy     string   `json:"performed_by,omitempty"`
 }
 
 type BatchReceiveAssetsRequest struct {
