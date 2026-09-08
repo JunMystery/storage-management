@@ -3,6 +3,7 @@ import { Location, Asset } from '../../types';
 import { LocationModal } from '../LocationModal';
 import { MountAssetModal } from '../MountAssetModal';
 import { RelocateAssetModal } from '../RelocateAssetModal';
+import { RackShiftModal } from './RackShiftModal';
 
 interface LocationModalsHostProps {
   showLocationModal: boolean;
@@ -23,6 +24,12 @@ interface LocationModalsHostProps {
   relocateAssetTarget: Asset | null;
   onCloseRelocateModal: () => void;
   onRelocateSuccess: () => void;
+
+  showShiftModal?: boolean;
+  shiftAssetTarget?: Asset | null;
+  rackAssets?: Asset[];
+  onCloseShiftModal?: () => void;
+  onShiftSuccess?: () => void;
 }
 
 export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
@@ -44,6 +51,12 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
   relocateAssetTarget,
   onCloseRelocateModal,
   onRelocateSuccess,
+
+  showShiftModal,
+  shiftAssetTarget,
+  rackAssets,
+  onCloseShiftModal,
+  onShiftSuccess,
 }) => {
   return (
     <>
@@ -77,6 +90,17 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
           onSuccess={onRelocateSuccess}
         />
       )}
+
+      {showShiftModal && shiftAssetTarget && selectedLocation && (
+        <RackShiftModal
+          asset={shiftAssetTarget}
+          rack={selectedLocation}
+          rackAssets={rackAssets || []}
+          onClose={onCloseShiftModal || (() => {})}
+          onSuccess={onShiftSuccess || (() => {})}
+        />
+      )}
     </>
   );
 };
+

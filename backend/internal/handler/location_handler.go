@@ -105,3 +105,20 @@ func (h *LocationHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	JSON(w, http.StatusOK, map[string]string{"message": "location successfully deleted"})
 }
+
+func (h *LocationHandler) GeneratePartitions(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var input service.GeneratePartitionsInput
+	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+	input.ParentID = id
+
+	created, err := h.locService.GeneratePartitions(r.Context(), input)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, created)
+}

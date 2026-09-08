@@ -2,6 +2,7 @@ import { ModuleTranslations } from '../../types/modules';
 import { enAssets } from './modules/assets';
 import { enInventory } from './modules/inventory';
 import { enCatalog } from './modules/catalog';
+import { enCategories } from './modules/categories';
 import { enProcurement } from './modules/procurement';
 import { enAudits } from './modules/audits';
 import { enScanner } from './modules/scanner';
@@ -13,6 +14,7 @@ export const enModules: ModuleTranslations = {
   assets: enAssets,
   inventory: enInventory,
   catalog: enCatalog,
+  categories: enCategories,
   procurement: enProcurement,
   audits: enAudits,
   scanner: enScanner,

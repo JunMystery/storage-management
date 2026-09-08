@@ -3,9 +3,8 @@ import { Lock, Info, Server, Package } from 'lucide-react';
 import { Item } from '../../types';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
-import { ComboBox } from '../common/ComboBox';
+import { CategoryAttributeFields } from './CategoryAttributeFields';
 import { useI18n } from '../../i18n/useI18n';
-import { CONSUMABLE_CATEGORIES, ASSET_CATEGORIES } from './catalogConstants';
 import { HardwareModelFields } from './HardwareModelFields';
 import { ConsumableFields } from './ConsumableFields';
 
@@ -25,7 +24,9 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
   const { t } = useI18n();
 
   const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState('');
   const [category, setCategory] = useState('');
+  const [customAttributes, setCustomAttributes] = useState<Record<string, any>>({});
 
   // Consumable specific
   const [unitOfMeasure, setUnitOfMeasure] = useState('pcs');
@@ -46,7 +47,13 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
   useEffect(() => {
     if (item && isOpen) {
       setName(item.name || '');
-      setCategory(item.category || '');
+      setCategoryId(item.category_id || '');
+      setCategory(item.category_path || item.category || '');
+      try {
+        setCustomAttributes(item.custom_attributes_json ? JSON.parse(item.custom_attributes_json) : {});
+      } catch {
+        setCustomAttributes({});
+      }
       setUnitOfMeasure(item.unit_of_measure || 'pcs');
       setMinStockAlert(item.min_stock_alert || 0);
       setMaxStockLevel(item.max_stock_level || 0);
@@ -64,7 +71,6 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
   if (!item) return null;
 
   const isSerialized = item.is_serialized;
-  const categoryOptions = isSerialized ? ASSET_CATEGORIES : CONSUMABLE_CATEGORIES;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,7 +85,9 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
 
     const payload = {
       name: name.trim(),
-      category,
+      category: category || undefined,
+      category_id: categoryId || undefined,
+      custom_attributes_json: Object.keys(customAttributes).length > 0 ? JSON.stringify(customAttributes) : undefined,
       unit_of_measure: isSerialized ? 'pcs' : unitOfMeasure,
       min_stock_alert: isSerialized ? 0 : minStockAlert,
       max_stock_level: isSerialized ? 0 : maxStockLevel,
@@ -150,7 +158,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
         </div>
 
         {/* Name and Category */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-medium text-slate-300 mb-1">
               {t('catalog.tableName')} *
@@ -164,16 +172,16 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">
-              {t('catalog.tableCategory')} *
-            </label>
-            <ComboBox
-              options={categoryOptions}
-              value={category}
-              onChange={(val) => setCategory(val)}
-            />
-          </div>
+          <CategoryAttributeFields
+            selectedCategoryId={categoryId}
+            onCategoryChange={(catId, catPath) => {
+              setCategoryId(catId);
+              setCategory(catPath);
+            }}
+            customAttributes={customAttributes}
+            onCustomAttributesChange={setCustomAttributes}
+            fallbackCategoryName={item.category}
+          />
         </div>
 
         {/* Dynamic Context Fields */}

@@ -1,7 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Location } from '../../types';
-import { searchCollection } from '../../lib/searchEngine';
-import { Folder, MapPin, Plus, Edit2, Trash2, ChevronRight, Search } from 'lucide-react';
+import { filterLocationTree } from '../../utils/locationTreeFilter';
+import { TopologyTreeNode } from './TopologyTreeNode';
+import {
+  Folder,
+  Plus,
+  ChevronsDown,
+  ChevronsUp,
+  Search,
+} from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface FacilityTopologyNavProps {
@@ -14,10 +21,6 @@ interface FacilityTopologyNavProps {
   onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
 }
 
-const LOCATION_SEARCH_EXTRACTORS = [
-  (l: Location) => [l.name, l.code, l.location_type, l.name_path, l.id_path],
-];
-
 export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
   locations,
   selectedLocation,
@@ -29,10 +32,104 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
 }) => {
   const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 
-  const filteredLocations = useMemo(() => {
-    return searchCollection(locations, searchQuery, LOCATION_SEARCH_EXTRACTORS);
-  }, [locations, searchQuery]);
+  // Map of locationId -> children count
+  const childCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    locations.forEach((loc) => {
+      if (loc.parent_id) {
+        map.set(loc.parent_id, (map.get(loc.parent_id) || 0) + 1);
+      }
+    });
+    return map;
+  }, [locations]);
+
+  // Initial expansion: expand root sites, buildings, rooms, racks, shelves
+  useEffect(() => {
+    if (locations.length > 0 && expandedIds.size === 0) {
+      const initial = new Set<string>();
+      locations.forEach((l) => {
+        if (['site', 'building', 'room', 'rack', 'shelf'].includes(l.location_type)) {
+          initial.add(l.id);
+        }
+      });
+      setExpandedIds(initial);
+    }
+  }, [locations]);
+
+  // Auto-expand ancestors when selected location changes
+  useEffect(() => {
+    if (selectedLocation?.parent_id) {
+      setExpandedIds((prev) => {
+        const next = new Set(prev);
+        let currId: string | undefined = selectedLocation.parent_id;
+        const visited = new Set<string>();
+        while (currId && !visited.has(currId)) {
+          visited.add(currId);
+          next.add(currId);
+          const parent = locations.find((l) => l.id === currId);
+          currId = parent?.parent_id;
+        }
+        return next;
+      });
+    }
+  }, [selectedLocation, locations]);
+
+  const toggleExpand = (e: React.MouseEvent, id: string) => {
+    e.stopPropagation();
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const expandAll = () => {
+    const all = new Set<string>();
+    locations.forEach((l) => all.add(l.id));
+    setExpandedIds(all);
+  };
+
+  const collapseAll = () => {
+    setExpandedIds(new Set());
+  };
+
+  // Smart Search Path Filtering: Only keep direct ancestry line and target matches
+  const { visibleLocations, matchingIds } = useMemo(() => {
+    const isSearching = searchQuery.trim().length > 0;
+    if (isSearching) {
+      const result = filterLocationTree(locations, searchQuery);
+      return {
+        visibleLocations: result.visibleLocations,
+        matchingIds: result.matchingIds,
+      };
+    }
+
+    const locMap = new Map<string, Location>();
+    locations.forEach((l) => locMap.set(l.id, l));
+
+    const visible = locations.filter((loc) => {
+      let curr = loc;
+      while (curr.parent_id) {
+        if (!expandedIds.has(curr.parent_id)) {
+          return false;
+        }
+        const parent = locMap.get(curr.parent_id);
+        if (!parent) break;
+        curr = parent;
+      }
+      return true;
+    });
+
+    return {
+      visibleLocations: visible,
+      matchingIds: new Set<string>(),
+    };
+  }, [locations, searchQuery, expandedIds]);
+
+  const isSearching = searchQuery.trim().length > 0;
 
   return (
     <div className="bg-surface rounded-xl border border-border p-4 sm:p-5 shadow-lg flex flex-col h-full overflow-hidden">
@@ -49,24 +146,50 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
         </button>
       </div>
 
-      {/* Instant Search Bar */}
-      <div className="mt-3 relative">
-        <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t('locations.searchLocations')}
-          className="w-full bg-surface-elevated border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
-        />
+      {/* Instant Search Bar & Expand/Collapse All Toolbar */}
+      <div className="mt-3 flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('locations.searchLocations')}
+            className="w-full bg-surface-elevated border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={expandAll}
+          title={t('locations.expandAll')}
+          className="p-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 border border-border rounded-lg transition"
+        >
+          <ChevronsDown className="w-3.5 h-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={collapseAll}
+          title={t('locations.collapseAll')}
+          className="p-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 border border-border rounded-lg transition"
+        >
+          <ChevronsUp className="w-3.5 h-3.5" />
+        </button>
       </div>
+
+      {/* Path indicator during search */}
+      {isSearching && (
+        <div className="mt-2 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 rounded-lg text-[10px] text-emerald-400 flex items-center justify-between font-mono">
+          <span>{t('locations.nodesOnDirectPath', { count: visibleLocations.length })}</span>
+          <span className="font-bold">{t('locations.matchesCount', { count: matchingIds.size })}</span>
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto mt-3 space-y-1 pr-1">
         {isLoading ? (
           <div className="text-xs text-slate-400 py-4 text-center">{t('common.loading')}</div>
-        ) : filteredLocations.length === 0 ? (
+        ) : visibleLocations.length === 0 ? (
           <div className="text-xs text-slate-400 py-8 text-center space-y-3">
-            <p>{searchQuery ? 'No matching locations found.' : 'No locations configured yet.'}</p>
+            <p>{searchQuery ? t('locations.noMatchingLocations') : t('locations.noLocationsConfigured')}</p>
             {!searchQuery && (
               <button
                 onClick={() => onOpenAddModal()}
@@ -77,61 +200,21 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
             )}
           </div>
         ) : (
-          filteredLocations.map((loc) => {
-            const isRack = loc.location_type === 'rack';
-            const isSelected = selectedLocation?.id === loc.id;
-            const indentPadding = searchQuery ? 8 : (loc.level_depth || 0) * 14 + 8;
-
-            return (
-              <div
-                key={loc.id}
-                onClick={() => onSelectLocation(loc)}
-                style={{ paddingLeft: `${indentPadding}px` }}
-                className={`group py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${
-                  isSelected
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : isRack
-                    ? 'text-slate-300 hover:bg-surface-elevated'
-                    : 'text-slate-400 hover:text-white font-semibold'
-                }`}
-              >
-                <div className="flex items-center space-x-2 truncate">
-                  <MapPin className={`w-3.5 h-3.5 flex-shrink-0 ${isRack ? 'text-emerald-400' : 'text-sky-400'}`} />
-                  <span className="truncate">{loc.name}</span>
-                  <span className="text-[10px] text-slate-500 font-mono">
-                    ({isRack ? `${loc.capacity_total || 42}U` : loc.location_type})
-                  </span>
-                </div>
-
-                <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {!isRack && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onOpenAddModal(loc.id); }}
-                      title={t('locations.addLocation')}
-                      className="p-1 hover:text-emerald-400"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  )}
-                  <button
-                    onClick={(e) => onOpenEditModal(e, loc)}
-                    title={t('common.edit')}
-                    className="p-1 hover:text-sky-400"
-                  >
-                    <Edit2 className="w-3 h-3" />
-                  </button>
-                  <button
-                    onClick={(e) => onDeleteLocation(e, loc)}
-                    title={t('common.delete')}
-                    className="p-1 hover:text-rose-400"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 ml-1" />
-                </div>
-              </div>
-            );
-          })
+          visibleLocations.map((loc) => (
+            <TopologyTreeNode
+              key={loc.id}
+              location={loc}
+              isSelected={selectedLocation?.id === loc.id}
+              hasChildren={(childCountMap.get(loc.id) || 0) > 0}
+              isExpanded={isSearching || expandedIds.has(loc.id)}
+              isDirectMatch={matchingIds.has(loc.id)}
+              onSelect={onSelectLocation}
+              onToggleExpand={toggleExpand}
+              onOpenAddModal={onOpenAddModal}
+              onOpenEditModal={onOpenEditModal}
+              onDeleteLocation={onDeleteLocation}
+            />
+          ))
         )}
       </div>
     </div>

@@ -86,3 +86,29 @@ func (h *AssetHandler) Relocate(w http.ResponseWriter, r *http.Request) {
 	}
 	JSON(w, http.StatusOK, asset)
 }
+
+func (h *AssetHandler) Shift(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		RackUnitStart  int    `json:"rack_unit_start"`
+		RackUnitHeight int    `json:"rack_unit_height"`
+		RackFace       string `json:"rack_face"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	performedBy := "system"
+	if claims := GetUserFromContext(r.Context()); claims != nil {
+		performedBy = claims.UserID
+	}
+
+	asset, err := h.assetService.ShiftAssetInRack(r.Context(), id, req.RackUnitStart, req.RackUnitHeight, req.RackFace, performedBy)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, asset)
+}
+

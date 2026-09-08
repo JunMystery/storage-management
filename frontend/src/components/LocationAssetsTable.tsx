@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Location, Asset } from '../types';
 import { request } from '../lib/api';
-import { MapPin, Plus, Layers, ArrowRightLeft, Edit, Trash2 } from 'lucide-react';
+import { MapPin, Plus, Layers, ArrowRightLeft, Edit, Trash2, Sparkles } from 'lucide-react';
 import { SpatialLocationVisualizer } from './location/SpatialLocationVisualizer';
+import { ShelfTierVisualizer } from './location/ShelfTierVisualizer';
+import { BinMatrixVisualizer } from './location/BinMatrixVisualizer';
+import { QuickPartitionModal } from './location/QuickPartitionModal';
 import { useI18n } from '../i18n/useI18n';
 
 interface LocationAssetsTableProps {
   location: Location;
   childLocations?: Location[];
+  allLocations?: Location[];
   allAssets?: Asset[];
   onSelectLocation?: (loc: Location) => void;
   onSelectAsset: (asset: Asset) => void;
@@ -15,11 +19,13 @@ interface LocationAssetsTableProps {
   onOpenMount: (asset?: Asset, rack?: Location) => void;
   onEditLocation: () => void;
   onDeleteLocation: () => void;
+  onRefresh?: () => void;
 }
 
 export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
   location,
   childLocations = [],
+  allLocations = [],
   allAssets = [],
   onSelectLocation,
   onSelectAsset,
@@ -27,10 +33,12 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
   onOpenMount,
   onEditLocation,
   onDeleteLocation,
+  onRefresh,
 }) => {
   const { t } = useI18n();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [showPartitionModal, setShowPartitionModal] = useState<boolean>(false);
 
   const fetchLocationAssets = async () => {
     try {
@@ -49,6 +57,8 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
   }, [location.id]);
 
   const hasSubLocations = childLocations.length > 0;
+  const isShelf = location.location_type === 'shelf' || childLocations.some((c) => c.location_type === 'shelf_tier');
+  const isBin = location.location_type === 'bin' || childLocations.some((c) => c.location_type === 'bin_slot');
 
   return (
     <div className="bg-surface rounded-xl border border-border p-5 shadow-xl flex flex-col h-full overflow-y-auto space-y-4">
@@ -65,6 +75,15 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
         </div>
 
         <div className="flex items-center space-x-2">
+          {['shelf', 'bin'].includes(location.location_type) && (
+            <button
+              onClick={() => setShowPartitionModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-300 border border-border rounded-xl text-xs font-semibold transition active:scale-95"
+              title={t('locations.quickPartition')}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-400" /> {t('locations.quickPartition')}
+            </button>
+          )}
           <button
             onClick={() => onOpenRelocate()}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95"
@@ -89,8 +108,30 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
         </div>
       </div>
 
-      {/* 1. Rich Spatial Layout for Sub-Bays (Racks, Shelves, Rooms) */}
-      {hasSubLocations && onSelectLocation && (
+      {/* 1. Rich Spatial Visualizer for Shelves, Bins, and Facilities */}
+      {isShelf ? (
+        <ShelfTierVisualizer
+          shelf={location}
+          allLocations={allLocations}
+          allAssets={allAssets}
+          onSelectLocation={onSelectLocation || (() => {})}
+          onSelectAsset={onSelectAsset}
+          onOpenRelocate={() => onOpenRelocate()}
+          onOpenPartition={() => setShowPartitionModal(true)}
+          onRefresh={onRefresh}
+        />
+      ) : isBin ? (
+        <BinMatrixVisualizer
+          bin={location}
+          allLocations={allLocations}
+          allAssets={allAssets}
+          onSelectLocation={onSelectLocation || (() => {})}
+          onSelectAsset={onSelectAsset}
+          onOpenRelocate={() => onOpenRelocate()}
+          onOpenPartition={() => setShowPartitionModal(true)}
+          onRefresh={onRefresh}
+        />
+      ) : hasSubLocations && onSelectLocation ? (
         <SpatialLocationVisualizer
           location={location}
           childLocations={childLocations}
@@ -100,6 +141,19 @@ export const LocationAssetsTable: React.FC<LocationAssetsTableProps> = ({
           onSelectAsset={onSelectAsset}
           onOpenRelocate={() => onOpenRelocate()}
           onOpenMount={(rack) => onOpenMount(undefined, rack)}
+        />
+      ) : null}
+
+      {/* Quick Partition Modal Host */}
+      {showPartitionModal && (
+        <QuickPartitionModal
+          location={location}
+          isOpen={showPartitionModal}
+          onClose={() => setShowPartitionModal(false)}
+          onSuccess={() => {
+            fetchLocationAssets();
+            onRefresh?.();
+          }}
         />
       )}
 

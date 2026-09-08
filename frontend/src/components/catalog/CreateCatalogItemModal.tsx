@@ -2,10 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { AlertCircle, Package, Server, Info } from 'lucide-react';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
-import { ComboBox } from '../common/ComboBox';
+import { CategoryAttributeFields } from './CategoryAttributeFields';
 import { useI18n } from '../../i18n/useI18n';
-import { CreateCatalogItemPayload } from '../../types/catalog';
-import { CONSUMABLE_CATEGORIES, ASSET_CATEGORIES } from './catalogConstants';
 import { HardwareModelFields } from './HardwareModelFields';
 import { ConsumableFields } from './ConsumableFields';
 
@@ -28,7 +26,9 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
   // Common Fields
   const [sku, setSku] = useState('');
   const [name, setName] = useState('');
-  const [category, setCategory] = useState(initialType === 'asset_model' ? 'Servers' : 'Transceivers');
+  const [categoryId, setCategoryId] = useState('');
+  const [category, setCategory] = useState('');
+  const [customAttributes, setCustomAttributes] = useState<Record<string, any>>({});
 
   // Consumable specific
   const [unitOfMeasure, setUnitOfMeasure] = useState('pcs');
@@ -50,7 +50,9 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
     if (isOpen) {
       const isAsset = initialType === 'asset_model';
       setIsSerialized(isAsset);
-      setCategory(isAsset ? 'Servers' : 'Transceivers');
+      setCategoryId('');
+      setCategory('');
+      setCustomAttributes({});
       setError(null);
     }
   }, [isOpen, initialType]);
@@ -67,10 +69,12 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
       return;
     }
 
-    const payload: CreateCatalogItemPayload = {
+    const payload: any = {
       sku: sku.trim(),
       name: name.trim(),
-      category,
+      category: category || (isSerialized ? 'Servers' : 'General'),
+      category_id: categoryId || undefined,
+      custom_attributes_json: Object.keys(customAttributes).length > 0 ? JSON.stringify(customAttributes) : undefined,
       is_serialized: isSerialized,
       unit_of_measure: isSerialized ? 'pcs' : unitOfMeasure,
       min_stock_alert: isSerialized ? 0 : minStockAlert,
@@ -199,30 +203,28 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                {t('modules.inventory.category')} *
+                {t('modules.inventory.itemName')} *
               </label>
-              <ComboBox
-                options={isSerialized ? ASSET_CATEGORIES : CONSUMABLE_CATEGORIES}
-                value={category}
-                onChange={setCategory}
-                placeholder="Select category"
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={isSerialized ? 'e.g. Dell PowerEdge R750 2U' : 'e.g. 10G SFP+ Optical Transceiver'}
+                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-medium text-slate-300 mb-1">
-              {t('modules.inventory.itemName')} *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={isSerialized ? 'e.g. Dell PowerEdge R750 2U' : 'e.g. 10G SFP+ Optical Transceiver'}
-              className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
-            />
-          </div>
+          <CategoryAttributeFields
+            selectedCategoryId={categoryId}
+            onCategoryChange={(catId, catPath) => {
+              setCategoryId(catId);
+              setCategory(catPath);
+            }}
+            customAttributes={customAttributes}
+            onCustomAttributesChange={setCustomAttributes}
+          />
         </div>
 
         {/* Dynamic Type-Specific Fields */}

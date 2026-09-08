@@ -21,3 +21,9 @@ All AI coding assistants and autonomous agents working in this repository MUST s
 ## 3. 🗄️ Dev Environment Database Re-deployment Rule
 - **Free to Re-deploy Database**: We are operating in a development environment (`dev env`).
 - Autonomous agents and AI assistants are free to recreate, wipe, re-seed, or re-deploy the database (`storage.db`, migrations, schema definitions, seed SQL) whenever schema adjustments or optimal SQL structure changes are needed.
+
+---
+
+## 4. 🛑 Strict Git Execution Prohibition Rule
+- **Never run ANY Git commands** (`git ...`, including but not limited to `git commit`, `git add`, `git push`, `git status`, `git diff`, `git checkout`, `git branch`, `git stash`, `git log`, `git grep`, `git tag`) unless explicitly requested by the human user.
+- Autonomous agents must strictly refrain from executing any git command proactively.

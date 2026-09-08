@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Asset } from '../types';
-import { X, Globe, Cpu, History, Activity, Edit2, Trash2, Layers, ArrowRightLeft } from 'lucide-react';
+import { X, Globe, Cpu, History, Activity, Edit2, Trash2, Layers, ArrowRightLeft, MoveVertical } from 'lucide-react';
 
 interface AssetDetailDrawerProps {
   asset: Asset | null;
@@ -8,6 +8,7 @@ interface AssetDetailDrawerProps {
   onUnmount?: (assetId: string) => void;
   onMount?: (asset: Asset) => void;
   onRelocate?: (asset: Asset) => void;
+  onShift?: (asset: Asset) => void;
   onEdit?: (asset: Asset) => void;
   onDelete?: (assetId: string) => void;
 }
@@ -18,6 +19,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
   onUnmount,
   onMount,
   onRelocate,
+  onShift,
   onEdit,
   onDelete,
 }) => {
@@ -167,6 +169,14 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40 transition-all"
             >
               <ArrowRightLeft className="w-3 h-3" /> Move
+            </button>
+          )}
+          {asset.status === 'deployed' && asset.rack_unit_start !== undefined && onShift && (
+            <button
+              onClick={() => onShift(asset)}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition-all"
+            >
+              <MoveVertical className="w-3 h-3" /> Shift U
             </button>
           )}
           {asset.status === 'deployed' && onUnmount && (

@@ -9,6 +9,7 @@ import { BatchDeviceModal } from '../components/BatchDeviceModal';
 import { MountAssetModal } from '../components/MountAssetModal';
 import { RelocateAssetModal } from '../components/RelocateAssetModal';
 import { POInboundAssetModal } from '../components/procurement/POInboundAssetModal';
+import { CreateCatalogItemModal } from '../components/catalog/CreateCatalogItemModal';
 import { AssetsViewHeader } from '../components/asset/AssetsViewHeader';
 import { AssetBulkActionBar } from '../components/asset/AssetBulkActionBar';
 import { AssetBulkStatusModal } from '../components/asset/AssetBulkStatusModal';
@@ -46,6 +47,7 @@ export const AssetsView: React.FC = () => {
   const [showMountModal, setShowMountModal] = useState<boolean>(false);
   const [showRelocateModal, setShowRelocateModal] = useState<boolean>(false);
   const [showPOInboundModal, setShowPOInboundModal] = useState<boolean>(false);
+  const [isCatalogModalOpen, setIsCatalogModalOpen] = useState<boolean>(false);
   const [modalAssetTarget, setModalAssetTarget] = useState<Asset | null>(null);
 
   useEffect(() => {
@@ -176,6 +178,7 @@ export const AssetsView: React.FC = () => {
         onOpenFilterDialog={() => setShowFilterDialog(true)}
         onOpenBatchModal={() => setShowBatchModal(true)}
         onOpenPOInboundModal={() => setShowPOInboundModal(true)}
+        onOpenCreateCatalogModal={() => setIsCatalogModalOpen(true)}
       />
 
       <AssetSerializedTable
@@ -274,6 +277,15 @@ export const AssetsView: React.FC = () => {
         <POInboundAssetModal
           isOpen={showPOInboundModal}
           onClose={() => setShowPOInboundModal(false)}
+          onSuccess={loadData}
+        />
+      )}
+
+      {isCatalogModalOpen && (
+        <CreateCatalogItemModal
+          isOpen={isCatalogModalOpen}
+          initialType="asset_model"
+          onClose={() => setIsCatalogModalOpen(false)}
           onSuccess={loadData}
         />
       )}

@@ -4,6 +4,7 @@ import { Location } from '../types';
 import { api } from '../lib/api';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
+import { useI18n } from '../i18n/useI18n';
 
 interface LocationModalProps {
   initialLocation?: Location | null;
@@ -19,7 +20,11 @@ const LOCATION_TYPE_OPTIONS: ComboBoxOption[] = [
   { value: 'room', label: 'Room / Floor Zone' },
   { value: 'rack', label: 'Equipment Rack' },
   { value: 'shelf', label: 'Shelf / Storage Unit' },
-  { value: 'bin', label: 'Bin / Drawer' },
+  { value: 'shelf_tier', label: 'Shelf Tier / Level' },
+  { value: 'compartment', label: 'Compartment / Bay' },
+  { value: 'bin', label: 'Bin / Drawer / Container' },
+  { value: 'bin_slot', label: 'Bin Slot / Partition Cell' },
+  { value: 'custom', label: 'Custom Location' },
 ];
 
 export const LocationModal: React.FC<LocationModalProps> = ({
@@ -29,6 +34,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useI18n();
   const isEdit = !!initialLocation;
   const [name, setName] = useState(initialLocation?.name || '');
   const [code, setCode] = useState(initialLocation?.code || '');
@@ -74,7 +80,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       code: code.trim() || undefined,
       location_type: locationType,
       parent_id: parentId || undefined,
-      capacity_total: locationType === 'rack' ? Number(capacityTotal) : 0,
+      capacity_total: Math.max(0, Number(capacityTotal) || 0),
       is_active: true,
     };
 
@@ -184,22 +190,26 @@ export const LocationModal: React.FC<LocationModalProps> = ({
           />
         </div>
 
-        {locationType === 'rack' && (
-          <div>
-            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Rack Total U-Height (Capacity)
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={54}
-              value={capacityTotal}
-              onChange={(e) => setCapacityTotal(Number(e.target.value))}
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:border-emerald-500"
-            />
-            <span className="text-[10px] text-slate-400 mt-1 block">Standard rack heights: 42U, 45U, 48U, 24U, 12U.</span>
-          </div>
-        )}
+        <div>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+            {locationType === 'rack'
+              ? t('locations.rackHeight')
+              : `${t('locations.limitCap')} (${t('locations.itemsUnits')})`}
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={locationType === 'rack' ? 54 : 10000}
+            value={capacityTotal}
+            onChange={(e) => setCapacityTotal(Number(e.target.value))}
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:border-emerald-500 font-mono"
+          />
+          <span className="text-[10px] text-slate-400 mt-1 block">
+            {locationType === 'rack'
+              ? t('locations.rackHeightHelp')
+              : `0 = ${t('locations.unlimitedCap')} • ${t('locations.unlimitedCapHelp')}`}
+          </span>
+        </div>
       </form>
     </Modal>
   );

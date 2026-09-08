@@ -19,6 +19,7 @@ import {
   ArrowRightLeft,
   PackagePlus,
   Library,
+  Network,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -63,28 +64,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
-      title: t('nav.infrastructure'),
+      title: t('nav.spatial'),
       items: [
         { id: 'locations', label: t('nav.locations'), icon: MapPin },
-        { id: 'catalog', label: t('nav.catalog'), icon: Library },
+      ].filter((item) => isViewAllowed(item.id)),
+    },
+    {
+      title: t('nav.assetsAndStock'),
+      items: [
         { id: 'assets', label: t('nav.assets'), icon: Server },
         { id: 'inventory', label: t('nav.inventory'), icon: Boxes },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
-      title: t('nav.logistics'),
+      title: t('nav.taxonomyAndCatalog'),
       items: [
-        { id: 'dispatch', label: t('nav.dispatch'), icon: ArrowRightLeft },
-        { id: 'po-staging', label: t('nav.poStaging'), icon: PackagePlus },
-        { id: 'transactions', label: t('nav.transactions'), icon: History },
+        { id: 'categories', label: t('nav.categories'), icon: Network },
+        { id: 'catalog', label: t('nav.catalog'), icon: Library },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
-      title: t('nav.operations'),
+      title: t('nav.supplyChain'),
+      items: [
+        { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
+        { id: 'po-staging', label: t('nav.poStaging'), icon: PackagePlus },
+      ].filter((item) => isViewAllowed(item.id)),
+    },
+    {
+      title: t('nav.operationsAndAudit'),
       items: [
         { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
         { id: 'audits', label: t('nav.audits'), icon: ClipboardCheck },
-        { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
+        { id: 'dispatch', label: t('nav.dispatch'), icon: ArrowRightLeft },
+        { id: 'transactions', label: t('nav.transactions'), icon: History },
       ].filter((item) => isViewAllowed(item.id)),
     },
     ...(user?.role === 'admin'

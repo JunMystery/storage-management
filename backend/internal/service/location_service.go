@@ -110,3 +110,121 @@ func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, l
 func (s *LocationService) DeleteLocation(ctx context.Context, id string) error {
 	return s.locRepo.Delete(ctx, id)
 }
+
+type GeneratePartitionsInput struct {
+	ParentID            string                `json:"parent_id"`
+	PartitionType       string                `json:"partition_type"` // "tier", "grid", "custom"
+	TiersCount          int                   `json:"tiers_count,omitempty"`
+	CompartmentsPerTier int                   `json:"compartments_per_tier,omitempty"`
+	Rows                int                   `json:"rows,omitempty"`
+	Cols                int                   `json:"cols,omitempty"`
+	NamingPrefix        string                `json:"naming_prefix,omitempty"`
+	CodePrefix          string                `json:"code_prefix,omitempty"`
+	DefaultCapacity     int                   `json:"default_capacity,omitempty"`
+	CustomPartitions    []CreateLocationInput `json:"custom_partitions,omitempty"`
+}
+
+func (s *LocationService) GeneratePartitions(ctx context.Context, input GeneratePartitionsInput) ([]*domain.Location, error) {
+	parent, err := s.locRepo.GetByID(ctx, input.ParentID)
+	if err != nil {
+		return nil, fmt.Errorf("parent location not found: %w", err)
+	}
+
+	created := make([]*domain.Location, 0)
+
+	switch input.PartitionType {
+	case "tier":
+		if input.TiersCount <= 0 {
+			return nil, fmt.Errorf("tiers_count must be greater than 0")
+		}
+		namingPrefix := input.NamingPrefix
+		if namingPrefix == "" {
+			namingPrefix = "Tầng "
+		}
+		codePrefix := input.CodePrefix
+		if codePrefix == "" {
+			codePrefix = "T-"
+		}
+
+		for i := 1; i <= input.TiersCount; i++ {
+			tierInput := CreateLocationInput{
+				ParentID:      &parent.ID,
+				Name:          fmt.Sprintf("%s%d", namingPrefix, i),
+				LocationType:  domain.LocationTypeShelfTier,
+				Code:          fmt.Sprintf("%s%02d", codePrefix, i),
+				SortOrder:     i,
+				CapacityTotal: input.DefaultCapacity,
+			}
+			tier, err := s.CreateLocation(ctx, tierInput)
+			if err != nil {
+				return nil, err
+			}
+			created = append(created, tier)
+
+			if input.CompartmentsPerTier > 0 {
+				for j := 1; j <= input.CompartmentsPerTier; j++ {
+					compInput := CreateLocationInput{
+						ParentID:      &tier.ID,
+						Name:          fmt.Sprintf("Khoang %d", j),
+						LocationType:  domain.LocationTypeCompartment,
+						Code:          fmt.Sprintf("%s%02d-C%02d", codePrefix, i, j),
+						SortOrder:     j,
+						CapacityTotal: input.DefaultCapacity,
+					}
+					comp, err := s.CreateLocation(ctx, compInput)
+					if err != nil {
+						return nil, err
+					}
+					created = append(created, comp)
+				}
+			}
+		}
+
+	case "grid":
+		if input.Rows <= 0 || input.Cols <= 0 {
+			return nil, fmt.Errorf("rows and cols must be greater than 0")
+		}
+		namingPrefix := input.NamingPrefix
+		if namingPrefix == "" {
+			namingPrefix = "Ngăn "
+		}
+		codePrefix := input.CodePrefix
+		if codePrefix == "" {
+			codePrefix = "SLOT-"
+		}
+
+		for r := 0; r < input.Rows; r++ {
+			rowLetter := string(rune('A' + r))
+			for c := 1; c <= input.Cols; c++ {
+				slotInput := CreateLocationInput{
+					ParentID:      &parent.ID,
+					Name:          fmt.Sprintf("%s%s%d", namingPrefix, rowLetter, c),
+					LocationType:  domain.LocationTypeBinSlot,
+					Code:          fmt.Sprintf("%s%s%d", codePrefix, rowLetter, c),
+					SortOrder:     r*input.Cols + c,
+					CapacityTotal: input.DefaultCapacity,
+				}
+				slot, err := s.CreateLocation(ctx, slotInput)
+				if err != nil {
+					return nil, err
+				}
+				created = append(created, slot)
+			}
+		}
+
+	case "custom":
+		for _, part := range input.CustomPartitions {
+			part.ParentID = &parent.ID
+			loc, err := s.CreateLocation(ctx, part)
+			if err != nil {
+				return nil, err
+			}
+			created = append(created, loc)
+		}
+
+	default:
+		return nil, fmt.Errorf("unsupported partition_type: %s", input.PartitionType)
+	}
+
+	return created, nil
+}

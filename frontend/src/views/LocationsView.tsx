@@ -31,6 +31,14 @@ export const LocationsView: React.FC = () => {
   const [showRelocateModal, setShowRelocateModal] = useState<boolean>(false);
   const [relocateAssetTarget, setRelocateAssetTarget] = useState<Asset | null>(null);
 
+  const [showShiftModal, setShowShiftModal] = useState<boolean>(false);
+  const [shiftAssetTarget, setShiftAssetTarget] = useState<Asset | null>(null);
+
+  const openShiftModal = (asset: Asset) => {
+    setShiftAssetTarget(asset);
+    setShowShiftModal(true);
+  };
+
   const loadData = async () => {
     try {
       setIsLoading(true);
@@ -148,11 +156,17 @@ export const LocationsView: React.FC = () => {
             assets={rackAssets}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
             onMountSlot={(u) => openMountSlot(u)}
+            onOpenShiftModal={(asset) => openShiftModal(asset)}
+            onRefresh={() => {
+              if (selectedLocation?.id) loadRackElevation(selectedLocation.id);
+              loadData();
+            }}
           />
         ) : selectedLocation ? (
           <LocationAssetsTable
             location={selectedLocation}
             childLocations={childLocations}
+            allLocations={locations}
             allAssets={allAssets}
             onSelectLocation={(loc) => setSelectedLocation(loc)}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
@@ -160,6 +174,7 @@ export const LocationsView: React.FC = () => {
             onOpenMount={(asset, rack) => openMountSlot(1, asset, rack)}
             onEditLocation={() => openEditModal(null, selectedLocation)}
             onDeleteLocation={() => handleDeleteLocation(null, selectedLocation)}
+            onRefresh={loadData}
           />
         ) : (
           <div className="bg-surface rounded-xl border border-border h-full flex flex-col items-center justify-center text-slate-400 text-sm p-6 space-y-3">
@@ -181,6 +196,7 @@ export const LocationsView: React.FC = () => {
         onUnmount={handleUnmount}
         onMount={(asset) => openMountSlot(1, asset)}
         onRelocate={(asset) => openRelocate(asset)}
+        onShift={(asset) => openShiftModal(asset)}
       />
 
       <LocationModalsHost
@@ -212,6 +228,19 @@ export const LocationsView: React.FC = () => {
           setRelocateAssetTarget(null);
         }}
         onRelocateSuccess={() => {
+          if (selectedLocation?.location_type === 'rack') {
+            loadRackElevation(selectedLocation.id);
+          }
+          loadData();
+        }}
+        showShiftModal={showShiftModal}
+        shiftAssetTarget={shiftAssetTarget}
+        rackAssets={rackAssets}
+        onCloseShiftModal={() => {
+          setShowShiftModal(false);
+          setShiftAssetTarget(null);
+        }}
+        onShiftSuccess={() => {
           if (selectedLocation?.location_type === 'rack') {
             loadRackElevation(selectedLocation.id);
           }

@@ -5,6 +5,19 @@ import (
 	"time"
 )
 
+const (
+	LocationTypeSite        = "site"
+	LocationTypeBuilding    = "building"
+	LocationTypeRoom        = "room"
+	LocationTypeRack        = "rack"
+	LocationTypeShelf       = "shelf"
+	LocationTypeShelfTier   = "shelf_tier"
+	LocationTypeCompartment = "compartment"
+	LocationTypeBin         = "bin"
+	LocationTypeBinSlot     = "bin_slot"
+	LocationTypeCustom      = "custom"
+)
+
 type Location struct {
 	ID            string    `json:"id"`
 	ParentID      *string   `json:"parent_id,omitempty"`

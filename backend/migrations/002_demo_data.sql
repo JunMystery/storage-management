@@ -40,15 +40,27 @@ INSERT OR IGNORE INTO assets (id, asset_tag, serial_number, barcode, manufacture
 ('ast-113', 'TAG-10013', 'SN-INTEL-NIC-100G', 'BC-AST-10013', 'Intel', 'E810-CQDA2 Dual-Port 100GbE PCIe Adapter', 'other', 1, 'loc-shelf-s2', NULL, 1, 'front', 'in_stock', 'new', '2027-05-10', 'Unboxed spare NIC card');
 
 -- 3. Consumables & Stock Inventory SKUs
-INSERT OR IGNORE INTO items (id, sku, name, category, is_serialized, unit_of_measure, min_stock_alert, max_stock_level) VALUES
-('item-101', 'SFP-10G-SR', '10GBASE-SR SFP+ 850nm 300m Multi-Mode Transceiver', 'Transceivers', 0, 'pcs', 10, 100),
-('item-102', 'SFP-25G-SR', '25GBASE-SR SFP28 850nm 100m Optical Module', 'Transceivers', 0, 'pcs', 15, 120),
-('item-103', 'QSFP-100G-SR4', '100GBASE-SR4 QSFP28 850nm 100m MPO Transceiver', 'Transceivers', 0, 'pcs', 5, 40),
-('item-104', 'CAB-FIBER-LC-5M', 'LC to LC Duplex OM4 Multimode Fiber Patch Cable 5m', 'Fiber Optics', 0, 'pcs', 25, 200),
-('item-105', 'CAB-CAT6A-3M', 'Cat6A Shielded RJ45 Gigabit Ethernet Patch Cable 3m', 'Copper Cables', 0, 'pcs', 30, 250),
-('item-106', 'SSD-SATA-960G', 'Enterprise 960GB SATA 2.5" Read-Intensive Hot-Swap SSD', 'Storage Drives', 0, 'pcs', 8, 50),
-('item-107', 'C13-C14-2M', 'IEC 60320 C13 to C14 PDU Heavy-Duty Power Cord 2m 10A', 'Power & PDU', 0, 'pcs', 20, 150),
-('item-108', 'CAGE-NUT-M6-100PK', 'M6 Server Rack Cage Nuts & Screws Kit (Pack of 100)', 'Hardware Mounting', 0, 'packs', 4, 30);
+INSERT OR IGNORE INTO items (id, sku, name, category, category_id, is_serialized, unit_of_measure, min_stock_alert, max_stock_level) VALUES
+('item-101', 'SFP-10G-SR', '10GBASE-SR SFP+ 850nm 300m Multi-Mode Transceiver', 'Transceivers', 'cat-net-xcvr', 0, 'pcs', 10, 100),
+('item-102', 'SFP-25G-SR', '25GBASE-SR SFP28 850nm 100m Optical Module', 'Transceivers', 'cat-net-xcvr', 0, 'pcs', 15, 120),
+('item-103', 'QSFP-100G-SR4', '100GBASE-SR4 QSFP28 850nm 100m MPO Transceiver', 'Transceivers', 'cat-net-xcvr', 0, 'pcs', 5, 40),
+('item-104', 'CAB-FIBER-LC-5M', 'LC to LC Duplex OM4 Multimode Fiber Patch Cable 5m', 'Fiber Optics', 'cat-net-cab', 0, 'pcs', 25, 200),
+('item-105', 'CAB-CAT6A-3M', 'Cat6A Shielded RJ45 Gigabit Ethernet Patch Cable 3m', 'Copper Cables', 'cat-net-cab', 0, 'pcs', 30, 250),
+('item-106', 'SSD-SATA-960G', 'Enterprise 960GB SATA 2.5" Read-Intensive Hot-Swap SSD', 'Storage Drives', 'cat-cmp-drv', 0, 'pcs', 8, 50),
+('item-107', 'C13-C14-2M', 'IEC 60320 C13 to C14 PDU Heavy-Duty Power Cord 2m 10A', 'Power & PDU', 'cat-fac-pwr', 0, 'pcs', 20, 150),
+('item-108', 'CAGE-NUT-M6-100PK', 'M6 Server Rack Cage Nuts & Screws Kit (Pack of 100)', 'Hardware Mounting', 'cat-fac-pwr', 0, 'packs', 4, 30);
+
+-- Master Catalog Hardware Blueprints
+INSERT OR IGNORE INTO items (id, sku, name, category, category_id, is_serialized, unit_of_measure, manufacturer, model_name, device_type, form_factor_u, power_watts, specs_template) VALUES
+('item-sw-1', 'CISCO-C9300-48P', 'Cisco Catalyst 9300 48-Port PoE+ Switch', 'Switch', 'cat-net-sw', 1, 'pcs', 'Cisco Systems', 'Catalyst 9300 48P', 'switch', 1, 715, '48x 1G PoE+ (437W), Modular Uplinks, StackWise-480'),
+('item-sw-2', 'ARISTA-7050SX3', 'Arista 7050SX3 48x 25G SFP28 + 8x 100G QSFP28', 'Switch', 'cat-net-sw', 1, 'pcs', 'Arista Networks', '7050SX3-48YC8 48x 25G SFP28 + 8x 100G Spine', 'switch', 1, 350, '48x 25GbE SFP28, 8x 100GbE QSFP28, Wire-speed L2/L3'),
+('item-srv-1', 'DELL-R750-2U', 'Dell PowerEdge R750 2U Rackmount Server', 'Rackmount Server', 'cat-cmp-srv', 1, 'pcs', 'Dell Technologies', 'PowerEdge R750 (2x Xeon Gold 6338, 512GB)', 'server', 2, 800, 'Dual Xeon Gold 6338, 512GB DDR4-3200, 8x 2.5 NVMe/SAS'),
+('item-srv-2', 'HPE-DL380-GEN10', 'HPE ProLiant DL380 Gen10 Plus Server', 'Rackmount Server', 'cat-cmp-srv', 1, 'pcs', 'HPE', 'ProLiant DL380 Gen10 Plus (2x EPYC 7763)', 'server', 2, 800, 'Dual AMD EPYC 7763 64C, 512GB ECC RAM, FlexibleLOM');
+
+-- Link existing deployed assets to their respective catalog blueprints
+UPDATE assets SET item_id = 'item-sw-2' WHERE model_name LIKE '7050SX3%';
+UPDATE assets SET item_id = 'item-srv-1' WHERE model_name LIKE '%R750%';
+UPDATE assets SET item_id = 'item-srv-2' WHERE model_name LIKE '%DL380%';
 
 -- 4. Item Stock Balances in Storage Depot
 INSERT OR IGNORE INTO consumable_balances (id, item_id, location_id, quantity_on_hand, quantity_reserved) VALUES

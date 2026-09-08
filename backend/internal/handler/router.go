@@ -23,6 +23,7 @@ type RouterDependencies struct {
 	TransferService    *service.TransferService
 	AuditService       *service.AuditService
 	SyncService        *service.SyncService
+	CategoryService    *service.CategoryService
 	AllowedOrigins     []string
 }
 
@@ -73,6 +74,10 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	if deps.SyncService != nil {
 		syncH = NewSyncHandler(deps.SyncService)
 	}
+	var categoryH *CategoryHandler
+	if deps.CategoryService != nil {
+		categoryH = NewCategoryHandler(deps.CategoryService)
+	}
 
 	// 3. Health Endpoint
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
@@ -102,6 +107,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				loc.Get("/barcode/{barcode}", locH.GetByBarcode)
 				loc.Get("/{id}", locH.GetByID)
 				loc.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", locH.Create)
+				loc.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/generate-partitions", locH.GeneratePartitions)
 				loc.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Put("/{id}", locH.Update)
 				loc.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", locH.Delete)
 			})
@@ -119,6 +125,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/mount", assetH.Mount)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/unmount", assetH.Unmount)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/shift", assetH.Shift)
 			})
 
 			// Items / Consumables (Parts)
@@ -132,6 +139,17 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/issue", itemH.Issue)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake", itemH.Intake)
 			})
+
+			// Taxonomy / Categories
+			if categoryH != nil {
+				protected.Route("/categories", func(cat chi.Router) {
+					cat.Get("/", categoryH.List)
+					cat.Get("/{id}", categoryH.GetByID)
+					cat.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", categoryH.Create)
+					cat.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Put("/{id}", categoryH.Update)
+					cat.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Delete("/{id}", categoryH.Delete)
+				})
+			}
 
 			// Movement Ledger
 			protected.Route("/ledger", func(ldg chi.Router) {

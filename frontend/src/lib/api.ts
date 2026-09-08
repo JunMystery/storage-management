@@ -192,6 +192,16 @@ export const api = {
         reason: req.reason,
       }),
     }),
+  mountAsset: (id: string, req: { rack_location_id: string; rack_unit_start: number; rack_face?: string }) =>
+    request<import('../types').Asset>(`/api/v1/assets/${id}/mount`, {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
+  shiftAssetInRack: (id: string, req: { rack_unit_start: number; rack_unit_height?: number; rack_face?: string }) =>
+    request<import('../types').Asset>(`/api/v1/assets/${id}/shift`, {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
   bulkCreateAssets: (items: Array<Partial<import('../types').Asset>>) =>
     request<import('../types').Asset[]>('/api/v1/assets/bulk', {
       method: 'POST',
@@ -199,10 +209,21 @@ export const api = {
     }),
 
   // Consumables & Parts
-  listItems: () => request<import('../types').Item[]>('/api/v1/items'),
+  listItems: (categoryId?: string, includeSubcategories?: boolean) => {
+    const params = new URLSearchParams();
+    if (categoryId) params.append('category_id', categoryId);
+    if (includeSubcategories !== undefined) params.append('include_subcategories', String(includeSubcategories));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    return request<import('../types').Item[]>(`/api/v1/items${qs}`);
+  },
   createItem: (item: Partial<import('../types').Item>) =>
     request<import('../types').Item>('/api/v1/items', {
       method: 'POST',
+      body: JSON.stringify(item),
+    }),
+  updateItem: (id: string, item: Partial<import('../types').Item>) =>
+    request<import('../types').Item>(`/api/v1/items/${id}`, {
+      method: 'PUT',
       body: JSON.stringify(item),
     }),
   bulkCreateItems: (items: Array<Partial<import('../types').Item>>) =>

@@ -51,18 +51,27 @@ func Open(dbPath string) (*DB, error) {
 }
 
 func (db *DB) Migrate(ctx context.Context, migrationSQL string) error {
-	_, err := db.ExecContext(ctx, migrationSQL)
-	if err != nil {
-		if strings.Contains(err.Error(), "duplicate column name") {
-			return nil
+	rawStatements := strings.Split(migrationSQL, ";")
+	for _, stmt := range rawStatements {
+		trimmed := strings.TrimSpace(stmt)
+		if trimmed == "" {
+			continue
 		}
-		return fmt.Errorf("migration execution failed: %w", err)
+		if _, err := db.ExecContext(ctx, trimmed); err != nil {
+			if strings.Contains(err.Error(), "duplicate column name") || strings.Contains(err.Error(), "already exists") {
+				continue
+			}
+			return fmt.Errorf("migration statement failed: %w; stmt: %s", err, trimmed)
+		}
 	}
 	// Safely add any new schema columns if missing on existing DB instances
 	_, _ = db.ExecContext(ctx, `ALTER TABLE users ADD COLUMN permissions_json TEXT DEFAULT '["dashboard","locations","assets","inventory","procurement","audits","scanner"]'`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN package_unit VARCHAR(32) DEFAULT NULL`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN package_size REAL DEFAULT 0`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN category_id VARCHAR(36)`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN custom_attributes_json TEXT`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE items ADD COLUMN description TEXT`)
 	_, _ = db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS deleted_records (
 			id VARCHAR(36) PRIMARY KEY,

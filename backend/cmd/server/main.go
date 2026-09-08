@@ -47,6 +47,7 @@ func main() {
 			"003_add_asset_statuses.sql",
 			"004_continuous_uom_and_spools.sql",
 			"005_catalog_hardware_models.sql",
+			"006_categories_taxonomy.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -65,6 +66,7 @@ func main() {
 	locRepo := sqlite.NewLocationRepo(db)
 	assetRepo := sqlite.NewAssetRepo(db)
 	itemRepo := sqlite.NewItemRepo(db)
+	categoryRepo := sqlite.NewCategoryRepo(db)
 	ledgerRepo := sqlite.NewLedgerRepo(db)
 	orderRepo := sqlite.NewOrderRepo(db)
 	auditRepo := sqlite.NewAuditRepo(db)
@@ -97,8 +99,19 @@ func main() {
 		}
 	}
 
+	// Ensure legacy/demo items have category_id mapped if missing
+	_, _ = db.ExecContext(context.Background(), `
+		UPDATE items SET category_id = 'cat-net-xcvr' WHERE category_id IS NULL AND (category = 'Transceivers' OR sku LIKE 'SFP%' OR sku LIKE 'QSFP%');
+		UPDATE items SET category_id = 'cat-net-cab' WHERE category_id IS NULL AND (category IN ('Copper Cables', 'Fiber Optics') OR sku LIKE 'CAB%');
+		UPDATE items SET category_id = 'cat-cmp-drv' WHERE category_id IS NULL AND (category = 'Storage Drives' OR sku LIKE 'SSD%');
+		UPDATE items SET category_id = 'cat-fac-pwr' WHERE category_id IS NULL AND (category IN ('Power & PDU', 'Hardware Mounting') OR sku LIKE 'C13%' OR sku LIKE 'CAGE%');
+		UPDATE items SET category_id = 'cat-net-sw' WHERE category_id IS NULL AND (category = 'Switch' OR sku LIKE '%SW%');
+		UPDATE items SET category_id = 'cat-cmp-srv' WHERE category_id IS NULL AND (category = 'Rackmount Server' OR sku LIKE '%R750%' OR sku LIKE '%DL380%');
+	`)
+
 	locationService := service.NewLocationService(locRepo)
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
+	categoryService := service.NewCategoryService(categoryRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
@@ -112,6 +125,7 @@ func main() {
 		UserService:        userService,
 		LocationService:    locationService,
 		AssetService:       assetService,
+		CategoryService:    categoryService,
 		ConsumableService:  consumableService,
 		LedgerService:      ledgerService,
 		ProcurementService: procurementService,

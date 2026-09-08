@@ -18,13 +18,24 @@ func NewItemHandler(itemService *service.ConsumableService) *ItemHandler {
 }
 
 func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
-	var category *string
+	var category, categoryID *string
 	if c := r.URL.Query().Get("category"); c != "" {
 		category = &c
 	}
+	if cid := r.URL.Query().Get("category_id"); cid != "" {
+		categoryID = &cid
+	}
+	includeSub := r.URL.Query().Get("include_subcategories") == "true"
 	lowStockOnly := r.URL.Query().Get("low_stock") == "true"
 
-	items, err := h.itemService.ListItems(r.Context(), category, lowStockOnly)
+	filter := domain.ItemListFilter{
+		Category:             category,
+		CategoryID:           categoryID,
+		IncludeSubcategories: includeSub,
+		LowStockOnly:         lowStockOnly,
+	}
+
+	items, err := h.itemService.ListItems(r.Context(), filter)
 	if err != nil {
 		Error(w, err)
 		return

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Library, Plus, Filter, Search, RefreshCw, FileSpreadsheet } from 'lucide-react';
+import { Library, Plus, Filter, Search, RefreshCw, FileSpreadsheet, Network } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface CatalogViewHeaderProps {
@@ -11,6 +11,7 @@ interface CatalogViewHeaderProps {
   onOpenCreate: () => void;
   onOpenBatch: () => void;
   onRefresh: () => void;
+  onNavigateCategories?: () => void;
 }
 
 export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
@@ -22,6 +23,7 @@ export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
   onOpenCreate,
   onOpenBatch,
   onRefresh,
+  onNavigateCategories,
 }) => {
   const { t } = useI18n();
 
@@ -76,6 +78,16 @@ export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
             </span>
           )}
         </button>
+
+        {onNavigateCategories && (
+          <button
+            onClick={onNavigateCategories}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold shadow transition"
+          >
+            <Network className="w-4 h-4 text-emerald-400" />
+            <span>{t('categories.manageCategories')}</span>
+          </button>
+        )}
 
         <button
           onClick={onOpenBatch}

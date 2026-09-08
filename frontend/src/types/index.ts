@@ -80,11 +80,17 @@ export interface Asset {
   created_at: string;
 }
 
+export * from './catalog';
+
 export interface Item {
   id: string;
   sku: string;
   name: string;
   category: string;
+  category_id?: string;
+  category_path?: string;
+  description?: string;
+  custom_attributes_json?: string;
   is_serialized: boolean;
   unit_of_measure: string;
   package_unit?: string;

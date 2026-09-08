@@ -22,37 +22,43 @@ func NewConsumableService(itemRepo domain.ItemRepository, ledgerRepo domain.Ledg
 }
 
 type CreateItemInput struct {
-	SKU           string  `json:"sku"`
-	Name          string  `json:"name"`
-	Category      string  `json:"category"`
-	IsSerialized  bool    `json:"is_serialized"`
-	UnitOfMeasure string  `json:"unit_of_measure"`
-	PackageUnit   *string `json:"package_unit,omitempty"`
-	PackageSize   float64 `json:"package_size"`
-	MinStockAlert float64 `json:"min_stock_alert"`
-	MaxStockLevel float64 `json:"max_stock_level"`
-	Manufacturer  *string `json:"manufacturer,omitempty"`
-	ModelName     *string `json:"model_name,omitempty"`
-	DeviceType    *string `json:"device_type,omitempty"`
-	FormFactorU   int     `json:"form_factor_u"`
-	PowerWatts    int     `json:"power_watts"`
-	SpecsTemplate *string `json:"specs_template,omitempty"`
+	CategoryID           *string `json:"category_id,omitempty"`
+	SKU                  string  `json:"sku"`
+	Name                 string  `json:"name"`
+	Description          *string `json:"description,omitempty"`
+	Category             string  `json:"category"`
+	IsSerialized         bool    `json:"is_serialized"`
+	UnitOfMeasure        string  `json:"unit_of_measure"`
+	PackageUnit          *string `json:"package_unit,omitempty"`
+	PackageSize          float64 `json:"package_size"`
+	MinStockAlert        float64 `json:"min_stock_alert"`
+	MaxStockLevel        float64 `json:"max_stock_level"`
+	Manufacturer         *string `json:"manufacturer,omitempty"`
+	ModelName            *string `json:"model_name,omitempty"`
+	DeviceType           *string `json:"device_type,omitempty"`
+	FormFactorU          int     `json:"form_factor_u"`
+	PowerWatts           int     `json:"power_watts"`
+	SpecsTemplate        *string `json:"specs_template,omitempty"`
+	CustomAttributesJSON *string `json:"custom_attributes_json,omitempty"`
 }
 
 type UpdateItemInput struct {
-	Name          string  `json:"name"`
-	Category      string  `json:"category"`
-	UnitOfMeasure string  `json:"unit_of_measure"`
-	PackageUnit   *string `json:"package_unit,omitempty"`
-	PackageSize   float64 `json:"package_size"`
-	MinStockAlert float64 `json:"min_stock_alert"`
-	MaxStockLevel float64 `json:"max_stock_level"`
-	Manufacturer  *string `json:"manufacturer,omitempty"`
-	ModelName     *string `json:"model_name,omitempty"`
-	DeviceType    *string `json:"device_type,omitempty"`
-	FormFactorU   int     `json:"form_factor_u"`
-	PowerWatts    int     `json:"power_watts"`
-	SpecsTemplate *string `json:"specs_template,omitempty"`
+	CategoryID           *string `json:"category_id,omitempty"`
+	Name                 string  `json:"name"`
+	Description          *string `json:"description,omitempty"`
+	Category             string  `json:"category"`
+	UnitOfMeasure        string  `json:"unit_of_measure"`
+	PackageUnit          *string `json:"package_unit,omitempty"`
+	PackageSize          float64 `json:"package_size"`
+	MinStockAlert        float64 `json:"min_stock_alert"`
+	MaxStockLevel        float64 `json:"max_stock_level"`
+	Manufacturer         *string `json:"manufacturer,omitempty"`
+	ModelName            *string `json:"model_name,omitempty"`
+	DeviceType           *string `json:"device_type,omitempty"`
+	FormFactorU          int     `json:"form_factor_u"`
+	PowerWatts           int     `json:"power_watts"`
+	SpecsTemplate        *string `json:"specs_template,omitempty"`
+	CustomAttributesJSON *string `json:"custom_attributes_json,omitempty"`
 }
 
 func (s *ConsumableService) CreateItem(ctx context.Context, input CreateItemInput) (*domain.Item, error) {
@@ -69,22 +75,25 @@ func (s *ConsumableService) CreateItem(ctx context.Context, input CreateItemInpu
 	}
 
 	item := &domain.Item{
-		ID:            uuid.New().String(),
-		SKU:           input.SKU,
-		Name:          input.Name,
-		Category:      input.Category,
-		IsSerialized:  input.IsSerialized,
-		UnitOfMeasure: uom,
-		PackageUnit:   input.PackageUnit,
-		PackageSize:   input.PackageSize,
-		Manufacturer:  input.Manufacturer,
-		ModelName:     input.ModelName,
-		DeviceType:    input.DeviceType,
-		FormFactorU:   ffU,
-		PowerWatts:    input.PowerWatts,
-		SpecsTemplate: input.SpecsTemplate,
-		MinStockAlert: input.MinStockAlert,
-		MaxStockLevel: input.MaxStockLevel,
+		ID:                   uuid.New().String(),
+		CategoryID:           input.CategoryID,
+		SKU:                  input.SKU,
+		Name:                 input.Name,
+		Description:          input.Description,
+		Category:             input.Category,
+		IsSerialized:         input.IsSerialized,
+		UnitOfMeasure:        uom,
+		PackageUnit:          input.PackageUnit,
+		PackageSize:          input.PackageSize,
+		Manufacturer:         input.Manufacturer,
+		ModelName:            input.ModelName,
+		DeviceType:           input.DeviceType,
+		FormFactorU:          ffU,
+		PowerWatts:           input.PowerWatts,
+		SpecsTemplate:        input.SpecsTemplate,
+		CustomAttributesJSON: input.CustomAttributesJSON,
+		MinStockAlert:        input.MinStockAlert,
+		MaxStockLevel:        input.MaxStockLevel,
 	}
 	if err := s.itemRepo.Create(ctx, item); err != nil {
 		return nil, err
@@ -98,16 +107,26 @@ func (s *ConsumableService) UpdateItem(ctx context.Context, id string, input Upd
 		return nil, err
 	}
 
-	if input.Name == "" {
-		return nil, domain.ErrInvalidInput
-	}
 	uom := input.UnitOfMeasure
 	if uom == "" {
 		uom = existing.UnitOfMeasure
 	}
+	if uom == "" {
+		uom = "pcs"
+	}
 	ffU := input.FormFactorU
 	if ffU <= 0 && existing.IsSerialized {
 		ffU = 1
+	}
+
+	if input.CategoryID != nil {
+		existing.CategoryID = input.CategoryID
+	}
+	if input.Description != nil {
+		existing.Description = input.Description
+	}
+	if input.CustomAttributesJSON != nil {
+		existing.CustomAttributesJSON = input.CustomAttributesJSON
 	}
 
 	existing.Name = input.Name
@@ -156,8 +175,8 @@ func (s *ConsumableService) GetBySKU(ctx context.Context, sku string) (*domain.I
 	return s.itemRepo.GetBySKU(ctx, sku)
 }
 
-func (s *ConsumableService) ListItems(ctx context.Context, category *string, lowStockOnly bool) ([]domain.Item, error) {
-	return s.itemRepo.List(ctx, category, lowStockOnly)
+func (s *ConsumableService) ListItems(ctx context.Context, filter domain.ItemListFilter) ([]domain.Item, error) {
+	return s.itemRepo.List(ctx, filter)
 }
 
 func (s *ConsumableService) AdjustStock(ctx context.Context, itemID, locationID string, deltaQty float64, performedBy, reason string) error {
