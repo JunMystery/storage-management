@@ -63,6 +63,10 @@ export const POStagingView: React.FC = () => {
     const lines: StagedLineItem[] = selectedOrder.items.map((it) => {
       const remaining = Math.max(0, it.quantity_requested - it.quantity_fulfilled);
       const isSerialized = Boolean(it.is_serialized);
+      const preSerials = (it.serial_numbers || []).slice(it.quantity_fulfilled, it.quantity_requested);
+      const serials = isSerialized
+        ? (preSerials.length === remaining ? preSerials : Array.from({ length: remaining }, (_, i) => preSerials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`))
+        : [];
       return {
         orderItemId: it.id,
         itemId: it.item_id,
@@ -73,7 +77,7 @@ export const POStagingView: React.FC = () => {
         fulfilledQty: it.quantity_fulfilled,
         receivingQty: remaining,
         targetLocationId: defaultLoc,
-        serials: isSerialized ? Array.from({ length: remaining }, (_, i) => `SN-${Date.now().toString().slice(-4)}-${i + 1}`) : [],
+        serials,
         unitPrice: it.unit_price || 0,
       };
     });
@@ -126,15 +130,15 @@ export const POStagingView: React.FC = () => {
   const totalReceivingValue = linesToReceive.reduce((acc, l) => acc + l.receivingQty * l.unitPrice, 0);
 
   const validationError = useMemo(() => {
-    if (linesToReceive.length === 0) return 'Vui lòng chọn ít nhất một mặt hàng với số lượng > 0';
+    if (linesToReceive.length === 0) return t('procurement.noLineItems');
     for (const l of linesToReceive) {
-      if (!l.targetLocationId) return `Mặt hàng ${l.sku} chưa được chọn vị trí kho`;
+      if (!l.targetLocationId) return `${l.sku}: ${t('procurement.targetLocation')}`;
       if (l.isSerialized && l.serials.length !== l.receivingQty) {
-        return `Mặt hàng ${l.sku} thiếu số Serial (${l.serials.length}/${l.receivingQty})`;
+        return `${l.sku}: ${t('procurement.configureSerials')} (${l.serials.length}/${l.receivingQty})`;
       }
     }
     return null;
-  }, [linesToReceive]);
+  }, [linesToReceive, t]);
 
   const handleConfirmIntake = async () => {
     if (!selectedOrder || validationError) return;
@@ -201,10 +205,10 @@ export const POStagingView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-xl p-4 shadow-md">
           <div className="text-xs space-y-0.5">
             <div className="text-slate-400">
-              Tổng số lượng nhận: <span className="font-bold text-foreground font-mono">{totalReceivingCount}</span> ({linesToReceive.length} mặt hàng)
+              {t('procurement.totalUnits')}: <span className="font-bold text-foreground font-mono">{totalReceivingCount}</span> ({linesToReceive.length} {t('procurement.itemsCount')})
             </div>
             <div className="text-slate-500">
-              Giá trị dự kiến nhập kho: <span className="font-semibold text-emerald-400 font-mono">{formatCurrency(totalReceivingValue)}</span>
+              {t('procurement.stagedValuation')}: <span className="font-semibold text-emerald-400 font-mono">{formatCurrency(totalReceivingValue)}</span>
             </div>
             {validationError && (
               <div className="text-amber-400 flex items-center gap-1 font-semibold pt-1">
@@ -220,7 +224,7 @@ export const POStagingView: React.FC = () => {
             className="flex items-center justify-center space-x-2 px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white shadow-lg shadow-emerald-900/30 transition-all"
           >
             <ArrowDownToLine className="w-4 h-4" />
-            <span>{isSubmitting ? 'Đang ghi nhận...' : t('procurement.finalizeInbound')}</span>
+            <span>{isSubmitting ? t('common.loading') : t('procurement.finalizeInbound')}</span>
           </button>
         </div>
       )}
@@ -237,23 +241,23 @@ export const POStagingView: React.FC = () => {
               {t('procurement.confirmIntakePrompt')}
             </p>
             <div className="p-3 bg-surface-elevated rounded-xl border border-border/60 text-xs space-y-1">
-              <div>Đơn hàng: <span className="font-mono font-bold text-foreground">{selectedOrder?.order_number}</span></div>
-              <div>Số lượng nhận: <span className="font-mono font-bold text-emerald-400">{totalReceivingCount}</span></div>
-              <div>Tổng giá trị: <span className="font-mono font-bold text-slate-200">{formatCurrency(totalReceivingValue)}</span></div>
+              <div>{t('procurement.orderNumber')}: <span className="font-mono font-bold text-foreground">{selectedOrder?.order_number}</span></div>
+              <div>{t('procurement.totalUnits')}: <span className="font-mono font-bold text-emerald-400">{totalReceivingCount}</span></div>
+              <div>{t('procurement.totalCost')}: <span className="font-mono font-bold text-slate-200">{formatCurrency(totalReceivingValue)}</span></div>
             </div>
             <div className="flex justify-end space-x-2 pt-2">
               <button
                 onClick={() => setShowConfirmDialog(false)}
                 className="px-4 py-2 text-xs font-semibold rounded-lg bg-surface-elevated hover:bg-slate-700 text-slate-300"
               >
-                Hủy
+                {t('common.cancel')}
               </button>
               <button
                 onClick={handleConfirmIntake}
                 disabled={isSubmitting}
                 className="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow"
               >
-                {isSubmitting ? 'Đang xử lý...' : 'Xác Nhận Nhập'}
+                {isSubmitting ? t('common.loading') : t('common.confirm')}
               </button>
             </div>
           </div>

@@ -9,6 +9,9 @@ interface OrderDetailViewProps {
   onApprove: (id: string) => void;
   onReceive: (order: Order) => void;
   onDispatch?: (order: Order) => void;
+  onUpdateOrder?: (order: Order) => void;
+  onDiscard?: (id: string) => void;
+  onSubmitApproval?: (id: string) => void;
 }
 
 export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
@@ -17,6 +20,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
   onApprove,
   onReceive,
   onDispatch,
+  onUpdateOrder,
+  onDiscard,
+  onSubmitApproval,
 }) => {
   if (order.order_type === 'outbound_dispatch') {
     return (
@@ -35,6 +41,9 @@ export const OrderDetailView: React.FC<OrderDetailViewProps> = ({
       onBack={onBack}
       onApprove={onApprove}
       onReceive={onReceive}
+      onUpdateOrder={onUpdateOrder}
+      onDiscard={onDiscard}
+      onSubmitApproval={onSubmitApproval}
     />
   );
 };

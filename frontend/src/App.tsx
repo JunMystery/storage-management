@@ -17,6 +17,7 @@ import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
 import { DispatchTransferView } from './views/logistics/DispatchTransferView';
 import { POStagingView } from './views/logistics/POStagingView';
+import { StagingIntakeView } from './views/logistics/StagingIntakeView';
 import { EntityDetailProvider } from './components/details/EntityDetailContext';
 import { ContextMenuProvider } from './context/ContextMenuContext';
 import { AssetDetailModal } from './components/details/AssetDetailModal';
@@ -62,6 +63,7 @@ export const AppContent: React.FC = () => {
           {currentView === 'assets' && <AssetsView />}
           {currentView === 'inventory' && <InventoryView />}
           {currentView === 'dispatch' && <DispatchTransferView />}
+          {currentView === 'staging-intake' && <StagingIntakeView />}
           {currentView === 'po-staging' && <POStagingView />}
           {currentView === 'transactions' && <TransactionsView />}
           {currentView === 'procurement' && <ProcurementView />}

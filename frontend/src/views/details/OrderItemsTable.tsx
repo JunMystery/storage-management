@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { OrderItem } from '../../types';
 import { SKUChip } from '../../components/details/SKUChip';
-import { Package } from 'lucide-react';
+import { Package, Hash } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { OrderItemSerialsModal } from './order/OrderItemSerialsModal';
 
 interface OrderItemsTableProps {
   items?: OrderItem[];
@@ -10,6 +11,7 @@ interface OrderItemsTableProps {
 
 export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [] }) => {
   const { t, formatCurrency } = useI18n();
+  const [selectedSerialsItem, setSelectedSerialsItem] = useState<OrderItem | null>(null);
 
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-sm space-y-0">
@@ -49,10 +51,25 @@ export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [] }) 
                 const ful = item.quantity_fulfilled || 0;
                 const pct = Math.min(100, Math.round((ful / req) * 100));
 
+                const hasSerials = Boolean(item.serial_numbers && item.serial_numbers.length > 0);
+
                 return (
                   <tr key={item.id} className="hover:bg-surface-elevated/40 transition-colors">
                     <td className="py-3 px-4 font-mono font-medium whitespace-nowrap">
-                      {item.item_sku ? <SKUChip itemOrSku={item.item_sku} /> : <span>-</span>}
+                      <div className="flex items-center gap-2">
+                        {item.item_sku ? <SKUChip itemOrSku={item.item_sku} /> : <span>-</span>}
+                        {hasSerials && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedSerialsItem(item)}
+                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 text-[10px] font-mono transition-colors"
+                            title={t('procurement.viewSerials')}
+                          >
+                            <Hash className="w-3 h-3" />
+                            <span>{item.serial_numbers?.length}</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-slate-200 font-medium">
                       {item.item_name || t('inventory.consumables')}
@@ -88,6 +105,12 @@ export const OrderItemsTable: React.FC<OrderItemsTableProps> = ({ items = [] }) 
           </tbody>
         </table>
       </div>
+
+      <OrderItemSerialsModal
+        isOpen={Boolean(selectedSerialsItem)}
+        item={selectedSerialsItem}
+        onClose={() => setSelectedSerialsItem(null)}
+      />
     </div>
   );
 };

@@ -1,4 +1,7 @@
 import { ApiResponse } from '../types';
+import { createOrdersApi } from './ordersApi';
+
+export * from './ordersApi';
 
 let inMemoryToken: string | null = null;
 
@@ -9,155 +12,44 @@ export const setAccessToken = (token: string | null) => {
 export const getAccessToken = () => inMemoryToken;
 
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = {
+  const headers: HeadersInit = {
     'Content-Type': 'application/json',
-    ...(options.headers as Record<string, string>),
+    ...(options.headers || {}),
   };
 
   if (inMemoryToken) {
-    headers['Authorization'] = `Bearer ${inMemoryToken}`;
+    (headers as Record<string, string>)['Authorization'] = `Bearer ${inMemoryToken}`;
   }
 
-  const response = await fetch(endpoint, {
+  const res = await fetch(endpoint, {
     ...options,
     headers,
-    credentials: 'include', // for __Host-RefreshToken cookie
   });
 
-  const resData: ApiResponse<T> = await response.json().catch(() => ({
-    success: false,
-    error: { code: 'PARSE_ERROR', message: 'Failed to parse JSON response' },
-  }));
-
-  if (!response.ok || !resData.success) {
-    if (response.status === 401 && !endpoint.startsWith('/api/v1/auth/')) {
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+  if (!res.ok) {
+    let errorMsg = `HTTP Error: ${res.status}`;
+    try {
+      const errJson = await res.json();
+      if (errJson && errJson.error) {
+        errorMsg = typeof errJson.error === 'string' ? errJson.error : errJson.error.message || errorMsg;
       }
+    } catch {
+      // Non-JSON error body fallback
     }
-    const errorMsg = resData.error?.message || `HTTP ${response.status} Error`;
     throw new Error(errorMsg);
   }
 
-  return resData.data as T;
+  const json: ApiResponse<T> = await res.json();
+  if (json.data !== undefined) {
+    return json.data;
+  }
+  return json as unknown as T;
 }
 
-export interface BatchReceiveAssetsRequest {
-  order_id: string;
-  order_item_id?: string;
-  item_sku?: string;
-  target_location_id: string;
-  serial_numbers: string[];
-  asset_tag_prefix?: string;
-  manufacturer?: string;
-  model_name?: string;
-  device_type?: string;
-  form_factor_u?: number;
-  power_watts?: number;
-  purchase_cost?: number;
-  warranty_expiry?: string;
-  notes?: string;
-}
-
-export interface BatchReceiveAssetsResponse {
-  created_assets_count: number;
-  asset_ids: string[];
-  asset_tags: string[];
-  order_id: string;
-  order_status: string;
-}
-
-export interface GenerateAdHocPORequest {
-  item_sku?: string;
-  item_name?: string;
-  quantity: number;
-  unit_price?: number;
-  vendor_name?: string;
-  location_id?: string;
-  notes?: string;
-}
-
-export interface StagedLineIntakeInput {
-  order_item_id: string;
-  item_sku?: string;
-  quantity: number;
-  target_location_id: string;
-  serial_numbers?: string[];
-  asset_tag_prefix?: string;
-  notes?: string;
-}
-
-export interface BatchPOIntakeRequest {
-  order_id: string;
-  notes?: string;
-  lines: StagedLineIntakeInput[];
-}
-
-export interface BatchPOIntakeResponse {
-  order_id: string;
-  order_status: string;
-  received_items_count: number;
-  created_assets_count: number;
-  asset_ids?: string[];
-  message: string;
-}
+const ordersApi = createOrdersApi(request);
 
 export const api = {
-  // Orders & Invoicing
-  batchIntakePO: (orderId: string, data: BatchPOIntakeRequest): Promise<BatchPOIntakeResponse> =>
-    request<BatchPOIntakeResponse>(`/api/v1/orders/${orderId}/intake-staging`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-  listOrders: (type?: string, status?: string) => {
-    const params = new URLSearchParams();
-    if (type) params.append('type', type);
-    if (status) params.append('status', status);
-    const qs = params.toString() ? `?${params.toString()}` : '';
-    return request<import('../types').Order[]>(`/api/v1/orders${qs}`);
-  },
-  getOrder: (id: string) => request<import('../types').Order>(`/api/v1/orders/${id}`),
-  createOrder: (order: Partial<import('../types').Order>) =>
-    request<import('../types').Order>('/api/v1/orders', {
-      method: 'POST',
-      body: JSON.stringify(order),
-    }),
-  generateAdHocPO: (req: GenerateAdHocPORequest) =>
-    request<import('../types').Order>('/api/v1/orders/generate-adhoc-po', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    }),
-  receiveAssets: (req: BatchReceiveAssetsRequest) =>
-    request<BatchReceiveAssetsResponse>('/api/v1/orders/receive-assets', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    }),
-  approveOrder: (id: string) =>
-    request<{ message: string }>(`/api/v1/orders/${id}/approve`, {
-      method: 'POST',
-    }),
-  receiveOrderItem: (
-    orderId: string,
-    orderItemId: string,
-    quantity: number,
-    targetLocationId: string,
-    assetsData?: Array<{ asset_tag?: string; serial_number: string; barcode?: string }>
-  ) =>
-    request<import('../types').Order>(`/api/v1/orders/${orderId}/receive`, {
-      method: 'POST',
-      body: JSON.stringify({
-        order_item_id: orderItemId,
-        quantity,
-        target_location_id: targetLocationId,
-        assets_data: assetsData,
-      }),
-    }),
-  listInvoices: () => request<import('../types').Invoice[]>('/api/v1/invoices'),
-  createInvoice: (inv: Partial<import('../types').Invoice>) =>
-    request<import('../types').Invoice>('/api/v1/invoices', {
-      method: 'POST',
-      body: JSON.stringify(inv),
-    }),
+  ...ordersApi,
 
   // Cycle Counts & Audits
   listAudits: (status?: string) => {
@@ -306,4 +198,3 @@ export const api = {
       body: JSON.stringify(req),
     }),
 };
-

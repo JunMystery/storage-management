@@ -68,9 +68,9 @@ func (s *ProcurementService) BatchIntakePO(
 				if cleanSN == "" {
 					return nil, domain.ErrInvalidInput
 				}
-				existing, _ := s.assetRepo.GetBySerialNumber(ctx, cleanSN)
-				if existing != nil {
-					return nil, fmt.Errorf("serial number %s already exists in inventory", cleanSN)
+				existingDupes, _ := s.assetRepo.FindExistingItemSerials(ctx, item.ItemID, []string{cleanSN})
+				if len(existingDupes) > 0 {
+					return nil, fmt.Errorf("serial number %s already exists in inventory for this item", cleanSN)
 				}
 
 				assetID := uuid.New().String()

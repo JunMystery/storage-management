@@ -11,10 +11,11 @@ import (
 )
 
 type ProcurementService struct {
-	orderRepo  domain.OrderRepository
-	itemRepo   domain.ItemRepository
-	ledgerRepo domain.LedgerRepository
-	assetRepo  domain.AssetRepository
+	orderRepo    domain.OrderRepository
+	itemRepo     domain.ItemRepository
+	ledgerRepo   domain.LedgerRepository
+	assetRepo    domain.AssetRepository
+	activityRepo domain.OrderActivityRepository
 }
 
 func NewProcurementService(
@@ -22,26 +23,23 @@ func NewProcurementService(
 	itemRepo domain.ItemRepository,
 	ledgerRepo domain.LedgerRepository,
 	assetRepo domain.AssetRepository,
+	activityRepo domain.OrderActivityRepository,
 ) *ProcurementService {
 	return &ProcurementService{
-		orderRepo:  orderRepo,
-		itemRepo:   itemRepo,
-		ledgerRepo: ledgerRepo,
-		assetRepo:  assetRepo,
+		orderRepo:    orderRepo,
+		itemRepo:     itemRepo,
+		ledgerRepo:   ledgerRepo,
+		assetRepo:    assetRepo,
+		activityRepo: activityRepo,
 	}
 }
 
 func (s *ProcurementService) CreateOrder(ctx context.Context, order *domain.Order) (*domain.Order, error) {
-	if order.OrderType == "" {
-		order.OrderType = domain.OrderTypeInboundPO
-	}
-	order.Status = domain.OrderStatusPendingApproval
-	order.ApprovedByUserID = nil
+	return s.CreateDraftOrder(ctx, order, "system", "System")
+}
 
-	if err := s.orderRepo.CreateOrder(ctx, order); err != nil {
-		return nil, fmt.Errorf("failed to create order: %w", err)
-	}
-	return s.orderRepo.GetOrderByID(ctx, order.ID)
+func (s *ProcurementService) AddOrderItem(ctx context.Context, orderID string, item *domain.OrderItem) (*domain.Order, error) {
+	return s.AddOrderItemWithAudit(ctx, orderID, item, "system", "System", domain.RoleAdmin)
 }
 
 func (s *ProcurementService) GetOrderByID(ctx context.Context, id string) (*domain.Order, error) {
@@ -53,14 +51,8 @@ func (s *ProcurementService) ListOrders(ctx context.Context, orderType *domain.O
 }
 
 func (s *ProcurementService) ApproveOrder(ctx context.Context, orderID string, approverUserID string) error {
-	order, err := s.orderRepo.GetOrderByID(ctx, orderID)
-	if err != nil {
-		return err
-	}
-	if order.Status != domain.OrderStatusPendingApproval && order.Status != domain.OrderStatusDraft {
-		return errors.New("order cannot be approved in its current status")
-	}
-	return s.orderRepo.UpdateOrderStatus(ctx, orderID, domain.OrderStatusApproved)
+	_, err := s.ApproveOrderWithNumber(ctx, orderID, approverUserID, "System", domain.RoleAdmin)
+	return err
 }
 
 type ReceiveAssetItemInput struct {

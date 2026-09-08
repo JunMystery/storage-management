@@ -94,6 +94,8 @@ export interface CoreTranslations {
     records: string;
     perPage: string;
     previous: string;
+    date: string;
+    noData: string;
     initializingEngine: string;
     draft: string;
     pendingApproval: string;

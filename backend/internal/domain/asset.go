@@ -69,6 +69,7 @@ type AssetRepository interface {
 	GetByID(ctx context.Context, id string) (*Asset, error)
 	GetByAssetTag(ctx context.Context, tag string) (*Asset, error)
 	GetBySerialNumber(ctx context.Context, serial string) (*Asset, error)
+	FindExistingItemSerials(ctx context.Context, itemID string, serials []string) ([]string, error)
 	GetByBarcode(ctx context.Context, barcode string) (*Asset, error)
 	List(ctx context.Context, filter AssetFilter) ([]Asset, int64, error)
 	ListByRack(ctx context.Context, rackLocationID string) ([]Asset, error)

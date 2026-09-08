@@ -79,6 +79,8 @@ export const viCore: CoreTranslations = {
     records: 'bản ghi',
     perPage: 'Mỗi trang:',
     previous: 'Trước',
+    date: 'Ngày',
+    noData: 'Không có dữ liệu',
     initializingEngine: 'Đang khởi tạo Storage Engine...',
     draft: 'Bản thảo',
     pendingApproval: 'Chờ phê duyệt',

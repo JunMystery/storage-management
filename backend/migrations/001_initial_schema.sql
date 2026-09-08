@@ -127,7 +127,7 @@ CREATE TABLE IF NOT EXISTS assets (
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
     category_id VARCHAR(36),
     asset_tag VARCHAR(64) NOT NULL UNIQUE,
-    serial_number VARCHAR(128) NOT NULL UNIQUE,
+    serial_number VARCHAR(128) NOT NULL,
     barcode VARCHAR(64) UNIQUE,
     manufacturer VARCHAR(64) NOT NULL,
     model_name VARCHAR(128) NOT NULL,
@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS assets (
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT unq_item_serial UNIQUE (item_id, serial_number),
     CONSTRAINT chk_asset_status CHECK (status IN ('in_stock', 'deployed', 'in_repair', 'reserved', 'decommissioned')),
     CONSTRAINT chk_rack_face CHECK (rack_face IN ('front', 'rear', 'both'))
 );
@@ -160,7 +161,7 @@ CREATE TABLE IF NOT EXISTS assets (
 CREATE INDEX IF NOT EXISTS idx_assets_location_status ON assets(location_id, status);
 CREATE INDEX IF NOT EXISTS idx_assets_rack_pos ON assets(location_id, rack_unit_start);
 CREATE INDEX IF NOT EXISTS idx_assets_tag ON assets(asset_tag);
-CREATE INDEX IF NOT EXISTS idx_assets_serial ON assets(serial_number);
+CREATE INDEX IF NOT EXISTS idx_assets_item_serial ON assets(item_id, serial_number);
 
 -- 7. CONSUMABLE BALANCES (Bulk Stock Quantities per Location)
 CREATE TABLE IF NOT EXISTS consumable_balances (
@@ -245,6 +246,8 @@ CREATE TABLE IF NOT EXISTS order_items (
     quantity_fulfilled INT NOT NULL DEFAULT 0,
     unit_price DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
     subtotal DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
+    is_serialized BOOLEAN NOT NULL DEFAULT 0,
+    serial_numbers TEXT DEFAULT '[]',
     status VARCHAR(32) NOT NULL DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_order_item_qty CHECK (quantity_requested > 0),

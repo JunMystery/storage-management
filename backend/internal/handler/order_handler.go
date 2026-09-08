@@ -55,16 +55,46 @@ func (h *OrderHandler) CreateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 
 	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	userID := "system"
+	userName := "System"
 	if claims != nil {
+		userID = claims.UserID
+		userName = claims.Username
 		req.AssignedUserID = &claims.UserID
 	}
 
-	order, err := h.procurementService.CreateOrder(r.Context(), &req)
+	order, err := h.procurementService.CreateDraftOrder(r.Context(), &req, userID, userName)
 	if err != nil {
 		Error(w, err)
 		return
 	}
 	JSON(w, http.StatusCreated, order)
+}
+
+func (h *OrderHandler) AddOrderItem(w http.ResponseWriter, r *http.Request) {
+	orderID := chi.URLParam(r, "id")
+	var req domain.OrderItem
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	userID := "system"
+	userName := "System"
+	userRole := domain.RoleAdmin
+	if claims != nil {
+		userID = claims.UserID
+		userName = claims.Username
+		userRole = domain.Role(claims.Role)
+	}
+
+	updatedOrder, err := h.procurementService.AddOrderItemWithAudit(r.Context(), orderID, &req, userID, userName, userRole)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusCreated, updatedOrder)
 }
 
 func (h *OrderHandler) GenerateAdHocPO(w http.ResponseWriter, r *http.Request) {
@@ -111,17 +141,22 @@ func (h *OrderHandler) ReceiveAssets(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrderHandler) ApproveOrder(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
-	userID := "system"
 	claims, _ := r.Context().Value(UserContextKey).(*service.JWTClaims)
+	userID := "system"
+	userName := "System"
+	userRole := domain.RoleAdmin
 	if claims != nil {
 		userID = claims.UserID
+		userName = claims.Username
+		userRole = domain.Role(claims.Role)
 	}
 
-	if err := h.procurementService.ApproveOrder(r.Context(), id, userID); err != nil {
+	approved, err := h.procurementService.ApproveOrderWithNumber(r.Context(), id, userID, userName, userRole)
+	if err != nil {
 		Error(w, err)
 		return
 	}
-	JSON(w, http.StatusOK, map[string]string{"message": "Order approved successfully"})
+	JSON(w, http.StatusOK, approved)
 }
 
 func (h *OrderHandler) ReceiveItem(w http.ResponseWriter, r *http.Request) {

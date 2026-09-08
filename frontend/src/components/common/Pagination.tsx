@@ -1,7 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
-import { ComboBox } from './ComboBox';
 
 interface PaginationProps {
   currentPage: number;
@@ -61,18 +60,17 @@ export const Pagination: React.FC<PaginationProps> = ({
         {onPageSizeChange && (
           <div className="hidden md:flex items-center space-x-2 ml-3 pl-3 border-l border-border/80">
             <span className="text-[11px] text-slate-500 whitespace-nowrap">{t('common.perPage')}:</span>
-            <div className="w-20">
-              <ComboBox
-                size="sm"
-                searchable={false}
-                value={String(pageSize)}
-                onChange={(val) => onPageSizeChange(Number(val))}
-                options={pageSizeOptions.map((opt) => ({
-                  value: String(opt),
-                  label: String(opt),
-                }))}
-              />
-            </div>
+            <select
+              value={pageSize}
+              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              className="bg-surface border border-border rounded-lg px-2 py-1 text-xs text-foreground focus:outline-none focus:border-emerald-500 font-mono"
+            >
+              {pageSizeOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
           </div>
         )}
       </div>

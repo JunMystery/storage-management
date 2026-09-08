@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Cpu, Hash } from 'lucide-react';
 import { Location } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 
 export interface StagedLineItem {
   orderItemId: string;
@@ -92,19 +93,17 @@ export const POStagingTable: React.FC<POStagingTableProps> = ({
                       className="input-field text-center py-1 px-2 text-xs w-20 rounded font-mono font-bold bg-background border border-border"
                     />
                   </td>
-                  <td className="p-3">
-                    <select
+                  <td className="p-3 min-w-[200px]">
+                    <ComboBox
+                      size="sm"
                       value={line.targetLocationId}
-                      onChange={(e) => onUpdateLocation(idx, e.target.value)}
-                      className="input-field text-xs py-1 px-2 rounded w-full bg-background border border-border font-sans"
-                    >
-                      <option value="">{t('procurement.targetLocation')}...</option>
-                      {locations.map((loc) => (
-                        <option key={loc.id} value={loc.id}>
-                          {loc.name_path || loc.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => onUpdateLocation(idx, val)}
+                      options={locations.map((loc) => ({
+                        value: loc.id,
+                        label: loc.name_path || loc.name,
+                      }))}
+                      placeholder={`${t('procurement.targetLocation')}...`}
+                    />
                   </td>
                   <td className="p-3 text-center">
                     {line.isSerialized ? (

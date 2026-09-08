@@ -49,6 +49,8 @@ func main() {
 			"005_catalog_hardware_models.sql",
 			"006_categories_taxonomy.sql",
 			"007_add_asset_category_id.sql",
+			"008_order_drafts_and_activities.sql",
+			"009_po_assets_serials.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -70,6 +72,7 @@ func main() {
 	categoryRepo := sqlite.NewCategoryRepo(db)
 	ledgerRepo := sqlite.NewLedgerRepo(db)
 	orderRepo := sqlite.NewOrderRepo(db)
+	activityRepo := sqlite.NewOrderActivityRepo(db)
 	auditRepo := sqlite.NewAuditRepo(db)
 	syncRepo := sqlite.NewSyncRepo(db)
 
@@ -115,7 +118,7 @@ func main() {
 	categoryService := service.NewCategoryService(categoryRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
-	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
+	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo, activityRepo)
 	transferService := service.NewTransferService(orderRepo, assetRepo, itemRepo, locRepo, ledgerRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
 	syncService := service.NewSyncService(syncRepo)

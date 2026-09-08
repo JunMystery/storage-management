@@ -156,6 +156,7 @@ export interface OrderItem {
   item_name?: string;
   item_sku?: string;
   is_serialized?: boolean;
+  serial_numbers?: string[];
   quantity_requested: number;
   quantity_fulfilled: number;
   unit_price: number;
@@ -164,18 +165,32 @@ export interface OrderItem {
   created_at: string;
 }
 
+export interface OrderActivity {
+  id: string;
+  order_id: string;
+  action: string;
+  performed_by_user_id: string;
+  performed_by_name?: string;
+  description: string;
+  created_at: string;
+}
+
 export interface Order {
   id: string;
   order_number: string;
   order_type: 'inbound_po' | 'outbound_dispatch' | 'rma_return' | 'internal_project';
-  status: 'draft' | 'pending_approval' | 'approved' | 'in_progress' | 'completed' | 'cancelled';
+  status: 'draft' | 'pending_approval' | 'approved' | 'in_progress' | 'completed' | 'cancelled' | 'rejected';
   invoice_id?: string;
   assigned_user_id?: string;
+  created_by_user_id?: string;
+  created_by_name?: string;
   approved_by_user_id?: string;
+  approved_by_name?: string;
   target_location_id?: string;
   reference_ticket?: string;
   notes?: string;
   items?: OrderItem[];
+  activities?: OrderActivity[];
   created_at: string;
   updated_at: string;
 }

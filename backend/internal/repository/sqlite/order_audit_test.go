@@ -115,6 +115,27 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 		t.Fatalf("failed to get order: %v", err)
 	}
 
+	// Verify ListOrders populates line items
+	orders, err := orderRepo.ListOrders(ctx, nil, nil)
+	if err != nil || len(orders) == 0 {
+		t.Fatalf("failed to list orders: %v", err)
+	}
+	foundOrder := false
+	for _, o := range orders {
+		if o.ID == order.ID {
+			foundOrder = true
+			if len(o.Items) != 1 {
+				t.Fatalf("expected 1 line item in listed order, got %d", len(o.Items))
+			}
+			if o.Items[0].QuantityRequested != 50 || o.Items[0].UnitPrice != 3.50 {
+				t.Fatalf("item data mismatch in listed order: %+v", o.Items[0])
+			}
+		}
+	}
+	if !foundOrder {
+		t.Fatalf("created order not found in ListOrders")
+	}
+
 	// Increment Fulfillment
 	if err := orderRepo.IncrementItemFulfillment(ctx, fetchedOrder.Items[0].ID, 20); err != nil {
 		t.Fatalf("failed to increment fulfillment: %v", err)

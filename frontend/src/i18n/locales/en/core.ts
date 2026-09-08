@@ -79,6 +79,8 @@ export const enCore: CoreTranslations = {
     records: 'records',
     perPage: 'Per page:',
     previous: 'Previous',
+    date: 'Date',
+    noData: 'No records found',
     initializingEngine: 'Initializing Storage Engine...',
     draft: 'Draft',
     pendingApproval: 'Pending Approval',

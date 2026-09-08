@@ -30,6 +30,7 @@ const (
 	OrderStatusApproved        OrderStatus = "approved"
 	OrderStatusInProgress      OrderStatus = "in_progress"
 	OrderStatusCompleted       OrderStatus = "completed"
+	OrderStatusRejected        OrderStatus = "rejected"
 	OrderStatusCancelled       OrderStatus = "cancelled"
 
 	TransferStatusPending    TransferStatus = "pending"
@@ -63,6 +64,7 @@ type OrderItem struct {
 	ItemName          string    `json:"item_name,omitempty"`
 	ItemSKU           string    `json:"item_sku,omitempty"`
 	IsSerialized      bool      `json:"is_serialized"`
+	SerialNumbers     []string  `json:"serial_numbers,omitempty"`
 	QuantityRequested int       `json:"quantity_requested"`
 	QuantityFulfilled int       `json:"quantity_fulfilled"`
 	UnitPrice         float64   `json:"unit_price"`
@@ -72,19 +74,23 @@ type OrderItem struct {
 }
 
 type Order struct {
-	ID               string      `json:"id"`
-	OrderNumber      string      `json:"order_number"`
-	OrderType        OrderType   `json:"order_type"`
-	Status           OrderStatus `json:"status"`
-	InvoiceID        *string     `json:"invoice_id,omitempty"`
-	AssignedUserID   *string     `json:"assigned_user_id,omitempty"`
-	ApprovedByUserID *string     `json:"approved_by_user_id,omitempty"`
-	TargetLocationID *string     `json:"target_location_id,omitempty"`
-	ReferenceTicket  string      `json:"reference_ticket,omitempty"`
-	Notes            string      `json:"notes,omitempty"`
-	Items            []OrderItem `json:"items,omitempty"`
-	CreatedAt        time.Time   `json:"created_at"`
-	UpdatedAt        time.Time   `json:"updated_at"`
+	ID               string          `json:"id"`
+	OrderNumber      string          `json:"order_number"`
+	OrderType        OrderType       `json:"order_type"`
+	Status           OrderStatus     `json:"status"`
+	InvoiceID        *string         `json:"invoice_id,omitempty"`
+	AssignedUserID   *string         `json:"assigned_user_id,omitempty"`
+	CreatedByUserID  *string         `json:"created_by_user_id,omitempty"`
+	CreatedByName    string          `json:"created_by_name,omitempty"`
+	ApprovedByUserID *string         `json:"approved_by_user_id,omitempty"`
+	ApprovedByName   string          `json:"approved_by_name,omitempty"`
+	TargetLocationID *string         `json:"target_location_id,omitempty"`
+	ReferenceTicket  string          `json:"reference_ticket,omitempty"`
+	Notes            string          `json:"notes,omitempty"`
+	Items            []OrderItem     `json:"items,omitempty"`
+	Activities       []OrderActivity `json:"activities,omitempty"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
 }
 
 type Transfer struct {
@@ -204,9 +210,13 @@ type GenerateAdHocPORequest struct {
 
 type OrderRepository interface {
 	CreateOrder(ctx context.Context, order *Order) error
+	UpdateOrder(ctx context.Context, order *Order) error
+	AddOrderItem(ctx context.Context, orderID string, item *OrderItem) error
 	GetOrderByID(ctx context.Context, id string) (*Order, error)
 	ListOrders(ctx context.Context, orderType *OrderType, status *OrderStatus) ([]Order, error)
 	UpdateOrderStatus(ctx context.Context, id string, status OrderStatus) error
+	DeleteOrder(ctx context.Context, id string) error
+	ApproveOrderAndAssignNumber(ctx context.Context, id string, orderNumber string, approvedByUserID string) error
 	IncrementItemFulfillment(ctx context.Context, orderItemID string, quantity int) error
 
 	CreateInvoice(ctx context.Context, invoice *Invoice) error

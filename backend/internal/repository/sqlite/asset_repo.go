@@ -211,3 +211,31 @@ func (r *AssetRepo) CountByStatus(ctx context.Context) (map[domain.AssetStatus]i
 	}
 	return counts, nil
 }
+
+func (r *AssetRepo) FindExistingItemSerials(ctx context.Context, itemID string, serials []string) ([]string, error) {
+	if len(serials) == 0 {
+		return nil, nil
+	}
+	placeholders := make([]string, len(serials))
+	args := make([]any, len(serials)+1)
+	args[0] = itemID
+	for i, s := range serials {
+		placeholders[i] = "?"
+		args[i+1] = s
+	}
+	query := "SELECT serial_number FROM assets WHERE item_id = ? AND serial_number IN (" + strings.Join(placeholders, ",") + ")"
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var existing []string
+	for rows.Next() {
+		var sn string
+		if err := rows.Scan(&sn); err == nil {
+			existing = append(existing, sn)
+		}
+	}
+	return existing, nil
+}

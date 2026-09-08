@@ -20,6 +20,7 @@ import {
   PackagePlus,
   Library,
   Network,
+  Inbox,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -87,6 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: t('nav.supplyChain'),
       items: [
         { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
+        { id: 'staging-intake', label: t('procurement.stagingDockTitle'), icon: Inbox },
         { id: 'po-staging', label: t('nav.poStaging'), icon: PackagePlus },
       ].filter((item) => isViewAllowed(item.id)),
     },

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, CheckCircle, ShoppingCart } from 'lucide-react';
 import { Order, Location } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { ComboBox } from '../common/ComboBox';
 
 interface POStagingHeaderProps {
   orders: Order[];
@@ -58,21 +59,22 @@ export const POStagingHeader: React.FC<POStagingHeaderProps> = ({
           <span className="text-xs text-slate-400 font-medium whitespace-nowrap">
             {t('procurement.selectPOToStage')}:
           </span>
-          <select
-            value={selectedOrder?.id || ''}
-            onChange={(e) => {
-              const found = orders.find((o) => o.id === e.target.value);
-              if (found) onSelectOrder(found);
-            }}
-            className="input-field text-xs py-1.5 px-2.5 rounded-lg font-mono bg-background border border-border max-w-xs"
-          >
-            <option value="">{t('procurement.selectApprovedPO')}</option>
-            {orders.map((ord) => (
-              <option key={ord.id} value={ord.id}>
-                {ord.order_number} ({ord.items?.length || 0} {t('procurement.skusUnit')})
-              </option>
-            ))}
-          </select>
+          <div className="w-56 sm:w-64">
+            <ComboBox
+              size="sm"
+              value={selectedOrder?.id || ''}
+              onChange={(val) => {
+                const found = orders.find((o) => o.id === val);
+                if (found) onSelectOrder(found);
+              }}
+              options={orders.map((ord) => ({
+                value: ord.id,
+                label: ord.order_number,
+                sublabel: `${ord.items?.length || 0} ${t('procurement.skusUnit')}`,
+              }))}
+              placeholder={t('procurement.selectApprovedPO')}
+            />
+          </div>
         </div>
       </div>
 
@@ -95,18 +97,18 @@ export const POStagingHeader: React.FC<POStagingHeaderProps> = ({
           </div>
           {/* Batch apply location */}
           <div className="col-span-2 sm:col-span-1 flex items-center gap-2">
-            <select
-              value={batchLocationId}
-              onChange={(e) => setBatchLocationId(e.target.value)}
-              className="input-field text-xs py-1 px-2 rounded-lg bg-background border border-border flex-1"
-            >
-              <option value="">{t('procurement.targetLocation')}...</option>
-              {locations.map((loc) => (
-                <option key={loc.id} value={loc.id}>
-                  {loc.name_path || loc.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex-1 min-w-[130px]">
+              <ComboBox
+                size="sm"
+                value={batchLocationId}
+                onChange={setBatchLocationId}
+                options={locations.map((loc) => ({
+                  value: loc.id,
+                  label: loc.name_path || loc.name,
+                }))}
+                placeholder={`${t('procurement.targetLocation')}...`}
+              />
+            </div>
             <button
               onClick={onApplyBatchLocation}
               disabled={!batchLocationId}

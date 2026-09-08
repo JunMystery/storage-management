@@ -2,6 +2,8 @@ package sqlite
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
@@ -9,18 +11,23 @@ import (
 
 func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus) ([]domain.Order, error) {
 	query := `
-		SELECT id, order_number, order_type, status, invoice_id, assigned_user_id, approved_by_user_id, target_location_id, COALESCE(reference_ticket, ''), COALESCE(notes, ''), created_at, updated_at
-		FROM orders
+		SELECT o.id, o.order_number, o.order_type, o.status, o.invoice_id, o.assigned_user_id,
+		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
+		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
+		       o.target_location_id, COALESCE(o.reference_ticket, ''), COALESCE(o.notes, ''), o.created_at, o.updated_at
+		FROM orders o
+		LEFT JOIN users u_cr ON o.created_by_user_id = u_cr.id
+		LEFT JOIN users u_ap ON o.approved_by_user_id = u_ap.id
 	`
 	var conditions []string
 	var args []any
 
 	if orderType != nil {
-		conditions = append(conditions, "order_type = ?")
+		conditions = append(conditions, "o.order_type = ?")
 		args = append(args, string(*orderType))
 	}
 	if status != nil {
-		conditions = append(conditions, "status = ?")
+		conditions = append(conditions, "o.status = ?")
 		args = append(args, string(*status))
 	}
 
@@ -31,7 +38,7 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 		}
 	}
 
-	query += " ORDER BY created_at DESC"
+	query += " ORDER BY o.created_at DESC"
 
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -44,14 +51,60 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 		var o domain.Order
 		if err := rows.Scan(
 			&o.ID, &o.OrderNumber, &o.OrderType, &o.Status,
-			&o.InvoiceID, &o.AssignedUserID, &o.ApprovedByUserID,
+			&o.InvoiceID, &o.AssignedUserID,
+			&o.CreatedByUserID, &o.CreatedByName,
+			&o.ApprovedByUserID, &o.ApprovedByName,
 			&o.TargetLocationID, &o.ReferenceTicket, &o.Notes,
 			&o.CreatedAt, &o.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
+		o.Items = []domain.OrderItem{}
 		orders = append(orders, o)
 	}
+
+	if len(orders) == 0 {
+		return orders, nil
+	}
+
+	// ponytail: batch load order items in single SQL IN query; add cursor pagination when PO count > 10k
+	orderMap := make(map[string]int, len(orders))
+	placeholders := make([]string, len(orders))
+	orderIDs := make([]any, len(orders))
+	for i := range orders {
+		orderMap[orders[i].ID] = i
+		placeholders[i] = "?"
+		orderIDs[i] = orders[i].ID
+	}
+
+	itemsQuery := fmt.Sprintf(`
+		SELECT oi.id, oi.order_id, oi.item_id, COALESCE(i.name, ''), COALESCE(i.sku, ''), COALESCE(i.is_serialized, 0),
+		       oi.quantity_requested, oi.quantity_fulfilled, oi.unit_price, oi.subtotal, oi.status, oi.created_at
+		FROM order_items oi
+		LEFT JOIN items i ON oi.item_id = i.id
+		WHERE oi.order_id IN (%s)
+		ORDER BY oi.created_at ASC
+	`, strings.Join(placeholders, ","))
+
+	itemRows, err := r.db.QueryContext(ctx, itemsQuery, orderIDs...)
+	if err != nil {
+		return nil, err
+	}
+	defer itemRows.Close()
+
+	for itemRows.Next() {
+		var it domain.OrderItem
+		if err := itemRows.Scan(
+			&it.ID, &it.OrderID, &it.ItemID, &it.ItemName, &it.ItemSKU, &it.IsSerialized,
+			&it.QuantityRequested, &it.QuantityFulfilled, &it.UnitPrice, &it.Subtotal, &it.Status, &it.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		if idx, ok := orderMap[it.OrderID]; ok {
+			orders[idx].Items = append(orders[idx].Items, it)
+		}
+	}
+
 	return orders, nil
 }
 
