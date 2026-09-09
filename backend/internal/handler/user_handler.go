@@ -81,3 +81,46 @@ func (h *UserHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	JSON(w, http.StatusOK, map[string]string{"message": "user deleted successfully"})
 }
+
+func (h *UserHandler) GetPermissionsCatalog(w http.ResponseWriter, r *http.Request) {
+	catalog := service.GetAllPermissionsCatalog()
+	JSON(w, http.StatusOK, catalog)
+}
+
+func (h *UserHandler) UpdatePermissions(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var req struct {
+		Permissions  []string `json:"permissions"`
+		AllowedViews []string `json:"allowed_views"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		Error(w, domain.ErrInvalidInput)
+		return
+	}
+
+	user, err := h.userService.UpdateUserPermissions(r.Context(), id, req.Permissions, req.AllowedViews)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, user)
+}
+
+func (h *UserHandler) ListSessions(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	sessions, err := h.userService.ListUserSessions(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, sessions)
+}
+
+func (h *UserHandler) RevokeSession(w http.ResponseWriter, r *http.Request) {
+	sessionID := chi.URLParam(r, "sessionId")
+	if err := h.userService.RevokeUserSession(r.Context(), sessionID); err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, map[string]string{"message": "session revoked successfully"})
+}

@@ -13,9 +13,10 @@ import (
 )
 
 type JWTClaims struct {
-	UserID   string      `json:"user_id"`
-	Username string      `json:"username"`
-	Role     domain.Role `json:"role"`
+	UserID      string      `json:"user_id"`
+	Username    string      `json:"username"`
+	Role        domain.Role `json:"role"`
+	Permissions []string    `json:"permissions,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -42,9 +43,10 @@ func (s *AuthService) generateTokens(ctx context.Context, user *domain.User, use
 	accessExpiresAt := now.Add(s.tokenTTL)
 
 	claims := JWTClaims{
-		UserID:   user.ID,
-		Username: user.Username,
-		Role:     user.Role,
+		UserID:      user.ID,
+		Username:    user.Username,
+		Role:        user.Role,
+		Permissions: user.Permissions,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(accessExpiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),

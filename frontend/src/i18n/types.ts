@@ -21,6 +21,7 @@ export interface TranslationSchema {
   users: ModuleTranslations['users'];
   transactions: ModuleTranslations['transactions'];
   details: ModuleTranslations['details'];
+  vendors: ModuleTranslations['vendors'];
 
   // Backward compatibility legacy wrappers
   core: CoreTranslations;

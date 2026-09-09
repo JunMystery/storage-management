@@ -135,6 +135,7 @@ export const enCore: CoreTranslations = {
     audits: 'Cycle Count Audits',
     scanner: 'Floor Barcode Scanner',
     users: 'User Management',
+    vendors: 'Vendor Profiles',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
     dispatch: 'Relocation & Transfer',

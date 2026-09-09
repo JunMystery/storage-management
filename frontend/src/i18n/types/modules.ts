@@ -8,6 +8,7 @@ import { TransactionsTranslations } from './modules/transactions';
 import { DetailsTranslations } from './modules/details';
 import { CatalogTranslations } from './modules/catalog';
 import { CategoriesTranslations } from './modules/categories';
+import { VendorsTranslations } from './modules/vendors';
 
 export interface ModuleTranslations {
   assets: AssetsTranslations;
@@ -16,6 +17,7 @@ export interface ModuleTranslations {
   categories: CategoriesTranslations;
   procurement: ProcurementTranslations;
   audits: AuditsTranslations;
+  vendors: VendorsTranslations;
   scanner: ScannerTranslations;
   users: UsersTranslations;
   transactions: TransactionsTranslations;
@@ -28,6 +30,7 @@ export * from './modules/catalog';
 export * from './modules/categories';
 export * from './modules/procurement';
 export * from './modules/audits';
+export * from './modules/vendors';
 export * from './modules/scanner';
 export * from './modules/users';
 export * from './modules/transactions';

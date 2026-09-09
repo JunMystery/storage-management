@@ -1,19 +1,22 @@
 import React from 'react';
 import { AlertCircle, ClipboardCheck } from 'lucide-react';
-import { Location, Category } from '../../types';
+import { Location, Category, User } from '../../types';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { AuditAssigneeSelector } from './AuditAssigneeSelector';
 import { useI18n } from '../../i18n/useI18n';
 
 interface StartAuditModalProps {
   isOpen: boolean;
   locations: Location[];
   categories: Category[];
+  users: User[];
   scopeType: 'all' | 'category' | 'zone' | 'custom';
   scopeCategoryId: string;
   targetLocationId: string;
   isBlind: boolean;
   notes: string;
+  assignedUserIds: string[];
   isStarting: boolean;
   modalError: string | null;
   onScopeTypeChange: (scope: 'all' | 'category' | 'zone' | 'custom') => void;
@@ -21,6 +24,7 @@ interface StartAuditModalProps {
   onTargetLocationChange: (id: string) => void;
   onIsBlindChange: (isBlind: boolean) => void;
   onNotesChange: (notes: string) => void;
+  onAssignedUserIdsChange: (ids: string[]) => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
@@ -29,11 +33,13 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
   isOpen,
   locations,
   categories,
+  users,
   scopeType,
   scopeCategoryId,
   targetLocationId,
   isBlind,
   notes,
+  assignedUserIds,
   isStarting,
   modalError,
   onScopeTypeChange,
@@ -41,9 +47,11 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
   onTargetLocationChange,
   onIsBlindChange,
   onNotesChange,
+  onAssignedUserIdsChange,
   onClose,
   onSubmit,
 }) => {
+
   const { t } = useI18n();
 
   const locationOptions: ComboBoxOption[] = locations.map((loc) => ({
@@ -163,6 +171,13 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
             <span className="block text-[11px] text-slate-400 mt-0.5">{t('audits.blindAuditDesc')}</span>
           </div>
         </label>
+
+        <AuditAssigneeSelector
+          users={users}
+          selectedUserIds={assignedUserIds}
+          onChange={onAssignedUserIdsChange}
+          disabled={isStarting}
+        />
 
         <div>
           <label className="block text-xs font-semibold text-slate-400 mb-1">{t('common.notes')}</label>

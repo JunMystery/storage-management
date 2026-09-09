@@ -9,6 +9,7 @@ import { enScanner } from './modules/scanner';
 import { enUsers } from './modules/users';
 import { enTransactions } from './modules/transactions';
 import { enDetails } from './modules/details';
+import { enVendors } from './modules/vendors';
 
 export const enModules: ModuleTranslations = {
   assets: enAssets,
@@ -21,4 +22,5 @@ export const enModules: ModuleTranslations = {
   users: enUsers,
   transactions: enTransactions,
   details: enDetails,
+  vendors: enVendors,
 };

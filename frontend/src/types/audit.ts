@@ -1,3 +1,5 @@
+import { Role } from './index';
+
 export type CycleCountStatus =
   | 'draft'
   | 'in_progress'
@@ -15,6 +17,20 @@ export type CycleCountItemStatus =
   | 'misplaced';
 
 export type AuditScopeType = 'all' | 'category' | 'zone' | 'custom';
+
+export interface AuditAssignee {
+  id: string;
+  cycle_count_id: string;
+  user_id: string;
+  username: string;
+  full_name: string;
+  role: Role;
+  assigned_at: string;
+}
+
+export interface AssignAuditUsersPayload {
+  user_ids: string[];
+}
 
 export interface CycleCountItem {
   id: string;
@@ -54,4 +70,5 @@ export interface CycleCount {
   completed_at?: string;
   notes?: string;
   items?: CycleCountItem[];
+  assignees?: AuditAssignee[];
 }

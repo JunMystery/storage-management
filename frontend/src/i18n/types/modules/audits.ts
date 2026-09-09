@@ -67,4 +67,13 @@ export interface AuditsTranslations {
   reconciliationReport: string;
   reconciliationSummary: string;
   discrepancyAnalysis: string;
+  assignedAuditors: string;
+  assignAuditors: string;
+  assignUsersHint: string;
+  selectAuditor: string;
+  unassignedAuditorsDesc: string;
+  assignSuccess: string;
+  onlyAssignedCanAudit: string;
+  auditorsCount: string;
 }
+

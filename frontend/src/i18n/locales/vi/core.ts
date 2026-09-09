@@ -135,6 +135,7 @@ export const viCore: CoreTranslations = {
     audits: 'Kiểm Kê Định Kỳ',
     scanner: 'Máy Quét Hiện Trường',
     users: 'Quản Lý Người Dùng',
+    vendors: 'Nhà Cung Cấp',
     collapseSidebar: 'Thu gọn thanh bên',
     expandSidebar: 'Mở rộng thanh bên',
     dispatch: 'Điều Chuyển Vị Trí',

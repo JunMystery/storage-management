@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Send,
   Save,
+  UserCheck,
 } from 'lucide-react';
 import { CycleCount } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
@@ -17,10 +18,12 @@ interface AuditHeaderBarProps {
   isInProgress: boolean;
   isReconciling: boolean;
   isAdmin: boolean;
+  canAssign?: boolean;
   isActionLoading: boolean;
   onSendToReconcile: () => void;
   onReopen: () => void;
   onComplete: () => void;
+  onOpenAssignModal?: () => void;
 }
 
 export const AuditHeaderBar: React.FC<AuditHeaderBarProps> = ({
@@ -29,11 +32,14 @@ export const AuditHeaderBar: React.FC<AuditHeaderBarProps> = ({
   isInProgress,
   isReconciling,
   isAdmin,
+  canAssign = false,
   isActionLoading,
   onSendToReconcile,
   onReopen,
   onComplete,
+  onOpenAssignModal,
 }) => {
+
   const { t, formatDate } = useI18n();
 
   const getStatusBadge = (status: string) => {
@@ -71,7 +77,7 @@ export const AuditHeaderBar: React.FC<AuditHeaderBarProps> = ({
             </span>
           )}
         </div>
-        <div className="flex items-center space-x-2 text-xs text-slate-400">
+        <div className="flex items-center space-x-2 text-xs text-slate-400 flex-wrap gap-y-1">
           <span className="flex items-center space-x-1">
             <Clock className="w-3.5 h-3.5" />
             <span>{formatDate(audit.started_at)}</span>
@@ -82,12 +88,32 @@ export const AuditHeaderBar: React.FC<AuditHeaderBarProps> = ({
               <span className="italic">"{audit.notes}"</span>
             </>
           )}
+          {audit.assignees && audit.assignees.length > 0 && (
+            <>
+              <span className="text-slate-600">•</span>
+              <span className="inline-flex items-center gap-1 text-emerald-400 font-medium">
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>{audit.assignees.map((a) => a.full_name || a.username).join(', ')}</span>
+              </span>
+            </>
+          )}
         </div>
       </div>
 
       <div className="flex items-center space-x-2 flex-wrap gap-y-2">
+        {canAssign && onOpenAssignModal && (isInProgress || audit.status === 'draft') && (
+          <button
+            type="button"
+            onClick={onOpenAssignModal}
+            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-surface-elevated hover:bg-surface border border-border text-foreground text-xs font-semibold transition"
+          >
+            <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{t('audits.assignAuditors')}</span>
+          </button>
+        )}
         {isInProgress && (
           <>
+
             <button
               type="button"
               onClick={onBack}

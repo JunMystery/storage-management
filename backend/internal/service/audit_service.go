@@ -32,12 +32,14 @@ func NewAuditService(
 }
 
 type StartAuditInput struct {
-	TargetLocationID *string `json:"target_location_id,omitempty"`
-	ScopeType        string  `json:"scope_type"`
-	ScopeCategoryID  *string `json:"scope_category_id,omitempty"`
-	IsBlind          bool    `json:"is_blind"`
-	Notes            string  `json:"notes"`
+	TargetLocationID *string  `json:"target_location_id,omitempty"`
+	ScopeType        string   `json:"scope_type"`
+	ScopeCategoryID  *string  `json:"scope_category_id,omitempty"`
+	IsBlind          bool     `json:"is_blind"`
+	Notes            string   `json:"notes"`
+	AssignedUserIDs  []string `json:"assigned_user_ids,omitempty"`
 }
+
 
 func (s *AuditService) StartCycleCount(
 	ctx context.Context,
@@ -95,6 +97,12 @@ func (s *AuditService) StartCycleCount(
 
 	if err := s.auditRepo.CreateCycleCount(ctx, cc); err != nil {
 		return nil, fmt.Errorf("failed to create cycle count: %w", err)
+	}
+
+	if len(input.AssignedUserIDs) > 0 {
+		if err := s.auditRepo.AssignUsers(ctx, cc.ID, input.AssignedUserIDs, userID); err != nil {
+			return nil, fmt.Errorf("failed to assign users: %w", err)
+		}
 	}
 
 	return s.auditRepo.GetCycleCountByID(ctx, cc.ID)

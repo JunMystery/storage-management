@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search } from 'lucide-react';
-import { CycleCount, Location, Category } from '../types';
+import { CycleCount, Location, Category, User } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
 import { AuditDetailView } from '../components/audit/AuditDetailView';
@@ -24,6 +24,7 @@ export const AuditView: React.FC = () => {
   const [audits, setAudits] = useState<CycleCount[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isStartModalOpen, setIsStartModalOpen] = useState<boolean>(false);
@@ -34,21 +35,24 @@ export const AuditView: React.FC = () => {
   const [targetLocationId, setTargetLocationId] = useState<string>('');
   const [isBlind, setIsBlind] = useState<boolean>(false);
   const [notes, setNotes] = useState<string>('');
+  const [assignedUserIds, setAssignedUserIds] = useState<string[]>([]);
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [modalError, setModalError] = useState<string | null>(null);
 
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [auditRes, locRes, catRes] = await Promise.all([
+      const [auditRes, locRes, catRes, userRes] = await Promise.all([
         request<CycleCount[]>('/api/v1/audits'),
         request<Location[]>('/api/v1/locations/tree'),
         request<Category[]>('/api/v1/categories'),
+        request<User[]>('/api/v1/users').catch(() => [] as User[]),
       ]);
       setAudits(auditRes || []);
       const locList = locRes || [];
       setLocations(locList);
       setCategories(catRes || []);
+      setUsers(userRes || []);
       if (locList.length > 0 && !targetLocationId) {
         setTargetLocationId(locList[0].id);
       }
@@ -87,10 +91,12 @@ export const AuditView: React.FC = () => {
           target_location_id: (scopeType === 'zone' || scopeType === 'custom') ? targetLocationId : undefined,
           is_blind: isBlind,
           notes,
+          assigned_user_ids: assignedUserIds.length > 0 ? assignedUserIds : undefined,
         }),
       });
       setIsStartModalOpen(false);
       setNotes('');
+      setAssignedUserIds([]);
       loadData();
       if (newAudit?.id) {
         setSelectedAuditId(newAudit.id);
@@ -125,6 +131,7 @@ export const AuditView: React.FC = () => {
       <AuditDetailView
         audit={activeAudit}
         locations={locations}
+        users={users}
         onBack={() => setSelectedAuditId(null)}
         onRefresh={loadData}
         isAdmin={isAdmin}
@@ -155,7 +162,11 @@ export const AuditView: React.FC = () => {
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
           <button
-            onClick={() => setIsStartModalOpen(true)}
+            onClick={() => {
+              setAssignedUserIds([]);
+              setModalError(null);
+              setIsStartModalOpen(true);
+            }}
             className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
           >
             <Plus className="w-4 h-4" />
@@ -192,11 +203,13 @@ export const AuditView: React.FC = () => {
         isOpen={isStartModalOpen}
         locations={locations}
         categories={categories}
+        users={users}
         scopeType={scopeType}
         scopeCategoryId={scopeCategoryId}
         targetLocationId={targetLocationId}
         isBlind={isBlind}
         notes={notes}
+        assignedUserIds={assignedUserIds}
         isStarting={isStarting}
         modalError={modalError}
         onScopeTypeChange={setScopeType}
@@ -204,6 +217,7 @@ export const AuditView: React.FC = () => {
         onTargetLocationChange={setTargetLocationId}
         onIsBlindChange={setIsBlind}
         onNotesChange={setNotes}
+        onAssignedUserIdsChange={setAssignedUserIds}
         onClose={() => setIsStartModalOpen(false)}
         onSubmit={handleStartAudit}
       />

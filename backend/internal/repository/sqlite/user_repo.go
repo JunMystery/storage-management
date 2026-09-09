@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
@@ -18,6 +19,28 @@ func NewUserRepo(db *DB) *UserRepo {
 	return &UserRepo{db: db}
 }
 
+func populatePermissions(u *domain.User, permJSON string) {
+	u.PermissionsJSON = permJSON
+	trimmed := strings.TrimSpace(permJSON)
+	if trimmed != "" {
+		if strings.HasPrefix(trimmed, "{") {
+			var policy domain.UserAccessPolicy
+			if err := json.Unmarshal([]byte(trimmed), &policy); err == nil {
+				u.AllowedViews = policy.AllowedViews
+				u.Permissions = policy.Permissions
+			}
+		} else if strings.HasPrefix(trimmed, "[") {
+			_ = json.Unmarshal([]byte(trimmed), &u.AllowedViews)
+		}
+	}
+	if len(u.AllowedViews) == 0 {
+		u.AllowedViews = domain.DefaultViewsForRole(u.Role)
+	}
+	if len(u.Permissions) == 0 {
+		u.Permissions = domain.DefaultPermissionsForRole(u.Role)
+	}
+}
+
 func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 	query := `
 		INSERT INTO users (id, username, email, password_hash, full_name, role, is_active, permissions_json, failed_login_attempts, created_at, updated_at)
@@ -26,13 +49,22 @@ func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 	now := time.Now().UTC()
 	u.CreatedAt = now
 	u.UpdatedAt = now
-	if len(u.AllowedViews) > 0 && u.PermissionsJSON == "" {
-		b, _ := json.Marshal(u.AllowedViews)
-		u.PermissionsJSON = string(b)
+
+	policy := domain.UserAccessPolicy{
+		AllowedViews: u.AllowedViews,
+		Permissions:  u.Permissions,
 	}
-	if u.PermissionsJSON == "" {
-		u.PermissionsJSON = `["dashboard","locations","assets","inventory","procurement","audits","scanner"]`
+	if len(policy.AllowedViews) == 0 {
+		policy.AllowedViews = domain.DefaultViewsForRole(u.Role)
 	}
+	if len(policy.Permissions) == 0 {
+		policy.Permissions = domain.DefaultPermissionsForRole(u.Role)
+	}
+	b, _ := json.Marshal(policy)
+	u.PermissionsJSON = string(b)
+	u.AllowedViews = policy.AllowedViews
+	u.Permissions = policy.Permissions
+
 	_, err := r.db.ExecContext(ctx, query, u.ID, u.Username, u.Email, u.PasswordHash, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.FailedLoginAttempts, u.CreatedAt, u.UpdatedAt)
 	return err
 }
@@ -53,10 +85,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error)
 		return nil, domain.ErrNotFound
 	}
 	u.Role = domain.Role(roleStr)
-	u.PermissionsJSON = permJSON
-	if permJSON != "" {
-		_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
-	}
+	populatePermissions(&u, permJSON)
 	return &u, err
 }
 
@@ -76,10 +105,7 @@ func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) 
 		return nil, domain.ErrNotFound
 	}
 	u.Role = domain.Role(roleStr)
-	u.PermissionsJSON = permJSON
-	if permJSON != "" {
-		_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
-	}
+	populatePermissions(&u, permJSON)
 	return &u, err
 }
 
@@ -106,10 +132,7 @@ func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
 			return nil, err
 		}
 		u.Role = domain.Role(roleStr)
-		u.PermissionsJSON = permJSON
-		if permJSON != "" {
-			_ = json.Unmarshal([]byte(permJSON), &u.AllowedViews)
-		}
+		populatePermissions(&u, permJSON)
 		users = append(users, u)
 	}
 	return users, rows.Err()
@@ -128,10 +151,21 @@ func (r *UserRepo) Update(ctx context.Context, u *domain.User) error {
 		WHERE id = ?
 	`
 	u.UpdatedAt = time.Now().UTC()
-	if len(u.AllowedViews) > 0 {
-		b, _ := json.Marshal(u.AllowedViews)
-		u.PermissionsJSON = string(b)
+	policy := domain.UserAccessPolicy{
+		AllowedViews: u.AllowedViews,
+		Permissions:  u.Permissions,
 	}
+	if len(policy.AllowedViews) == 0 {
+		policy.AllowedViews = domain.DefaultViewsForRole(u.Role)
+	}
+	if len(policy.Permissions) == 0 {
+		policy.Permissions = domain.DefaultPermissionsForRole(u.Role)
+	}
+	b, _ := json.Marshal(policy)
+	u.PermissionsJSON = string(b)
+	u.AllowedViews = policy.AllowedViews
+	u.Permissions = policy.Permissions
+
 	_, err := r.db.ExecContext(ctx, query, u.Username, u.Email, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.UpdatedAt, u.ID)
 	return err
 }
@@ -139,6 +173,30 @@ func (r *UserRepo) Update(ctx context.Context, u *domain.User) error {
 func (r *UserRepo) Delete(ctx context.Context, id string) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM users WHERE id = ?", id)
 	return err
+}
+
+func (r *UserRepo) ListSessions(ctx context.Context, userID string) ([]domain.UserSession, error) {
+	query := `
+		SELECT id, user_id, user_agent, ip_address, expires_at, revoked_at, created_at
+		FROM user_sessions
+		WHERE user_id = ? AND (revoked_at IS NULL AND expires_at > datetime('now'))
+		ORDER BY created_at DESC
+	`
+	rows, err := r.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var sessions []domain.UserSession
+	for rows.Next() {
+		var s domain.UserSession
+		if err := rows.Scan(&s.ID, &s.UserID, &s.UserAgent, &s.IPAddress, &s.ExpiresAt, &s.RevokedAt, &s.CreatedAt); err != nil {
+			return nil, err
+		}
+		sessions = append(sessions, s)
+	}
+	return sessions, rows.Err()
 }
 
 func (r *UserRepo) UpdatePassword(ctx context.Context, userID string, passwordHash string) error {

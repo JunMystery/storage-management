@@ -150,6 +150,7 @@ export interface CoreTranslations {
     audits: string;
     scanner: string;
     users: string;
+    vendors: string;
     collapseSidebar: string;
     expandSidebar: string;
     dispatch: string;

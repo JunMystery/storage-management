@@ -2,7 +2,7 @@ import React from 'react';
 import { CycleCount } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
-import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers } from 'lucide-react';
+import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers, Users, UserCheck } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AuditSessionsGridProps {
@@ -129,7 +129,38 @@ export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
                   "{audit.notes}"
                 </p>
               )}
+
+              {audit.assignees && audit.assignees.length > 0 ? (
+                <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+                  <span className="text-[10px] text-foreground-subtle flex items-center gap-1">
+                    <UserCheck className="w-3 h-3 text-emerald-500 shrink-0" />
+                    {t('audits.assignedAuditors')}:
+                  </span>
+                  <div className="flex items-center -space-x-1">
+                    {audit.assignees.slice(0, 3).map((a) => (
+                      <div
+                        key={a.id}
+                        title={`${a.full_name || a.username} (${a.role})`}
+                        className="w-5 h-5 rounded-full bg-surface-elevated text-emerald-500 font-bold text-[9px] flex items-center justify-center border border-border shrink-0 shadow-sm"
+                      >
+                        {(a.full_name || a.username).slice(0, 1).toUpperCase()}
+                      </div>
+                    ))}
+                    {audit.assignees.length > 3 && (
+                      <div className="w-5 h-5 rounded-full bg-surface-elevated text-foreground-muted font-semibold text-[9px] flex items-center justify-center border border-border shrink-0">
+                        +{audit.assignees.length - 3}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2 text-[10px] text-foreground-subtle italic flex items-center gap-1">
+                  <Users className="w-3 h-3 shrink-0" />
+                  <span>{t('audits.unassignedAuditorsDesc')}</span>
+                </div>
+              )}
             </div>
+
 
             <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs font-semibold text-slate-400 group-hover:text-emerald-400">
               <span className="flex items-center space-x-1">

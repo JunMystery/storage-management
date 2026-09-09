@@ -70,6 +70,32 @@ func (m *Middleware) RequireRoles(allowedRoles ...domain.Role) func(http.Handler
 	}
 }
 
+func (m *Middleware) RequirePermission(permission string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := r.Context().Value(UserContextKey).(*service.JWTClaims)
+			if !ok || claims == nil {
+				Error(w, domain.ErrUnauthorized)
+				return
+			}
+
+			if claims.Role == domain.RoleAdmin {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			for _, p := range claims.Permissions {
+				if p == "*" || p == permission {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+
+			Error(w, domain.ErrForbidden)
+		})
+	}
+}
+
 func GetUserFromContext(ctx context.Context) *service.JWTClaims {
 	if claims, ok := ctx.Value(UserContextKey).(*service.JWTClaims); ok {
 		return claims

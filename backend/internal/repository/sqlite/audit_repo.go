@@ -164,8 +164,14 @@ func (r *AuditRepo) GetCycleCountByID(ctx context.Context, id string) (*domain.C
 		cc.Items = append(cc.Items, it)
 	}
 
+	assignees, err := r.GetAssignees(ctx, cc.ID)
+	if err == nil {
+		cc.Assignees = assignees
+	}
+
 	return &cc, nil
 }
+
 
 func (r *AuditRepo) ListCycleCounts(ctx context.Context, status *domain.CycleCountStatus) ([]domain.CycleCount, error) {
 	query := `
@@ -212,8 +218,23 @@ func (r *AuditRepo) ListCycleCounts(ctx context.Context, status *domain.CycleCou
 		}
 		list = append(list, cc)
 	}
+
+	if len(list) > 0 {
+		ids := make([]string, len(list))
+		for i := range list {
+			ids[i] = list[i].ID
+		}
+		assigneeMap, err := r.GetAssigneesByCycleCountIDs(ctx, ids)
+		if err == nil {
+			for i := range list {
+				list[i].Assignees = assigneeMap[list[i].ID]
+			}
+		}
+	}
+
 	return list, nil
 }
+
 
 func (r *AuditRepo) UpdateCycleCountStatus(ctx context.Context, id string, status domain.CycleCountStatus, approvedByUserID *string, completedAt *time.Time) error {
 	query := `UPDATE cycle_counts SET status = ?, approved_by_user_id = ?, completed_at = ? WHERE id = ?`
@@ -239,6 +260,9 @@ func (r *AuditRepo) DeleteCycleCount(ctx context.Context, id string) error {
 	defer tx.Rollback()
 
 	if _, err := tx.ExecContext(ctx, `DELETE FROM cycle_count_items WHERE cycle_count_id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM cycle_count_assignees WHERE cycle_count_id = ?`, id); err != nil {
 		return err
 	}
 	res, err := tx.ExecContext(ctx, `DELETE FROM cycle_counts WHERE id = ?`, id)

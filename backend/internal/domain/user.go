@@ -24,11 +24,17 @@ type User struct {
 	IsActive            bool       `json:"is_active"`
 	PermissionsJSON     string     `json:"permissions_json,omitempty"`
 	AllowedViews        []string   `json:"allowed_views,omitempty"`
+	Permissions         []string   `json:"permissions,omitempty"`
 	FailedLoginAttempts int        `json:"failed_login_attempts"`
 	LockedUntil         *time.Time `json:"locked_until,omitempty"`
 	LastLoginAt         *time.Time `json:"last_login_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
+}
+
+type UserAccessPolicy struct {
+	AllowedViews []string `json:"allowed_views"`
+	Permissions  []string `json:"permissions"`
 }
 
 type UserSession struct {
@@ -57,4 +63,59 @@ type UserRepository interface {
 	GetSessionByTokenHash(ctx context.Context, tokenHash string) (*UserSession, error)
 	RevokeSession(ctx context.Context, sessionID string) error
 	RevokeAllUserSessions(ctx context.Context, userID string) error
+	ListSessions(ctx context.Context, userID string) ([]UserSession, error)
+}
+
+func DefaultPermissionsForRole(role Role) []string {
+	switch role {
+	case RoleAdmin:
+		return []string{"*"}
+	case RoleManager:
+		return []string{
+			"assets:view", "assets:create", "assets:edit", "assets:mount", "assets:lifecycle",
+			"inventory:view", "inventory:create", "inventory:edit", "inventory:adjust", "inventory:view_cost",
+			"locations:view", "locations:create", "locations:edit",
+			"procurement:view", "procurement:create", "procurement:approve", "procurement:cancel", "procurement:receive",
+			"logistics:view", "logistics:transfer", "logistics:putaway",
+			"audits:view", "audits:create", "audits:scan", "audits:reconcile", "audits:finalize",
+			"vendors:view", "vendors:create", "vendors:edit",
+			"users:view",
+			"system:export", "system:logs",
+		}
+	case RoleOperator:
+		return []string{
+			"assets:view", "assets:create", "assets:edit", "assets:mount",
+			"inventory:view", "inventory:create", "inventory:edit", "inventory:adjust",
+			"locations:view",
+			"procurement:view", "procurement:create", "procurement:receive",
+			"logistics:view", "logistics:transfer", "logistics:putaway",
+			"audits:view", "audits:create", "audits:scan",
+			"vendors:view",
+			"users:view",
+			"system:export",
+		}
+	case RoleViewer:
+		return []string{
+			"assets:view", "inventory:view", "locations:view", "procurement:view",
+			"logistics:view", "audits:view", "vendors:view", "system:export",
+		}
+	default:
+		return []string{}
+	}
+}
+
+func DefaultViewsForRole(role Role) []string {
+	all := []string{
+		"dashboard", "locations", "categories", "catalog", "assets", "inventory",
+		"procurement", "vendors", "po-staging", "staging-intake", "scanner", "audits",
+		"dispatch", "transactions", "users",
+	}
+	if role == RoleAdmin {
+		return all
+	}
+	return []string{
+		"dashboard", "locations", "categories", "catalog", "assets", "inventory",
+		"procurement", "vendors", "po-staging", "staging-intake", "scanner", "audits",
+		"dispatch", "transactions",
+	}
 }

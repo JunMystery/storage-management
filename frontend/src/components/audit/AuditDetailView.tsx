@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { Barcode, EyeOff, AlertCircle } from 'lucide-react';
-import { CycleCount, Location } from '../../types';
+import { CycleCount, Location, User } from '../../types';
 import { request } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
+import { useAuth } from '../../context/AuthContext';
 import { AuditHeaderBar } from './AuditHeaderBar';
 import { AuditActiveLocationBar } from './AuditActiveLocationBar';
 import { AuditItemsTable } from './AuditItemsTable';
+import { AssignAuditorsModal } from './AssignAuditorsModal';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
   locations: Location[];
+  users?: User[];
   onBack: () => void;
   onRefresh: () => void;
   isAdmin?: boolean;
@@ -18,11 +21,15 @@ interface AuditDetailViewProps {
 export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   audit,
   locations,
+  users = [],
   onBack,
   onRefresh,
   isAdmin = false,
 }) => {
   const { t } = useI18n();
+  const { user } = useAuth();
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState<boolean>(false);
+
   const [scanCode, setScanCode] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [isActionLoading, setIsActionLoading] = useState(false);
@@ -129,6 +136,11 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   const discrepancyCount = items.filter((i) => i.resolution_status === 'discrepancy').length;
   const misplacedCount = items.filter((i) => i.is_misplaced).length;
 
+  const canAssign =
+    isAdmin ||
+    user?.role === 'manager' ||
+    audit.audited_by_user_id === user?.id;
+
   return (
     <div className="space-y-4">
       <AuditHeaderBar
@@ -137,11 +149,14 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         isInProgress={isInProgress}
         isReconciling={isReconciling}
         isAdmin={isAdmin}
+        canAssign={canAssign}
         isActionLoading={isActionLoading}
         onSendToReconcile={handleSendToReconcile}
         onReopen={handleReopen}
         onComplete={handleComplete}
+        onOpenAssignModal={() => setIsAssignModalOpen(true)}
       />
+
 
       {error && (
         <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
@@ -218,6 +233,14 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         status={audit.status}
         onUpdateCountedQty={handleUpdateCountedQty}
         onDeleteItem={handleDeleteItem}
+      />
+
+      <AssignAuditorsModal
+        isOpen={isAssignModalOpen}
+        onClose={() => setIsAssignModalOpen(false)}
+        onSuccess={onRefresh}
+        audit={audit}
+        users={users}
       />
     </div>
   );

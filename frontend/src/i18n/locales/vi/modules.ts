@@ -9,6 +9,7 @@ import { viScanner } from './modules/scanner';
 import { viUsers } from './modules/users';
 import { viTransactions } from './modules/transactions';
 import { viDetails } from './modules/details';
+import { viVendors } from './modules/vendors';
 
 export const viModules: ModuleTranslations = {
   assets: viAssets,
@@ -21,4 +22,5 @@ export const viModules: ModuleTranslations = {
   users: viUsers,
   transactions: viTransactions,
   details: viDetails,
+  vendors: viVendors,
 };

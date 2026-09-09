@@ -69,4 +69,13 @@ export const viAudits: AuditsTranslations = {
   reconciliationReport: 'Báo Cáo Đối Chiếu Sai Lệch',
   reconciliationSummary: 'Bảng Tổng Hợp Kiểm Kê & Sai Lệch',
   discrepancyAnalysis: 'Đối soát các điểm chênh lệch trước khi ghi bút toán điều chỉnh sổ cái',
+  assignedAuditors: 'Người Kiểm Kê Được Gán',
+  assignAuditors: 'Phân Công Người Kiểm Kê',
+  assignUsersHint: 'Chọn 1 hoặc nhiều nhân sự chịu trách nhiệm thực hiện đợt kiểm kê này',
+  selectAuditor: 'Chọn nhân sự kiểm kê...',
+  unassignedAuditorsDesc: 'Chưa phân công (Mở cho tất cả nhân sự)',
+  assignSuccess: 'Đã cập nhật phân công người kiểm kê thành công',
+  onlyAssignedCanAudit: 'Chỉ người kiểm kê được phân công mới có thể thao tác quét trên phiếu này',
+  auditorsCount: '{count} Nhân sự',
 };
+

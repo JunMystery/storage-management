@@ -54,6 +54,9 @@ func main() {
 			"010_order_currency.sql",
 			"011_system_virtual_staging.sql",
 			"012_upgrade_audit_system.sql",
+			"013_vendor_management.sql",
+			"014_audit_assignees.sql",
+			"015_deep_access_control.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -77,6 +80,7 @@ func main() {
 	orderRepo := sqlite.NewOrderRepo(db)
 	activityRepo := sqlite.NewOrderActivityRepo(db)
 	auditRepo := sqlite.NewAuditRepo(db)
+	vendorRepo := sqlite.NewVendorRepo(db)
 	syncRepo := sqlite.NewSyncRepo(db)
 
 	// 4. Initialize Core Services & Default Admin
@@ -124,6 +128,7 @@ func main() {
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo, activityRepo)
 	transferService := service.NewTransferService(orderRepo, assetRepo, itemRepo, locRepo, ledgerRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
+	vendorService := service.NewVendorService(vendorRepo)
 	syncService := service.NewSyncService(syncRepo)
 
 	// 5. Assemble Router & Server
@@ -138,6 +143,7 @@ func main() {
 		ProcurementService: procurementService,
 		TransferService:    transferService,
 		AuditService:       auditService,
+		VendorService:      vendorService,
 		SyncService:        syncService,
 		AllowedOrigins:     cfg.AllowedOrigins,
 	})

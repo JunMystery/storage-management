@@ -12,6 +12,7 @@ import { InventoryView } from './views/InventoryView';
 import { TransactionsView } from './views/TransactionsView';
 import { ScannerView } from './views/ScannerView';
 import { ProcurementView } from './views/ProcurementView';
+import { VendorView } from './views/VendorView';
 import { AuditView } from './views/AuditView';
 import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
@@ -67,6 +68,7 @@ export const AppContent: React.FC = () => {
           {currentView === 'po-staging' && <POStagingView />}
           {currentView === 'transactions' && <TransactionsView />}
           {currentView === 'procurement' && <ProcurementView />}
+          {currentView === 'vendors' && <VendorView />}
           {currentView === 'audits' && <AuditView />}
           {currentView === 'scanner' && <ScannerView />}
           {currentView === 'users' && <UsersView />}

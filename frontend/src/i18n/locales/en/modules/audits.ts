@@ -69,4 +69,13 @@ export const enAudits: AuditsTranslations = {
   reconciliationReport: 'Reconciliation Discrepancy Report',
   reconciliationSummary: 'Audit Summary & Variance Analysis',
   discrepancyAnalysis: 'Review variances before writing permanent ledger adjustments',
+  assignedAuditors: 'Assigned Auditors',
+  assignAuditors: 'Assign Auditors',
+  assignUsersHint: 'Select one or more staff members responsible for conducting this audit',
+  selectAuditor: 'Select team member...',
+  unassignedAuditorsDesc: 'Unassigned (Open to all operators)',
+  assignSuccess: 'Assigned auditors updated successfully',
+  onlyAssignedCanAudit: 'Only assigned auditors can perform scans on this ticket',
+  auditorsCount: '{count} Auditors',
 };
+

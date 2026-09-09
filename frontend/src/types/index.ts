@@ -9,8 +9,11 @@ export interface User {
   is_active: boolean;
   permissions_json?: string;
   allowed_views?: string[];
+  permissions?: string[];
   created_at: string;
 }
+
+export * from './permission';
 
 export interface AuthTokens {
   access_token: string;
@@ -252,4 +255,7 @@ export interface DeltaSyncResponse {
   deleted: DeletedRecord[];
   has_more: boolean;
 }
+
+export * from './audit';
+export * from './vendor';
 

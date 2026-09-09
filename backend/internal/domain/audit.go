@@ -48,6 +48,16 @@ type CycleCountItem struct {
 	AdjustmentNotes      string               `json:"adjustment_notes,omitempty"`
 }
 
+type AuditAssignee struct {
+	ID           string    `json:"id"`
+	CycleCountID string    `json:"cycle_count_id"`
+	UserID       string    `json:"user_id"`
+	Username     string    `json:"username"`
+	FullName     string    `json:"full_name"`
+	Role         string    `json:"role"`
+	AssignedAt   time.Time `json:"assigned_at"`
+}
+
 type CycleCount struct {
 	ID               string           `json:"id"`
 	CountNumber      string           `json:"count_number"`
@@ -65,6 +75,7 @@ type CycleCount struct {
 	CompletedAt      *time.Time       `json:"completed_at,omitempty"`
 	Notes            string           `json:"notes,omitempty"`
 	Items            []CycleCountItem `json:"items,omitempty"`
+	Assignees        []AuditAssignee  `json:"assignees,omitempty"`
 }
 
 type AuditRepository interface {
@@ -77,4 +88,8 @@ type AuditRepository interface {
 	UpdateItemCountedQty(ctx context.Context, itemID string, countedQty int, notes string) error
 	DeleteItem(ctx context.Context, itemID string) error
 	UpsertCycleCountItem(ctx context.Context, item *CycleCountItem) error
+	AssignUsers(ctx context.Context, cycleCountID string, userIDs []string, assignedByUserID string) error
+	GetAssignees(ctx context.Context, cycleCountID string) ([]AuditAssignee, error)
+	GetAssigneesByCycleCountIDs(ctx context.Context, cycleCountIDs []string) (map[string][]AuditAssignee, error)
 }
+

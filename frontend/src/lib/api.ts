@@ -57,12 +57,18 @@ export const api = {
     return request<import('../types').CycleCount[]>(`/api/v1/audits${qs}`);
   },
   getAudit: (id: string) => request<import('../types').CycleCount>(`/api/v1/audits/${id}`),
-  startAudit: (input: { target_location_id?: string; scope_type?: string; scope_category_id?: string; is_blind?: boolean; notes?: string }) =>
+  startAudit: (input: { target_location_id?: string; scope_type?: string; scope_category_id?: string; is_blind?: boolean; notes?: string; assigned_user_ids?: string[] }) =>
     request<import('../types').CycleCount>('/api/v1/audits', {
       method: 'POST',
       body: JSON.stringify(input),
     }),
+  assignAuditUsers: (auditId: string, userIds: string[]) =>
+    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/assignees`, {
+      method: 'PUT',
+      body: JSON.stringify({ user_ids: userIds }),
+    }),
   deleteAudit: (id: string) =>
+
     request<{ message: string }>(`/api/v1/audits/${id}`, { method: 'DELETE' }),
   recordAuditScan: (auditId: string, barcode: string, locationId?: string, notes?: string) =>
     request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/scan`, {
@@ -221,4 +227,49 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(req),
     }),
+  getVendors: (search?: string, activeOnly?: boolean) => {
+    const params = new URLSearchParams();
+    if (search) params.append('search', search);
+    if (activeOnly !== undefined) params.append('active_only', String(activeOnly));
+    const qs = params.toString();
+    return request<import('../types').Vendor[]>(`/api/v1/vendors${qs ? '?' + qs : ''}`);
+  },
+  getVendorById: (id: string) => request<import('../types').Vendor>(`/api/v1/vendors/${id}`),
+  getVendorByCode: (code: string) => request<import('../types').Vendor>(`/api/v1/vendors/code/${code}`),
+  createVendor: (payload: import('../types').CreateVendorPayload) =>
+    request<import('../types').Vendor>('/api/v1/vendors', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateVendor: (id: string, payload: import('../types').UpdateVendorPayload) =>
+    request<import('../types').Vendor>(`/api/v1/vendors/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteVendor: (id: string) =>
+    request<{ message: string }>(`/api/v1/vendors/${id}`, { method: 'DELETE' }),
 };
+
+export const getVendors = (params?: { search?: string; active?: boolean }) => {
+  const q = new URLSearchParams();
+  if (params?.search) q.append('search', params.search);
+  if (params?.active !== undefined) q.append('active_only', String(params.active));
+  const qs = q.toString();
+  return request<import('../types').Vendor[]>(`/api/v1/vendors${qs ? '?' + qs : ''}`);
+};
+
+export const getVendorById = (id: string) => request<import('../types').Vendor>(`/api/v1/vendors/${id}`);
+export const getVendorByCode = (code: string) => request<import('../types').Vendor>(`/api/v1/vendors/code/${code}`);
+export const createVendor = (payload: import('../types').CreateVendorPayload) =>
+  request<import('../types').Vendor>('/api/v1/vendors', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+export const updateVendor = (id: string, payload: import('../types').UpdateVendorPayload) =>
+  request<import('../types').Vendor>(`/api/v1/vendors/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+export const deleteVendor = (id: string) =>
+  request<{ message: string }>(`/api/v1/vendors/${id}`, { method: 'DELETE' });
+

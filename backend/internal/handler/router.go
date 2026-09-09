@@ -24,6 +24,7 @@ type RouterDependencies struct {
 	AuditService       *service.AuditService
 	SyncService        *service.SyncService
 	CategoryService    *service.CategoryService
+	VendorService      *service.VendorService
 	AllowedOrigins     []string
 }
 
@@ -77,6 +78,11 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	var categoryH *CategoryHandler
 	if deps.CategoryService != nil {
 		categoryH = NewCategoryHandler(deps.CategoryService)
+	}
+
+	var vendorH *VendorHandler
+	if deps.VendorService != nil {
+		vendorH = NewVendorHandler(deps.VendorService)
 	}
 
 	// 3. Health Endpoint
@@ -190,6 +196,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				aud.Get("/", auditH.List)
 				aud.Get("/{id}", auditH.Get)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", auditH.Start)
+				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}/assignees", auditH.AssignUsers)
 				aud.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", auditH.Delete)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}/items/{itemId}", auditH.UpdateItem)
@@ -200,6 +207,18 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/complete", auditH.Complete)
 			})
 
+			// Vendors & Suppliers
+			if vendorH != nil {
+				protected.Route("/vendors", func(vnd chi.Router) {
+					vnd.Get("/", vendorH.List)
+					vnd.Get("/{id}", vendorH.GetByID)
+					vnd.Get("/code/{code}", vendorH.GetByCode)
+					vnd.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", vendorH.Create)
+					vnd.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}", vendorH.Update)
+					vnd.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Delete("/{id}", vendorH.Delete)
+				})
+			}
+
 			// Transfers & Batch Relocations
 			if transferH != nil {
 				protected.Route("/transfers", func(trf chi.Router) {
@@ -208,14 +227,17 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				})
 			}
 
-			// User Management (Admin Only)
+			// User Management & Access Control
 			protected.Route("/users", func(usr chi.Router) {
-				usr.Use(mw.RequireRoles(domain.RoleAdmin))
-				usr.Get("/", userH.List)
-				usr.Post("/", userH.Create)
-				usr.Get("/{id}", userH.GetByID)
-				usr.Put("/{id}", userH.Update)
-				usr.Delete("/{id}", userH.Delete)
+				usr.Get("/permissions-catalog", userH.GetPermissionsCatalog)
+				usr.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Get("/", userH.List)
+				usr.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Get("/{id}", userH.GetByID)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Post("/", userH.Create)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Put("/{id}", userH.Update)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", userH.Delete)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Put("/{id}/permissions", userH.UpdatePermissions)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Get("/{id}/sessions", userH.ListSessions)
+				usr.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}/sessions/{sessionId}", userH.RevokeSession)
 			})
 
 			// Delta Synchronization (All Authenticated Roles)

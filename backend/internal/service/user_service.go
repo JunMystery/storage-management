@@ -62,6 +62,7 @@ type CreateUserInput struct {
 	FullName     string      `json:"full_name"`
 	Role         domain.Role `json:"role"`
 	AllowedViews []string    `json:"allowed_views"`
+	Permissions  []string    `json:"permissions,omitempty"`
 }
 
 func (s *UserService) CreateUser(ctx context.Context, input CreateUserInput) (*domain.User, error) {
@@ -93,6 +94,7 @@ func (s *UserService) CreateUser(ctx context.Context, input CreateUserInput) (*d
 		IsActive:        true,
 		PermissionsJSON: string(b),
 		AllowedViews:    views,
+		Permissions:     input.Permissions,
 	}
 
 	if err := s.userRepo.Create(ctx, user); err != nil {
@@ -109,6 +111,7 @@ type UpdateUserInput struct {
 	Role         domain.Role `json:"role"`
 	IsActive     bool        `json:"is_active"`
 	AllowedViews []string    `json:"allowed_views"`
+	Permissions  []string    `json:"permissions,omitempty"`
 	NewPassword  string      `json:"new_password,omitempty"`
 }
 
@@ -156,8 +159,9 @@ func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*d
 
 	if len(input.AllowedViews) > 0 {
 		u.AllowedViews = input.AllowedViews
-		b, _ := json.Marshal(input.AllowedViews)
-		u.PermissionsJSON = string(b)
+	}
+	if len(input.Permissions) > 0 {
+		u.Permissions = input.Permissions
 	}
 
 	if err := s.userRepo.Update(ctx, u); err != nil {
@@ -197,4 +201,27 @@ func (s *UserService) DeleteUser(ctx context.Context, id string, callerUserID st
 
 	_ = s.userRepo.RevokeAllUserSessions(ctx, id)
 	return s.userRepo.Delete(ctx, id)
+}
+
+func (s *UserService) UpdateUserPermissions(ctx context.Context, userID string, permissions []string, allowedViews []string) (*domain.User, error) {
+	u, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	u.Permissions = permissions
+	if len(allowedViews) > 0 {
+		u.AllowedViews = allowedViews
+	}
+	if err := s.userRepo.Update(ctx, u); err != nil {
+		return nil, err
+	}
+	return u, nil
+}
+
+func (s *UserService) ListUserSessions(ctx context.Context, userID string) ([]domain.UserSession, error) {
+	return s.userRepo.ListSessions(ctx, userID)
+}
+
+func (s *UserService) RevokeUserSession(ctx context.Context, sessionID string) error {
+	return s.userRepo.RevokeSession(ctx, sessionID)
 }

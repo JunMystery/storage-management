@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { User, Role } from '../../types';
-import { Edit3, Trash2, Shield } from 'lucide-react';
+import { Edit3, Trash2, Shield, Key, Smartphone } from 'lucide-react';
 import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/TableSkeleton';
 import { TableEmptyState } from '../common/TableEmptyState';
@@ -12,6 +12,8 @@ interface UserTableProps {
   isLoading: boolean;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
+  onManagePermissions?: (user: User) => void;
+  onViewSessions?: (user: User) => void;
 }
 
 export const UserTable: React.FC<UserTableProps> = ({
@@ -19,6 +21,8 @@ export const UserTable: React.FC<UserTableProps> = ({
   isLoading,
   onEditUser,
   onDeleteUser,
+  onManagePermissions,
+  onViewSessions,
 }) => {
   const { t } = useI18n();
   const [currentPage, setCurrentPage] = useState(1);
@@ -59,25 +63,27 @@ export const UserTable: React.FC<UserTableProps> = ({
               <th className="table-head-cell">{t('users.email')}</th>
               <th className="table-head-cell">{t('users.role')}</th>
               <th className="table-head-cell">{t('common.status')}</th>
+              <th className="table-head-cell">{t('users.permissions')}</th>
               <th className="table-head-cell">{t('users.allowedViews')}</th>
               <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <TableSkeleton columns={6} rows={pageSize > 5 ? 5 : pageSize} />
+              <TableSkeleton columns={7} rows={pageSize > 5 ? 5 : pageSize} />
             ) : totalItems === 0 ? (
               <TableEmptyState
-                colSpan={6}
+                colSpan={7}
                 title={t('users.noUsers')}
                 description={t('common.noData')}
                 icon={<Shield className="w-8 h-8 text-emerald-400/80" />}
               />
             ) : (
               paginatedItems.map((u, idx) => {
-                const allowedList = u.allowed_views && u.allowed_views.length > 0
-                  ? u.allowed_views
-                  : AVAILABLE_VIEWS.map((v) => v.id);
+                const allowedList =
+                  u.allowed_views && u.allowed_views.length > 0
+                    ? u.allowed_views
+                    : AVAILABLE_VIEWS.map((v) => v.id);
 
                 return (
                   <tr
@@ -116,18 +122,44 @@ export const UserTable: React.FC<UserTableProps> = ({
                       )}
                     </td>
                     <td className="px-4 py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => onManagePermissions?.(u)}
+                        className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 hover:text-emerald-400 hover:border-emerald-500/30 border border-border text-[11px] font-mono transition"
+                        title={t('users.managePermissions')}
+                      >
+                        <Key className="w-3 h-3 text-emerald-400" />
+                        <span>{u.permissions?.length ?? 32} perms</span>
+                      </button>
+                    </td>
+                    <td className="px-4 py-3.5">
                       <div className="tag-cluster">
                         {allowedList.map((viewId) => (
-                          <span
-                            key={viewId}
-                            className="badge-tag"
-                          >
+                          <span key={viewId} className="badge-tag">
                             {viewId}
                           </span>
                         ))}
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-right space-x-1.5">
+                      {onManagePermissions && (
+                        <button
+                          onClick={() => onManagePermissions(u)}
+                          className="p-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 text-slate-300 hover:text-emerald-400 border border-border transition-all"
+                          title={t('users.managePermissions')}
+                        >
+                          <Key className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {onViewSessions && (
+                        <button
+                          onClick={() => onViewSessions(u)}
+                          className="p-1.5 rounded-lg bg-surface-elevated hover:bg-sky-500/10 text-slate-300 hover:text-sky-400 border border-border transition-all"
+                          title={t('users.viewSessions')}
+                        >
+                          <Smartphone className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <button
                         onClick={() => onEditUser(u)}
                         className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-300 hover:text-emerald-400 border border-border transition-all"
