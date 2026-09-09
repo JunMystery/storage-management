@@ -102,8 +102,12 @@ export const InventoryView: React.FC = () => {
     });
   }, [items, registerNavigationHandlers]);
 
+  const inStockItems = useMemo(() => {
+    return items.filter((i) => i.total_on_hand > 0);
+  }, [items]);
+
   const filteredItems = useMemo(() => {
-    let result = items;
+    let result = inStockItems;
     const activeCatId = selectedCategoryId !== 'all' ? selectedCategoryId : (filters.categoryId !== 'all' ? filters.categoryId : null);
     if (activeCatId) {
       const selectedCat = categories.find((c) => c.id === activeCatId);
@@ -120,9 +124,7 @@ export const InventoryView: React.FC = () => {
       result = result.filter((i) => i.category === filters.category);
     }
     if (filters.stockLevel === 'low_stock') {
-      result = result.filter((i) => i.total_on_hand <= i.min_stock_alert && i.total_on_hand > 0);
-    } else if (filters.stockLevel === 'out_of_stock') {
-      result = result.filter((i) => i.total_on_hand <= 0);
+      result = result.filter((i) => i.total_on_hand <= i.min_stock_alert);
     } else if (filters.stockLevel === 'in_stock') {
       result = result.filter((i) => i.total_on_hand > i.min_stock_alert);
     }
@@ -130,17 +132,17 @@ export const InventoryView: React.FC = () => {
       result = result.filter((i) => i.unit_of_measure === filters.unitOfMeasure);
     }
     return searchCollection(result, searchQuery, INVENTORY_SEARCH_EXTRACTORS);
-  }, [items, categories, selectedCategoryId, filters, searchQuery]);
+  }, [inStockItems, categories, selectedCategoryId, filters, searchQuery]);
 
   const activeFilterCount = countActiveInventoryFilters(filters);
 
   const kpis = useMemo(() => {
-    const totalSKUs = items.length;
-    const totalUnits = items.reduce((acc, i) => acc + i.total_on_hand, 0);
-    const lowStockCount = items.filter((i) => i.total_on_hand <= i.min_stock_alert && i.total_on_hand > 0).length;
+    const totalSKUs = inStockItems.length;
+    const totalUnits = inStockItems.reduce((acc, i) => acc + i.total_on_hand, 0);
+    const lowStockCount = inStockItems.filter((i) => i.total_on_hand <= i.min_stock_alert).length;
     const outOfStockCount = items.filter((i) => i.total_on_hand <= 0).length;
     return { totalSKUs, totalUnits, lowStockCount, outOfStockCount };
-  }, [items]);
+  }, [items, inStockItems]);
 
   if (selectedItemForDetail) {
     return (
@@ -157,7 +159,7 @@ export const InventoryView: React.FC = () => {
   return (
     <div className="space-y-4">
       <InventoryViewHeader
-        itemCount={items.length}
+        itemCount={inStockItems.length}
         onOpenIntake={() => { setActiveItemTarget(null); navigateToView('procurement'); }}
         onOpenIssue={() => { setActiveItemTarget(null); setShowIssueModal(true); }}
         onOpenBatch={() => setShowBatchModal(true)}
@@ -169,6 +171,7 @@ export const InventoryView: React.FC = () => {
         totalUnits={kpis.totalUnits}
         lowStockCount={kpis.lowStockCount}
         outOfStockCount={kpis.outOfStockCount}
+        onNavigateToCatalog={() => navigateToView('catalog')}
       />
 
       {/* Category Hierarchy Quick-Filter Bar */}

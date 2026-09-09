@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, UserCheck } from 'lucide-react';
-import { User, Role } from '../../types';
+import { AlertCircle, UserCheck, Shield, Eye } from 'lucide-react';
+import { User, Role, PermissionGroup } from '../../types';
 import { request } from '../../lib/api';
+import { getPermissionsCatalog } from '../../lib/api_users';
 import { Modal } from '../common/Modal';
 import { AVAILABLE_VIEWS } from '../UserModals';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
+import { UserGranularPermissionsEditor } from './UserGranularPermissionsEditor';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -29,40 +31,80 @@ const STATUS_OPTIONS: ComboBoxOption[] = [
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, onSuccess }) => {
   const { t } = useI18n();
+  const [activeTab, setActiveTab] = useState<'permissions' | 'views'>('permissions');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('operator');
   const [isActive, setIsActive] = useState(true);
   const [allowedViews, setAllowedViews] = useState<string[]>([]);
+  const [catalog, setCatalog] = useState<PermissionGroup[]>([]);
+  const [selectedPermissions, setSelectedPermissions] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
-      setFullName(user.full_name || '');
-      setEmail(user.email || '');
-      setRole(user.role || 'operator');
-      setIsActive(user.is_active ?? true);
-      setAllowedViews(
-        user.allowed_views && user.allowed_views.length > 0
-          ? user.allowed_views
-          : AVAILABLE_VIEWS.map((v) => v.id)
-      );
-    }
-  }, [user]);
+    if (!isOpen || !user) return;
+    setFullName(user.full_name || '');
+    setEmail(user.email || '');
+    setRole(user.role || 'operator');
+    setIsActive(user.is_active ?? true);
+    setAllowedViews(
+      user.allowed_views && user.allowed_views.length > 0
+        ? user.allowed_views
+        : AVAILABLE_VIEWS.map((v) => v.id)
+    );
+
+    getPermissionsCatalog()
+      .then((data) => {
+        setCatalog(data || []);
+        if (user.permissions && user.permissions.length > 0) {
+          setSelectedPermissions(new Set(user.permissions));
+        } else {
+          const allIds = (data || []).flatMap((g) => g.permissions.map((p) => p.id));
+          setSelectedPermissions(new Set(user.role === 'admin' ? allIds : []));
+        }
+      })
+      .catch((err) => console.error('Failed to load permissions catalog:', err));
+  }, [isOpen, user]);
 
   if (!isOpen || !user) return null;
 
-  const toggleView = (viewId: string) => {
-    if (allowedViews.includes(viewId)) {
-      setAllowedViews(allowedViews.filter((id) => id !== viewId));
-    } else {
-      setAllowedViews([...allowedViews, viewId]);
+  const allPermIds = catalog.flatMap((g) => g.permissions.map((p) => p.id));
+
+const getRolePresetPerms = (r: Role, all: string[]): string[] => {
+  if (r === 'admin') return all;
+  if (r === 'manager') return [...all.filter((p) => !p.startsWith('system:')), 'system:export', 'system:logs'];
+  if (r === 'operator') return ['assets:view', 'assets:create', 'assets:edit', 'assets:mount', 'inventory:view', 'inventory:create', 'inventory:edit', 'inventory:adjust', 'locations:view', 'procurement:view', 'procurement:create', 'procurement:receive', 'logistics:view', 'logistics:transfer', 'logistics:putaway', 'audits:view', 'audits:create', 'audits:scan', 'system:export'];
+  return all.filter((p) => p.endsWith(':view') || p === 'system:export');
+};
+
+  const handleRoleChange = (newRole: Role) => {
+    setRole(newRole);
+    if (window.confirm(t('users.roleChangeConfirm'))) {
+      setSelectedPermissions(new Set(getRolePresetPerms(newRole, allPermIds)));
+      setAllowedViews(newRole === 'admin' || newRole === 'manager' ? AVAILABLE_VIEWS.map((v) => v.id) : AVAILABLE_VIEWS.filter((v) => v.id !== 'users').map((v) => v.id));
     }
   };
 
-  const selectAllViews = () => setAllowedViews(AVAILABLE_VIEWS.map((v) => v.id));
-  const clearAllViews = () => setAllowedViews([]);
+  const togglePermission = (permId: string) => {
+    setSelectedPermissions((prev) => {
+      const next = new Set(prev);
+      if (next.has(permId)) next.delete(permId); else next.add(permId);
+      return next;
+    });
+  };
+
+  const toggleDomain = (group: PermissionGroup, grant: boolean) => {
+    setSelectedPermissions((prev) => {
+      const next = new Set(prev);
+      group.permissions.forEach((p) => (grant ? next.add(p.id) : next.delete(p.id)));
+      return next;
+    });
+  };
+
+  const toggleView = (viewId: string) => {
+    setAllowedViews((prev) => (prev.includes(viewId) ? prev.filter((id) => id !== viewId) : [...prev, viewId]));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,6 +120,7 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
           role,
           is_active: isActive,
           allowed_views: allowedViews,
+          permissions: Array.from(selectedPermissions),
         }),
       });
       onSuccess();
@@ -90,22 +133,27 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
   };
 
   const footerContent = (
-    <div className="flex justify-end space-x-3">
-      <button
-        type="button"
-        onClick={onClose}
-        className="px-4 py-2 rounded-xl text-xs font-medium text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
-      >
-        {t('common.cancel')}
-      </button>
-      <button
-        type="button"
-        onClick={handleSubmit}
-        disabled={isSubmitting}
-        className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
-      >
-        {isSubmitting ? t('common.loading') : t('common.save')}
-      </button>
+    <div className="flex items-center justify-between w-full">
+      <span className="text-[11px] text-slate-400 font-mono">
+        {selectedPermissions.size}/{allPermIds.length} {t('users.permissionsCount')} | {allowedViews.length}/{AVAILABLE_VIEWS.length} views
+      </span>
+      <div className="flex space-x-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="px-4 py-2 rounded-xl text-xs font-medium text-foreground bg-surface-elevated hover:bg-surface border border-border transition"
+        >
+          {t('common.cancel')}
+        </button>
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={isSubmitting}
+          className="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition"
+        >
+          {isSubmitting ? t('common.loading') : t('common.save')}
+        </button>
+      </div>
     </div>
   );
 
@@ -113,10 +161,10 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={t('common.edit')}
+      title={`${t('common.edit')}: ${user.username}`}
       subtitle={t('users.subtitle')}
       icon={<UserCheck className="w-5 h-5 text-emerald-400" />}
-      maxWidth="xl"
+      maxWidth="2xl"
       footer={footerContent}
     >
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
@@ -127,7 +175,8 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-4">
+        {/* Basic Information */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
             <input
@@ -150,13 +199,13 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-semibold text-slate-400 mb-1">Role Hierarchy</label>
             <ComboBox
               options={ROLE_OPTIONS}
               value={role}
-              onChange={(v) => setRole(v as Role)}
+              onChange={(v) => handleRoleChange(v as Role)}
               placeholder="Select access role"
               searchPlaceholder="Search role..."
             />
@@ -173,12 +222,60 @@ export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onCl
           </div>
         </div>
 
-        <ViewPermissionsSelector
-          allowedViews={allowedViews}
-          onToggleView={toggleView}
-          onSelectAll={selectAllViews}
-          onReset={clearAllViews}
-        />
+        {/* Tab Navigation for Access Control */}
+        <div className="pt-2 border-t border-border">
+          <div className="flex space-x-2 border-b border-border/80 pb-1 mb-3">
+            <button
+              type="button"
+              onClick={() => setActiveTab('permissions')}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activeTab === 'permissions'
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-foreground hover:bg-surface-elevated'
+              }`}
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>{t('users.tabGranularPermissions')}</span>
+              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 ml-1">
+                {selectedPermissions.size}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('views')}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activeTab === 'views'
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-foreground hover:bg-surface-elevated'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{t('users.tabAllowedViews')}</span>
+              <span className="font-mono text-[10px] px-1.5 py-0.2 rounded-full bg-surface-elevated text-slate-400 ml-1">
+                {allowedViews.length}
+              </span>
+            </button>
+          </div>
+
+          {activeTab === 'permissions' ? (
+            <UserGranularPermissionsEditor
+              catalog={catalog}
+              selectedPermissions={selectedPermissions}
+              onTogglePermission={togglePermission}
+              onToggleDomain={toggleDomain}
+              onSelectAll={() => setSelectedPermissions(new Set(allPermIds))}
+              onReset={() => setSelectedPermissions(new Set())}
+            />
+          ) : (
+            <ViewPermissionsSelector
+              allowedViews={allowedViews}
+              onToggleView={toggleView}
+              onSelectAll={() => setAllowedViews(AVAILABLE_VIEWS.map((v) => v.id))}
+              onReset={() => setAllowedViews([])}
+            />
+          )}
+        </div>
       </form>
     </Modal>
   );

@@ -1,17 +1,13 @@
 import React from 'react';
-import { ShoppingCart, Plus, FileText, Inbox } from 'lucide-react';
+import { ShoppingCart, Plus, Inbox } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface ProcurementHeaderProps {
-  activeTab: 'orders' | 'invoices';
-  onSelectTab: (tab: 'orders' | 'invoices') => void;
   onOpenStagingDock: () => void;
   onCreatePO: () => void;
 }
 
 export const ProcurementHeader: React.FC<ProcurementHeaderProps> = ({
-  activeTab,
-  onSelectTab,
   onOpenStagingDock,
   onCreatePO,
 }) => {
@@ -33,37 +29,11 @@ export const ProcurementHeader: React.FC<ProcurementHeaderProps> = ({
         {/* Direct link to Staging Intake Dock */}
         <button
           onClick={onOpenStagingDock}
-          className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-950/20 transition-all active:scale-95 group"
+          className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-md shadow-emerald-950/20 transition-all active:scale-95 group cursor-pointer"
         >
           <Inbox className="w-4 h-4 group-hover:animate-bounce" />
           <span>{t('procurement.openStagingDock')}</span>
         </button>
-
-        {/* Tab buttons */}
-        <div className="flex bg-surface-elevated p-1 rounded-xl border border-border text-xs">
-          <button
-            onClick={() => onSelectTab('orders')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-all ${
-              activeTab === 'orders'
-                ? 'bg-emerald-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-foreground'
-            }`}
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>{t('procurement.purchaseOrders')}</span>
-          </button>
-          <button
-            onClick={() => onSelectTab('invoices')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold transition-all ${
-              activeTab === 'invoices'
-                ? 'bg-emerald-500 text-white shadow-sm'
-                : 'text-slate-400 hover:text-foreground'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>{t('procurement.invoices')}</span>
-          </button>
-        </div>
 
         {/* Direct Create PO Button */}
         <button

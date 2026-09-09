@@ -215,13 +215,14 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 		defer actRows.Close()
 		for actRows.Next() {
 			var act domain.OrderActivity
-			if err := actRows.Scan(
-				&act.ID, &act.OrderID, &act.Action, &act.PerformedByUserID,
-				&act.PerformedByName, &act.Description, &act.CreatedAt,
-			); err == nil {
+			if err := actRows.Scan(&act.ID, &act.OrderID, &act.Action, &act.PerformedByUserID, &act.PerformedByName, &act.Description, &act.CreatedAt); err == nil {
 				o.Activities = append(o.Activities, act)
 			}
 		}
+	}
+
+	if invs, err := r.GetInvoicesByOrderID(ctx, o.ID); err == nil {
+		o.Invoices = invs
 	}
 
 	return &o, nil

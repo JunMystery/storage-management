@@ -84,6 +84,7 @@ func (db *DB) Migrate(ctx context.Context, migrationSQL string) error {
 			deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 		);
 		CREATE INDEX IF NOT EXISTS idx_deleted_records_since ON deleted_records(deleted_at);
+		CREATE INDEX IF NOT EXISTS idx_order_invoices_invoice_id ON order_invoices(invoice_id);
 	`)
 	return nil
 }

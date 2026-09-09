@@ -32,13 +32,14 @@ func (r *OrderRepo) CreateInvoice(ctx context.Context, inv *domain.Invoice) erro
 	}
 
 	query := `
-		INSERT INTO invoices (id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, attachment_file_path, notes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO invoices (id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, attachment_file_path, file_name, file_size, file_type, vendor_id, notes, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	_, err := r.db.ExecContext(ctx, query,
 		inv.ID, inv.InvoiceNumber, inv.InvoiceType, inv.EntityName,
 		inv.TotalAmount, inv.TaxAmount, inv.Currency, inv.PaymentStatus,
 		inv.IssueDate, inv.DueDate, inv.PaidDate, inv.AttachmentFilePath,
+		inv.FileName, inv.FileSize, inv.FileType, inv.VendorID,
 		inv.Notes, inv.CreatedAt, inv.UpdatedAt,
 	)
 	return err
@@ -46,7 +47,10 @@ func (r *OrderRepo) CreateInvoice(ctx context.Context, inv *domain.Invoice) erro
 
 func (r *OrderRepo) GetInvoiceByID(ctx context.Context, id string) (*domain.Invoice, error) {
 	query := `
-		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''), COALESCE(notes, ''), created_at, updated_at
+		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status,
+		       issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''),
+		       COALESCE(file_name, ''), COALESCE(file_size, 0), COALESCE(file_type, ''), vendor_id,
+		       COALESCE(notes, ''), created_at, updated_at
 		FROM invoices
 		WHERE id = ? OR invoice_number = ?
 	`
@@ -55,6 +59,7 @@ func (r *OrderRepo) GetInvoiceByID(ctx context.Context, id string) (*domain.Invo
 		&inv.ID, &inv.InvoiceNumber, &inv.InvoiceType, &inv.EntityName,
 		&inv.TotalAmount, &inv.TaxAmount, &inv.Currency, &inv.PaymentStatus,
 		&inv.IssueDate, &inv.DueDate, &inv.PaidDate, &inv.AttachmentFilePath,
+		&inv.FileName, &inv.FileSize, &inv.FileType, &inv.VendorID,
 		&inv.Notes, &inv.CreatedAt, &inv.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -65,7 +70,10 @@ func (r *OrderRepo) GetInvoiceByID(ctx context.Context, id string) (*domain.Invo
 
 func (r *OrderRepo) ListInvoices(ctx context.Context) ([]domain.Invoice, error) {
 	query := `
-		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''), COALESCE(notes, ''), created_at, updated_at
+		SELECT id, invoice_number, invoice_type, entity_name, total_amount, tax_amount, currency, payment_status,
+		       issue_date, due_date, paid_date, COALESCE(attachment_file_path, ''),
+		       COALESCE(file_name, ''), COALESCE(file_size, 0), COALESCE(file_type, ''), vendor_id,
+		       COALESCE(notes, ''), created_at, updated_at
 		FROM invoices
 		ORDER BY created_at DESC
 	`
@@ -82,6 +90,7 @@ func (r *OrderRepo) ListInvoices(ctx context.Context) ([]domain.Invoice, error) 
 			&inv.ID, &inv.InvoiceNumber, &inv.InvoiceType, &inv.EntityName,
 			&inv.TotalAmount, &inv.TaxAmount, &inv.Currency, &inv.PaymentStatus,
 			&inv.IssueDate, &inv.DueDate, &inv.PaidDate, &inv.AttachmentFilePath,
+			&inv.FileName, &inv.FileSize, &inv.FileType, &inv.VendorID,
 			&inv.Notes, &inv.CreatedAt, &inv.UpdatedAt,
 		); err != nil {
 			return nil, err

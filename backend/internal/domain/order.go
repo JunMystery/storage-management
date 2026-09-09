@@ -52,6 +52,10 @@ type Invoice struct {
 	DueDate            *time.Time    `json:"due_date,omitempty"`
 	PaidDate           *time.Time    `json:"paid_date,omitempty"`
 	AttachmentFilePath string        `json:"attachment_file_path,omitempty"`
+	FileName           string        `json:"file_name,omitempty"`
+	FileSize           int64         `json:"file_size,omitempty"`
+	FileType           string        `json:"file_type,omitempty"`
+	VendorID           *string       `json:"vendor_id,omitempty"`
 	Notes              string        `json:"notes,omitempty"`
 	CreatedAt          time.Time     `json:"created_at"`
 	UpdatedAt          time.Time     `json:"updated_at"`
@@ -89,6 +93,7 @@ type Order struct {
 	ReferenceTicket  string          `json:"reference_ticket,omitempty"`
 	Notes            string          `json:"notes,omitempty"`
 	Items            []OrderItem     `json:"items,omitempty"`
+	Invoices         []Invoice       `json:"invoices,omitempty"`
 	Activities       []OrderActivity `json:"activities,omitempty"`
 	CreatedAt        time.Time       `json:"created_at"`
 	UpdatedAt        time.Time       `json:"updated_at"`
@@ -223,8 +228,13 @@ type OrderRepository interface {
 	IncrementItemFulfillment(ctx context.Context, orderItemID string, quantity int) error
 
 	CreateInvoice(ctx context.Context, invoice *Invoice) error
+	CreateInvoiceAndLinkToOrder(ctx context.Context, invoice *Invoice, orderID string, notes string) error
 	GetInvoiceByID(ctx context.Context, id string) (*Invoice, error)
 	ListInvoices(ctx context.Context) ([]Invoice, error)
+	LinkInvoiceToOrder(ctx context.Context, orderID string, invoiceID string, notes string) error
+	UnlinkInvoiceFromOrder(ctx context.Context, orderID string, invoiceID string) error
+	GetInvoicesByOrderID(ctx context.Context, orderID string) ([]Invoice, error)
+	GetOrdersByInvoiceID(ctx context.Context, invoiceID string) ([]Order, error)
 
 	CreateTransfer(ctx context.Context, transfer *Transfer) error
 	GetTransferByID(ctx context.Context, id string) (*Transfer, error)

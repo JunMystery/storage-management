@@ -182,12 +182,17 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/cancel", orderH.CancelOrder)
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/receive", orderH.ReceiveItem)
 				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake-staging", orderH.BatchIntakePO)
+				ord.Get("/{id}/invoices", orderH.GetOrderInvoices)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/invoices", orderH.AttachOrderInvoice)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/invoices/{invoiceId}/link", orderH.LinkOrderInvoice)
+				ord.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/invoices/{invoiceId}", orderH.UnlinkOrderInvoice)
 			})
 
 			// Invoices
 			protected.Route("/invoices", func(inv chi.Router) {
 				inv.Get("/", orderH.ListInvoices)
 				inv.Get("/{id}", orderH.GetInvoice)
+				inv.Get("/{id}/file", orderH.ServeInvoiceFile)
 				inv.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", orderH.CreateInvoice)
 			})
 

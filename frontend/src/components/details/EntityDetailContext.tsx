@@ -1,5 +1,6 @@
 import React, { createContext, useState, useCallback } from 'react';
 import { Asset, Item, Order, MovementLedgerEntry } from '../../types';
+import { TransactionGroup, groupLedgerTransactions } from '../../types/transactionGroup';
 import { request } from '../../lib/api';
 
 interface EntityDetailContextType {
@@ -7,14 +8,14 @@ interface EntityDetailContextType {
   activeAsset: Asset | null;
   activeItem: Item | null;
   activeOrder: Order | null;
-  activeTransaction: MovementLedgerEntry | null;
+  activeTransaction: TransactionGroup | null;
   isLoading: boolean;
 
   // Quick Open Handlers (Lightweight modals)
   openAssetDetail: (assetOrTagOrId: Asset | string) => Promise<void>;
   openItemDetail: (itemOrSkuOrId: Item | string) => Promise<void>;
   openOrderDetail: (orderOrNumberOrId: Order | string) => Promise<void>;
-  openTransactionDetail: (txOrId: MovementLedgerEntry | string) => Promise<void>;
+  openTransactionDetail: (txOrGroupOrId: TransactionGroup | MovementLedgerEntry | string) => Promise<void>;
   closeDetails: () => void;
 
   // View Navigation Callbacks (Optional hooks set by active view)
@@ -36,7 +37,7 @@ export const EntityDetailProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [activeAsset, setActiveAsset] = useState<Asset | null>(null);
   const [activeItem, setActiveItem] = useState<Item | null>(null);
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
-  const [activeTransaction, setActiveTransaction] = useState<MovementLedgerEntry | null>(null);
+  const [activeTransaction, setActiveTransaction] = useState<TransactionGroup | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const [navHandlers, setNavHandlers] = useState<{
@@ -122,17 +123,25 @@ export const EntityDetailProvider: React.FC<{ children: React.ReactNode }> = ({ 
     }
   }, [closeDetails]);
 
-  const openTransactionDetail = useCallback(async (txOrId: MovementLedgerEntry | string) => {
+  const openTransactionDetail = useCallback(async (txOrGroupOrId: TransactionGroup | MovementLedgerEntry | string) => {
     closeDetails();
-    if (typeof txOrId === 'object' && txOrId !== null) {
-      setActiveTransaction(txOrId);
+    if (typeof txOrGroupOrId === 'object' && txOrGroupOrId !== null) {
+      if ('items' in txOrGroupOrId && Array.isArray(txOrGroupOrId.items)) {
+        setActiveTransaction(txOrGroupOrId as TransactionGroup);
+      } else {
+        const groups = groupLedgerTransactions([txOrGroupOrId as MovementLedgerEntry]);
+        setActiveTransaction(groups[0] || null);
+      }
       return;
     }
     setIsLoading(true);
     try {
-      const list = await request<MovementLedgerEntry[]>(`/api/v1/ledger`);
+      const list = await request<MovementLedgerEntry[]>(`/api/v1/ledger?limit=200`);
       if (Array.isArray(list)) {
-        const found = list.find((t) => t.id === txOrId) || null;
+        const groups = groupLedgerTransactions(list);
+        const found = groups.find(
+          (g) => g.id === txOrGroupOrId || g.reference_ticket === txOrGroupOrId || g.items.some((it) => it.id === txOrGroupOrId)
+        ) || null;
         setActiveTransaction(found);
       }
     } catch (err) {

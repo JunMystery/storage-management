@@ -76,4 +76,14 @@ export interface UsersTranslations {
   guardrailLevel: string;
   abacConditions: string;
   jwtClaimsPreview: string;
+  tabGranularPermissions: string;
+  tabAllowedViews: string;
+  searchPermissionsPlaceholder: string;
+  filterDangerous: string;
+  filterGranted: string;
+  filterRevoked: string;
+  grantDomain: string;
+  revokeDomain: string;
+  roleChangeConfirm: string;
+  permissionsCount: string;
 }

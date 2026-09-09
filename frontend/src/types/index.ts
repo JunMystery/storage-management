@@ -148,6 +148,10 @@ export interface Invoice {
   due_date?: string;
   paid_date?: string;
   attachment_file_path?: string;
+  file_name?: string;
+  file_size?: number;
+  file_type?: string;
+  vendor_id?: string;
   notes?: string;
   created_at: string;
 }
@@ -194,6 +198,7 @@ export interface Order {
   reference_ticket?: string;
   notes?: string;
   items?: OrderItem[];
+  invoices?: Invoice[];
   activities?: OrderActivity[];
   created_at: string;
   updated_at: string;

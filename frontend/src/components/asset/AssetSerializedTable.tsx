@@ -8,6 +8,7 @@ import { TableEmptyState } from '../common/TableEmptyState';
 import { AssetRowActionMenu } from './AssetRowActionMenu';
 import { useI18n } from '../../i18n/useI18n';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
+import { getLeafCategory } from '../../lib/formatCategory';
 
 interface AssetSerializedTableProps {
   assets: Asset[];
@@ -142,7 +143,7 @@ export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
               )}
               <th className="table-head-cell">{t('assets.assetTag')}</th>
               <th className="table-head-cell">{t('assets.model')}</th>
-              <th className="table-head-cell">{t('assets.deviceType')}</th>
+              <th className="table-head-cell">{t('assets.category')}</th>
               <th className="table-head-cell">{t('assets.placement')}</th>
               <th className="table-head-cell">{t('assets.ipAddress')}</th>
               <th className="table-head-cell">{t('common.status')}</th>
@@ -196,13 +197,8 @@ export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
                       <span className="font-semibold text-foreground block truncate">{asset.manufacturer} {asset.model_name}</span>
                       <span className="text-[10px] text-slate-400 font-mono block truncate">SN: {asset.serial_number}</span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-300 capitalize truncate">
-                      <div>{asset.device_type} ({asset.form_factor_u}U)</div>
-                      {asset.category_path && (
-                        <div className="text-[10px] text-emerald-400 font-sans truncate" title={asset.category_path}>
-                          {asset.category_path}
-                        </div>
-                      )}
+                    <td className="py-2.5 px-3 text-slate-300 capitalize truncate" title={getLeafCategory(asset.category_path) || asset.device_type}>
+                      {getLeafCategory(asset.category_path) || asset.device_type || t('inventory.generalCategory')}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-slate-400 truncate">
                       {asset.rack_unit_start ? `U${asset.rack_unit_start} (${asset.rack_face})` : 'Unmounted'}

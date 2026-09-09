@@ -104,8 +104,8 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
                       <div className="text-[11px] text-slate-400 truncate">{item.manufacturer}</div>
                     )}
                   </td>
-                  <td className="py-3 px-3.5 whitespace-nowrap">
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-surface-elevated border border-border text-slate-300">
+                  <td className="py-3 px-3.5 whitespace-nowrap text-xs text-slate-300 font-medium">
+                    <span title={item.category} className="truncate block max-w-[160px]">
                       {item.category}
                     </span>
                   </td>

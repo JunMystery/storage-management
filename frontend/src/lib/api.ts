@@ -12,13 +12,16 @@ export const setAccessToken = (token: string | null) => {
 export const getAccessToken = () => inMemoryToken;
 
 export async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const headers: HeadersInit = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {}),
-  };
+  const headers: Record<string, string> = {};
+  if (!(options.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (options.headers) {
+    Object.assign(headers, options.headers);
+  }
 
   if (inMemoryToken) {
-    (headers as Record<string, string>)['Authorization'] = `Bearer ${inMemoryToken}`;
+    headers['Authorization'] = `Bearer ${inMemoryToken}`;
   }
 
   const res = await fetch(endpoint, {

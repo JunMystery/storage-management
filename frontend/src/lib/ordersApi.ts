@@ -166,4 +166,20 @@ export const createOrdersApi = (request: <T>(endpoint: string, options?: Request
       method: 'POST',
       body: JSON.stringify(inv),
     }),
+  getOrderInvoices: (orderId: string) => request<Invoice[]>(`/api/v1/orders/${orderId}/invoices`),
+  attachOrderInvoice: (orderId: string, formData: FormData) =>
+    request<Invoice>(`/api/v1/orders/${orderId}/invoices`, {
+      method: 'POST',
+      body: formData,
+    }),
+  linkOrderInvoice: (orderId: string, invoiceId: string, notes?: string) =>
+    request<{ message: string }>(`/api/v1/orders/${orderId}/invoices/${invoiceId}/link`, {
+      method: 'POST',
+      body: JSON.stringify({ notes: notes || '' }),
+    }),
+  unlinkOrderInvoice: (orderId: string, invoiceId: string) =>
+    request<{ message: string }>(`/api/v1/orders/${orderId}/invoices/${invoiceId}`, {
+      method: 'DELETE',
+    }),
+  getInvoiceFileUrl: (invoiceId: string) => `/api/v1/invoices/${invoiceId}/file`,
 });

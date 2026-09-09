@@ -111,4 +111,8 @@ export const enInventory: InventoryTranslations = {
   createPORequisition: 'Create PO Requisition',
   stockReductionOnly: 'Stock Reduction Only',
   stockAdditionNotice: 'Warehouse Policy: Stock quantity increments must strictly originate from the Procurement & PO module. This screen only permits write-offs, loss, or audit downward adjustments.',
+  outOfStockCatalogHint: 'Expended from stock. Manage in Catalog',
+  viewInCatalog: 'View in Catalog',
+  inStockSkus: 'In-Stock SKUs',
+  inStockSkusDesc: 'Items physically available on shelves',
 };

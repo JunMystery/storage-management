@@ -57,6 +57,7 @@ func main() {
 			"013_vendor_management.sql",
 			"014_audit_assignees.sql",
 			"015_deep_access_control.sql",
+			"016_procurement_vendor_invoices_many_to_many.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)

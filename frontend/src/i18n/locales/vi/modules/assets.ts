@@ -16,7 +16,7 @@ export const viAssets: AssetsTranslations = {
   barcode: 'Mã Vạch',
   manufacturer: 'Hãng Sản Xuất',
   model: 'Dòng Máy (Model)',
-  category: 'Danh mục',
+  category: 'Danh Mục',
   selectCategory: 'Chọn danh mục',
   allCategories: 'Tất cả danh mục',
   deviceType: 'Loại Thiết Bị',

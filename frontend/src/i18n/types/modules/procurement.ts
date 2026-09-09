@@ -244,4 +244,26 @@ export interface ProcurementTranslations {
   unassignedDestinationWarning: string;
   noStagedItemsFound: string;
   noStagedItemsDesc: string;
+  vendorInvoices: string;
+  vendorInvoicesDesc: string;
+  attachInvoice: string;
+  uploadNewInvoice: string;
+  linkExistingInvoice: string;
+  unlinkInvoice: string;
+  unlinkInvoiceConfirm: string;
+  threeWayMatching: string;
+  poValuation: string;
+  totalInvoiced: string;
+  receivedValue: string;
+  matchingStatus: string;
+  matchedFull: string;
+  matchedPartial: string;
+  matchedOver: string;
+  invoiceFile: string;
+  previewInvoice: string;
+  downloadInvoice: string;
+  noInvoicesLinked: string;
+  noInvoicesLinkedDesc: string;
+  selectInvoiceToLink: string;
+  invoiceFileTypesNotice: string;
 }

@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Loader2, AlertCircle, Search } from 'lucide-react';
-import { Order, Invoice } from '../types';
+import { Order } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
 import { useAppNavigation } from '../context/NavigationContext';
 import { ProcurementHeader } from '../components/procurement/ProcurementHeader';
 import { ProcurementOrdersTable } from '../components/procurement/ProcurementOrdersTable';
-import { ProcurementInvoicesTable } from '../components/procurement/ProcurementInvoicesTable';
 import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
 import { ConfirmDeliveryModal } from '../components/procurement/ConfirmDeliveryModal';
 import { useOrderLifecycle } from '../hooks/useOrderLifecycle';
@@ -24,10 +23,8 @@ export const ProcurementView: React.FC = () => {
   const { t } = useI18n();
   const { navigateToView } = useAppNavigation();
   const [orders, setOrders] = useState<Order[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'orders' | 'invoices'>('orders');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [metricFilter, setMetricFilter] = useState<'all' | 'active' | 'in_progress' | 'completed'>('all');
@@ -37,12 +34,8 @@ export const ProcurementView: React.FC = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [ordersRes, invRes] = await Promise.all([
-        api.listOrders(),
-        api.listInvoices(),
-      ]);
+      const ordersRes = await api.listOrders();
       setOrders(ordersRes || []);
-      setInvoices(invRes || []);
       setError(null);
     } catch (err: any) {
       setError(err?.message || 'Failed to load procurement data');
@@ -111,17 +104,6 @@ export const ProcurementView: React.FC = () => {
     });
   }, [orders, filters, metricFilter, searchQuery]);
 
-  const filteredInvoices = useMemo(() => {
-    if (!searchQuery.trim()) return invoices;
-    const q = searchQuery.toLowerCase();
-    return invoices.filter((inv) => {
-      const num = (inv.invoice_number || '').toLowerCase();
-      const entity = (inv.entity_name || '').toLowerCase();
-      const notes = (inv.notes || '').toLowerCase();
-      return num.includes(q) || entity.includes(q) || notes.includes(q);
-    });
-  }, [invoices, searchQuery]);
-
   if (selectedOrder) {
     return (
       <OrderDetailView
@@ -146,8 +128,6 @@ export const ProcurementView: React.FC = () => {
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
       <ProcurementHeader
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
         onOpenStagingDock={() => navigateToView('staging-intake')}
         onCreatePO={handleCreatePO}
       />
@@ -188,7 +168,7 @@ export const ProcurementView: React.FC = () => {
           <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400" />
           <span className="text-xs font-mono">{t('common.loading')}...</span>
         </div>
-      ) : activeTab === 'orders' ? (
+      ) : (
         <ProcurementOrdersTable
           orders={filteredOrders}
           isLoading={loading}
@@ -205,8 +185,6 @@ export const ProcurementView: React.FC = () => {
           onBulkCancel={lifecycle.handleBulkCancel}
           onBulkDiscard={lifecycle.handleBulkDiscard}
         />
-      ) : (
-        <ProcurementInvoicesTable invoices={filteredInvoices} />
       )}
 
       <ProcurementFilterDialog

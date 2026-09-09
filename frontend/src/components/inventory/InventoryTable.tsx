@@ -8,6 +8,7 @@ import { Package, ArrowUpDown, PackageMinus, PackagePlus, Info, Copy } from 'luc
 import { formatStockQty, formatSpoolBreakdown } from '../../lib/formatUom';
 import { useI18n } from '../../i18n/useI18n';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
+import { getLeafCategory } from '../../lib/formatCategory';
 
 interface InventoryTableProps {
   items: Item[];
@@ -120,9 +121,9 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                       <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{item.sku}</div>
                       <div className="text-foreground font-medium mt-0.5">{item.name}</div>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <span className="px-2.5 py-1 rounded-full bg-surface-elevated text-foreground font-medium border border-border text-[11px]" title={item.category_path || item.category}>
-                        {item.category_path || item.category || 'General'}
+                    <td className="px-4 py-3.5 text-xs text-slate-300 font-medium">
+                      <span title={getLeafCategory(item.category_path || item.category)} className="truncate block max-w-[160px]">
+                        {getLeafCategory(item.category_path || item.category) || t('inventory.generalCategory')}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 min-w-[160px]">

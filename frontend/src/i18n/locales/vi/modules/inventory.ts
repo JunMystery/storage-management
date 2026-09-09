@@ -111,4 +111,8 @@ export const viInventory: InventoryTranslations = {
   createPORequisition: 'Tạo PO Mua Sắm',
   stockReductionOnly: 'Chỉ Cho Phép Điều Chỉnh Giảm Tồn Kho',
   stockAdditionNotice: 'Quy định quản lý kho: Việc tăng số lượng hàng chỉ được phép thực hiện thông qua module Mua Sắm & Đơn Hàng (PO). Màn hình này chỉ dùng để ghi nhận hao hụt hoặc kiểm kê giảm.',
+  outOfStockCatalogHint: 'Đã xuất hết khỏi kho. Xem & mua tại Catalog',
+  viewInCatalog: 'Xem trong Catalog',
+  inStockSkus: 'SKU Đang Có Hàng',
+  inStockSkusDesc: 'Vật tư thực tế còn tồn trên kệ',
 };

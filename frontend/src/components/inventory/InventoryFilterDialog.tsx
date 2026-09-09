@@ -58,7 +58,6 @@ export const InventoryFilterDialog: React.FC<InventoryFilterDialogProps> = ({
     { value: 'all', label: t('modules.inventory.allStockLevels'), dotClass: 'bg-slate-400', activeClass: 'bg-slate-700 text-white border-slate-500' },
     { value: 'in_stock', label: t('modules.inventory.optimalStock'), dotClass: 'bg-emerald-400', activeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/60' },
     { value: 'low_stock', label: t('modules.inventory.lowStock'), dotClass: 'bg-amber-400', activeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/60' },
-    { value: 'out_of_stock', label: t('modules.inventory.outOfStock'), dotClass: 'bg-rose-400', activeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/60' },
   ], [t]);
 
   const TRACKING_PILLS: Array<{ value: string; label: string }> = useMemo(() => [

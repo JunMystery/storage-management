@@ -8,7 +8,7 @@ import { OrderItemsTable } from '../OrderItemsTable';
 import { StagingSearchInput } from '../../../components/procurement/staging/StagingSearchInput';
 import { POItemAddModal } from './POItemAddModal';
 import { PurchaseOrderSidebar } from './PurchaseOrderSidebar';
-import { PurchaseOrderVendorTab } from './PurchaseOrderVendorTab';
+import { POInvoiceMatchingTab } from './POInvoiceMatchingTab';
 import { PurchaseOrderAuditTab } from './PurchaseOrderAuditTab';
 import { ConfirmDeliveryModal } from '../../../components/procurement/ConfirmDeliveryModal';
 import { Boxes, FileText, History, Printer, PackagePlus } from 'lucide-react';
@@ -36,7 +36,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
   const { t } = useI18n();
   const { user } = useAuth();
   const [currentOrder, setCurrentOrder] = useState<Order>(order);
-  const [activeTab, setActiveTab] = useState<'items' | 'vendor' | 'audit'>('items');
+  const [activeTab, setActiveTab] = useState<'items' | 'invoices' | 'audit'>('items');
   const [availableItems, setAvailableItems] = useState<Item[]>([]);
   const [scannedItem, setScannedItem] = useState<Item | null>(null);
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -151,9 +151,19 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
 
   const tabs = [
     { id: 'items', label: `${t('procurement.lineItems')} (${lineItems.length})`, icon: Boxes },
-    { id: 'vendor', label: t('details.vendorInfo'), icon: FileText },
+    { id: 'invoices', label: `${t('procurement.vendorInvoices')} (${(currentOrder.invoices || []).length})`, icon: FileText },
     { id: 'audit', label: t('procurement.activityHistory'), icon: History },
   ];
+
+  const handleRefreshOrder = async () => {
+    try {
+      const fresh = await api.getOrder(currentOrder.id);
+      if (fresh) {
+        setCurrentOrder(fresh);
+        onUpdateOrder?.(fresh);
+      }
+    } catch {}
+  };
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
@@ -241,18 +251,11 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
             </div>
           )}
 
-          {activeTab === 'vendor' && (
-            <PurchaseOrderVendorTab
+          {activeTab === 'invoices' && (
+            <POInvoiceMatchingTab
               order={currentOrder}
+              onRefresh={handleRefreshOrder}
               isEditable={canEditDraft}
-              notes={notes}
-              setNotes={setNotes}
-              referenceTicket={referenceTicket}
-              setReferenceTicket={setReferenceTicket}
-              invoiceId={invoiceId}
-              setInvoiceId={setInvoiceId}
-              onSaveDraft={handleSaveDraft}
-              isSaving={isSavingDraft}
             />
           )}
 

@@ -109,4 +109,8 @@ export interface InventoryTranslations {
   createPORequisition: string;
   stockReductionOnly: string;
   stockAdditionNotice: string;
+  outOfStockCatalogHint: string;
+  viewInCatalog: string;
+  inStockSkus: string;
+  inStockSkusDesc: string;
 }
