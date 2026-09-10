@@ -4,6 +4,7 @@ import { CycleCount, Location, User } from '../../types';
 import { request } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
 import { useAuth } from '../../context/AuthContext';
+import { dialog } from '../../context/DialogContext';
 import { AuditHeaderBar } from './AuditHeaderBar';
 import { AuditActiveLocationBar } from './AuditActiveLocationBar';
 import { AuditItemsTable } from './AuditItemsTable';
@@ -90,7 +91,8 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   };
 
   const handleSendToReconcile = async () => {
-    if (!window.confirm(t('audits.sendToReconcileConfirm'))) return;
+    const ok = await dialog.confirm(t('audits.sendToReconcileConfirm'));
+    if (!ok) return;
     setIsActionLoading(true);
     setError(null);
     try {
@@ -104,7 +106,8 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   };
 
   const handleReopen = async () => {
-    if (!window.confirm(t('audits.reopenConfirm'))) return;
+    const ok = await dialog.confirm(t('audits.reopenConfirm'));
+    if (!ok) return;
     setIsActionLoading(true);
     setError(null);
     try {
@@ -118,7 +121,8 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   };
 
   const handleComplete = async () => {
-    if (!window.confirm(t('audits.finalizeConfirm'))) return;
+    const ok = await dialog.confirm(t('audits.finalizeConfirm'));
+    if (!ok) return;
     setIsActionLoading(true);
     setError(null);
     try {

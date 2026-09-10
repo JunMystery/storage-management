@@ -1,6 +1,7 @@
 import React from 'react';
 import { CycleCount } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
+import { dialog } from '../../context/DialogContext';
 import { Pagination } from '../common/Pagination';
 import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers, Users, UserCheck } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
@@ -93,9 +94,10 @@ export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
                     <button
                       type="button"
                       title={t('audits.deleteAuditTicket')}
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (window.confirm(t('audits.deleteAuditTicketConfirm'))) {
+                        const ok = await dialog.confirm(t('audits.deleteAuditTicketConfirm'), 'danger');
+                        if (ok) {
                           onDeleteAudit(audit);
                         }
                       }}

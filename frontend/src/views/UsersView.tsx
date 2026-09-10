@@ -9,6 +9,7 @@ import { RolePresetsView } from '../components/user/RolePresetsView';
 import { PermissionMatrixModal } from '../components/user/PermissionMatrixModal';
 import { UserSessionsModal } from '../components/user/UserSessionsModal';
 import { useI18n } from '../i18n/useI18n';
+import { dialog } from '../context/DialogContext';
 
 const USER_SEARCH_EXTRACTORS = [
   (u: User) => [u.username, u.full_name, u.email, u.role],
@@ -44,14 +45,15 @@ export const UsersView: React.FC = () => {
   }, []);
 
   const handleDelete = async (user: User) => {
-    if (!window.confirm(`Are you sure you want to delete user "${user.username}"?`)) {
+    const ok = await dialog.confirm(`Are you sure you want to delete user "${user.username}"?`, 'danger');
+    if (!ok) {
       return;
     }
     try {
       await request(`/api/v1/users/${user.id}`, { method: 'DELETE' });
       loadUsers();
     } catch (err: any) {
-      alert(err?.message || 'Failed to delete user');
+      dialog.alert(err?.message || 'Failed to delete user', 'error');
     }
   };
 

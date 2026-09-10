@@ -1,6 +1,7 @@
 import React from 'react';
 import { Order } from '../../../types';
 import { useI18n } from '../../../i18n/useI18n';
+import { dialog } from '../../../context/DialogContext';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { LocationBreadcrumbDisplay } from '../../../components/common/LocationBreadcrumbDisplay';
 import { ComboBox } from '../../../components/common/ComboBox';
@@ -145,8 +146,9 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
 
           {order.status === 'draft' && canDiscard && (
             <button
-              onClick={() => {
-                if (window.confirm(t('procurement.discardDraftConfirm'))) {
+              onClick={async () => {
+                const ok = await dialog.confirm(t('procurement.discardDraftConfirm'), 'danger');
+                if (ok) {
                   onDiscard?.(order.id);
                 }
               }}

@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Order } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
+import { dialog } from '../context/DialogContext';
 
 interface UseOrderLifecycleOptions {
   onRefresh: () => Promise<void>;
@@ -18,7 +19,7 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
       await api.approveOrder(orderId);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to approve order');
+      dialog.alert(err?.message || 'Failed to approve order', 'error');
     }
   }, [onRefresh]);
 
@@ -28,7 +29,7 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
       onSelectOrder?.(null);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to reject order');
+      dialog.alert(err?.message || 'Failed to reject order', 'error');
     }
   }, [onRefresh, onSelectOrder]);
 
@@ -38,7 +39,7 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
       onSelectOrder?.(null);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to discard draft PO');
+      dialog.alert(err?.message || 'Failed to discard draft PO', 'error');
     }
   }, [onRefresh, onSelectOrder]);
 
@@ -48,20 +49,20 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
       onSelectOrder?.(updated);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to submit PO for approval');
+      dialog.alert(err?.message || 'Failed to submit PO for approval', 'error');
     }
   }, [onRefresh, onSelectOrder]);
 
   const handleCancel = useCallback(async (order: Order) => {
     const promptMsg = `${t('procurement.cancelOrderConfirm')} (${order.order_number})\n${t('procurement.cancelReasonPrompt')}`;
-    const reason = window.prompt(promptMsg);
+    const reason = await dialog.prompt(promptMsg);
     if (reason === null) return;
     try {
       await api.cancelOrder(order.id, reason || undefined);
       onSelectOrder?.(null);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to cancel order');
+      dialog.alert(err?.message || 'Failed to cancel order', 'error');
     }
   }, [onRefresh, onSelectOrder, t]);
 
@@ -72,61 +73,64 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
       setDeliveryModalOrder(null);
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to confirm delivery');
+      dialog.alert(err?.message || 'Failed to confirm delivery', 'error');
     } finally {
       setIsDelivering(false);
     }
   }, [onRefresh]);
 
   const handleBulkApprove = useCallback(async (ids: string[]) => {
-    if (!window.confirm(t('procurement.bulkApproveConfirm', { count: String(ids.length) }))) return;
+    const ok = await dialog.confirm(t('procurement.bulkApproveConfirm', { count: String(ids.length) }));
+    if (!ok) return;
     try {
       await Promise.all(ids.map((id) => api.approveOrder(id)));
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Bulk approve failed');
+      dialog.alert(err?.message || 'Bulk approve failed', 'error');
     }
   }, [onRefresh, t]);
 
   const handleBulkReject = useCallback(async (ids: string[]) => {
-    const reason = window.prompt(t('procurement.rejectReasonPrompt'));
+    const reason = await dialog.prompt(t('procurement.rejectReasonPrompt'));
     if (reason === null) return;
     try {
       await Promise.all(ids.map((id) => api.rejectOrder(id, reason || undefined)));
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Bulk reject failed');
+      dialog.alert(err?.message || 'Bulk reject failed', 'error');
     }
   }, [onRefresh, t]);
 
   const handleBulkConfirmDelivery = useCallback(async (ids: string[]) => {
-    if (!window.confirm(t('procurement.bulkConfirmDeliveryConfirm', { count: String(ids.length) }))) return;
+    const ok = await dialog.confirm(t('procurement.bulkConfirmDeliveryConfirm', { count: String(ids.length) }));
+    if (!ok) return;
     try {
       await Promise.all(ids.map((id) => api.confirmOrderDelivery(id)));
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Bulk confirm delivery failed');
+      dialog.alert(err?.message || 'Bulk confirm delivery failed', 'error');
     }
   }, [onRefresh, t]);
 
   const handleBulkCancel = useCallback(async (ids: string[]) => {
-    const reason = window.prompt(t('procurement.cancelReasonPrompt'));
+    const reason = await dialog.prompt(t('procurement.cancelReasonPrompt'));
     if (reason === null) return;
     try {
       await Promise.all(ids.map((id) => api.cancelOrder(id, reason || undefined)));
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Bulk cancel failed');
+      dialog.alert(err?.message || 'Bulk cancel failed', 'error');
     }
   }, [onRefresh, t]);
 
   const handleBulkDiscard = useCallback(async (ids: string[]) => {
-    if (!window.confirm(t('procurement.bulkDiscardConfirm', { count: String(ids.length) }))) return;
+    const ok = await dialog.confirm(t('procurement.bulkDiscardConfirm', { count: String(ids.length) }), 'danger');
+    if (!ok) return;
     try {
       await Promise.all(ids.map((id) => api.deleteOrder(id)));
       await onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Bulk discard failed');
+      dialog.alert(err?.message || 'Bulk discard failed', 'error');
     }
   }, [onRefresh, t]);
 

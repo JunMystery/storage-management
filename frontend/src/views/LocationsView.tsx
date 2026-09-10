@@ -7,6 +7,7 @@ import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
 import { LocationModalsHost } from '../components/location/LocationModalsHost';
 import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
+import { dialog } from '../context/DialogContext';
 
 export const LocationsView: React.FC = () => {
   const [locations, setLocations] = useState<Location[]>([]);
@@ -87,13 +88,14 @@ export const LocationsView: React.FC = () => {
       loadData();
       setSelectedAsset(null);
     } catch (err: any) {
-      alert(err.message || 'Failed to unmount asset');
+      dialog.alert(err.message || 'Failed to unmount asset', 'error');
     }
   };
 
   const handleDeleteLocation = async (e: React.MouseEvent | null, loc: Location) => {
     if (e) e.stopPropagation();
-    if (!window.confirm(`Are you sure you want to delete ${loc.name}? This action cannot be undone.`)) {
+    const ok = await dialog.confirm(`Are you sure you want to delete ${loc.name}? This action cannot be undone.`, 'danger');
+    if (!ok) {
       return;
     }
     try {
@@ -103,7 +105,7 @@ export const LocationsView: React.FC = () => {
       }
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete location');
+      dialog.alert(err.message || 'Failed to delete location', 'error');
     }
   };
 

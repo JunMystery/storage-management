@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Order } from '../types';
 import { ContextMenuAction } from '../context/ContextMenuContext';
 import { useI18n } from '../i18n/useI18n';
+import { dialog } from '../context/DialogContext';
 import {
   Info,
   CheckCircle,
@@ -53,9 +54,10 @@ export function useOrderRowMenu(handlers: OrderRowMenuHandlers) {
             id: 'reject',
             label: t('procurement.rejectOrder'),
             icon: <XCircle className="w-4 h-4 text-rose-400" />,
-            onClick: () => {
-              const reason = window.prompt(t('procurement.rejectReasonPrompt')) || undefined;
-              handlers.onReject!(ord.id, reason);
+            onClick: async () => {
+              const reason = await dialog.prompt(t('procurement.rejectReasonPrompt'));
+              if (reason === null) return;
+              handlers.onReject!(ord.id, reason || undefined);
             },
             variant: 'danger',
           });
@@ -67,8 +69,9 @@ export function useOrderRowMenu(handlers: OrderRowMenuHandlers) {
           id: 'discard',
           label: t('procurement.discardDraft'),
           icon: <Trash2 className="w-4 h-4 text-rose-400" />,
-          onClick: () => {
-            if (window.confirm(t('procurement.discardDraftConfirm'))) {
+          onClick: async () => {
+            const ok = await dialog.confirm(t('procurement.discardDraftConfirm'), 'danger');
+            if (ok) {
               handlers.onDiscard!(ord.id);
             }
           },

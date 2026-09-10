@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Building2, Plus, Search, RefreshCw, AlertCircle } from 'lucide-react';
 import { Vendor } from '../types';
-import { getVendors, deleteVendor } from '../lib/api';
+import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/useI18n';
 import { VendorCard } from '../components/vendor/VendorCard';
@@ -36,7 +36,7 @@ export const VendorView: React.FC = () => {
     try {
       const activeParam =
         statusFilter === 'active' ? true : statusFilter === 'inactive' ? false : undefined;
-      const res = await getVendors({
+      const res = await api.getVendors({
         search: search.trim() || undefined,
         active: activeParam,
       });
@@ -66,7 +66,7 @@ export const VendorView: React.FC = () => {
     if (!deletingVendor) return;
     setIsDeleting(true);
     try {
-      await deleteVendor(deletingVendor.id);
+      await api.deleteVendor(deletingVendor.id);
       setDeletingVendor(null);
       fetchVendorsList();
     } catch (err: any) {

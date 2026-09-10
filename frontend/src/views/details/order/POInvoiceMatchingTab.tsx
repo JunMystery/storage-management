@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Order, Invoice } from '../../../types';
 import { api } from '../../../lib/api';
 import { useI18n } from '../../../i18n/useI18n';
+import { dialog } from '../../../context/DialogContext';
 import { POInvoiceUploadModal } from './POInvoiceUploadModal';
 import { POInvoicePreviewModal } from './POInvoicePreviewModal';
 import {
@@ -46,7 +47,8 @@ export const POInvoiceMatchingTab: React.FC<POInvoiceMatchingTabProps> = ({
   const isPartiallyInvoiced = totalInvoiced < poValuation && totalInvoiced > 0;
 
   const handleUnlink = async (inv: Invoice) => {
-    if (!window.confirm(`${t('procurement.unlinkInvoiceConfirm')}: ${inv.invoice_number}`)) {
+    const ok = await dialog.confirm(`${t('procurement.unlinkInvoiceConfirm')}: ${inv.invoice_number}`, 'danger');
+    if (!ok) {
       return;
     }
     try {
@@ -54,7 +56,7 @@ export const POInvoiceMatchingTab: React.FC<POInvoiceMatchingTabProps> = ({
       await api.unlinkOrderInvoice(order.id, inv.id);
       onRefresh();
     } catch (err: any) {
-      alert(err?.message || 'Failed to unlink invoice');
+      dialog.alert(err?.message || 'Failed to unlink invoice', 'error');
     } finally {
       setIsUnlinking(false);
     }

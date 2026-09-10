@@ -35,7 +35,7 @@ backend/
 │   │   │   ├── order_receive_tx.go     # Giao dịch nguyên tử nhập kho theo PO
 │   │   │   ├── user_repo.go            # Quản lý người dùng & phân quyền
 │   │   │   └── vendor_repo.go          # Quản lý nhà cung cấp
-│   │   └── postgres/                   # Driver PostgreSQL tương thích
+│   │   └── postgres/                   # Adapter PostgreSQL dự kiến (db.go pool connection; SQLite WAL là engine chính hiện tại)
 │   ├── service/                        # Lớp nghiệp vụ cốt lõi (Business UseCases)
 │   │   ├── asset_service.go            # Vòng đời tài sản & xung đột không gian U
 │   │   ├── asset_rack_service.go       # Nghiệp vụ gắn/tháo thiết bị khỏi tủ rack
@@ -80,14 +80,14 @@ backend/
     ├── 002_demo_data.sql               # Dữ liệu mẫu demo
     ├── 003_add_asset_statuses.sql      # Trạng thái bổ sung cho tài sản
     ├── 004_continuous_uom_and_spools.sql # Đơn vị tính liên tục cho vật tư
-    ├── 005_orders_and_inbound.sql      # Bảng đơn hàng PO & đơn mua sắm
-    ├── 006_custom_fields_and_categories.sql # Trường tùy chỉnh và danh mục
-    ├── 007_cycle_count_audits.sql      # Bảng kiểm kê kho (cycle counts)
+    ├── 005_catalog_hardware_models.sql # Danh mục Master Catalog & mẫu cấu hình thiết bị
+    ├── 006_categories_taxonomy.sql     # Cấu trúc cây phân loại danh mục sản phẩm
+    ├── 007_add_asset_category_id.sql   # Liên kết tài sản với danh mục taxonomy
     ├── 008_order_drafts_and_activities.sql # Bản nháp PO & lịch sử hoạt động
     ├── 009_po_assets_serials.sql       # Gắn số serial vào đơn hàng
     ├── 010_order_currency.sql          # Tiền tệ và quy đổi giá trị
     ├── 011_system_virtual_staging.sql  # Vùng đệm ảo tiếp nhận hàng
-    ├── 012_transfers.sql               # Phiếu điều chuyển nội bộ
+    ├── 012_upgrade_audit_system.sql    # Nâng cấp phân hệ kiểm kê kho & đối chiếu
     ├── 013_vendor_management.sql       # Quản lý nhà cung cấp
     ├── 014_audit_assignees.sql         # Người phụ trách kiểm kê
     ├── 015_deep_access_control.sql     # Phân quyền chi tiết từng view

@@ -33,6 +33,10 @@ export interface CoreTranslations {
     refresh: string;
     confirm: string;
     close: string;
+    ok: string;
+    dialogTitleAlert: string;
+    dialogTitleConfirm: string;
+    dialogTitlePrompt: string;
     back: string;
     next: string;
     yes: string;

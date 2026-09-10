@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, Edit2, Check, X, Trash2, Tag } from 'lucide-react';
 import { CycleCountItem } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { dialog } from '../../context/DialogContext';
 import { TableEmptyState } from '../common/TableEmptyState';
 
 interface AuditItemsTableProps {
@@ -48,7 +49,9 @@ export const AuditItemsTable: React.FC<AuditItemsTableProps> = ({
   };
 
   const handleDelete = async (itemId: string) => {
-    if (!onDeleteItem || !window.confirm(t('audits.deleteItemConfirm'))) return;
+    if (!onDeleteItem) return;
+    const ok = await dialog.confirm(t('audits.deleteItemConfirm'), 'danger');
+    if (!ok) return;
     setIsBusy(true);
     try {
       await onDeleteItem(itemId);

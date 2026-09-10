@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Asset } from '../types';
 import { api } from '../lib/api';
+import { dialog } from '../context/DialogContext';
 
 export function useAssetSelection(filteredAssets: Asset[], onReload: () => void) {
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
@@ -21,19 +22,24 @@ export function useAssetSelection(filteredAssets: Asset[], onReload: () => void)
   };
 
   const handleDeleteAsset = async (id: string, tag: string) => {
-    if (confirm(`Are you sure you want to delete asset ${tag}?`)) {
+    const ok = await dialog.confirm(`Are you sure you want to delete asset ${tag}?`, 'danger');
+    if (ok) {
       try {
         await api.deleteAsset(id);
         setSelectedAssetIds((prev) => prev.filter((item) => item !== id));
         onReload();
       } catch (err: any) {
-        alert(err.message || 'Failed to delete asset');
+        dialog.alert(err.message || 'Failed to delete asset', 'error');
       }
     }
   };
 
   const handleBulkDelete = async () => {
-    if (confirm(`Are you sure you want to permanently delete ${selectedAssetIds.length} selected assets?`)) {
+    const ok = await dialog.confirm(
+      `Are you sure you want to permanently delete ${selectedAssetIds.length} selected assets?`,
+      'danger'
+    );
+    if (ok) {
       try {
         for (const id of selectedAssetIds) {
           await api.deleteAsset(id);
@@ -41,7 +47,7 @@ export function useAssetSelection(filteredAssets: Asset[], onReload: () => void)
         setSelectedAssetIds([]);
         onReload();
       } catch (err: any) {
-        alert(err.message || 'Failed to delete some selected assets');
+        dialog.alert(err.message || 'Failed to delete some selected assets', 'error');
       }
     }
   };

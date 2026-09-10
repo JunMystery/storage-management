@@ -72,7 +72,10 @@ export interface ValidateSerialsResponse {
   error_message?: string;
 }
 
-export const createOrdersApi = (request: <T>(endpoint: string, options?: RequestInit) => Promise<T>) => ({
+export const createOrdersApi = (
+  request: <T>(endpoint: string, options?: RequestInit) => Promise<T>,
+  getToken?: () => string | null
+) => ({
   validateSerials: (data: ValidateSerialsRequest) =>
     request<ValidateSerialsResponse>('/api/v1/orders/validate-serials', {
       method: 'POST',
@@ -181,5 +184,9 @@ export const createOrdersApi = (request: <T>(endpoint: string, options?: Request
     request<{ message: string }>(`/api/v1/orders/${orderId}/invoices/${invoiceId}`, {
       method: 'DELETE',
     }),
-  getInvoiceFileUrl: (invoiceId: string) => `/api/v1/invoices/${invoiceId}/file`,
+  getInvoiceFileUrl: (invoiceId: string, token?: string) => {
+    const resolvedToken = token !== undefined ? token : getToken?.();
+    const base = `/api/v1/invoices/${invoiceId}/file`;
+    return resolvedToken ? `${base}?token=${encodeURIComponent(resolvedToken)}` : base;
+  },
 });

@@ -3,6 +3,7 @@ import { useBarcodeScanner } from './useBarcodeScanner';
 import { request, api } from '../lib/api';
 import { Asset, Location, CycleCount } from '../types';
 import { useI18n } from '../i18n/useI18n';
+import { dialog } from '../context/DialogContext';
 import {
   playSuccessChime,
   playWarningChime,
@@ -185,13 +186,13 @@ export const useScannerTerminal = () => {
       });
       playSuccessChime(isSoundEnabled);
       triggerHaptic(isHapticEnabled);
-      alert(t('scanner.relocateSuccess'));
+      dialog.alert(t('scanner.relocateSuccess'), 'success');
       setRelocateSource(null);
       setRelocateAsset(null);
       setRelocateDest(null);
     } catch (err: any) {
       playErrorBuzz(isSoundEnabled);
-      alert(err.message || 'Relocation failed');
+      dialog.alert(err.message || 'Relocation failed', 'error');
     } finally {
       setIsRelocating(false);
     }
@@ -207,11 +208,11 @@ export const useScannerTerminal = () => {
       });
       playSuccessChime(isSoundEnabled);
       triggerHaptic(isHapticEnabled);
-      alert(t('scanner.mountSuccess'));
+      dialog.alert(t('scanner.mountSuccess'), 'success');
       setMountAsset(null);
     } catch (err: any) {
       playErrorBuzz(isSoundEnabled);
-      alert(err.message || 'Mount failed');
+      dialog.alert(err.message || 'Mount failed', 'error');
     } finally {
       setIsMounting(false);
     }

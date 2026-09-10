@@ -4,6 +4,7 @@ import { User, UserSessionInfo } from '../../types';
 import { listUserSessions, revokeUserSession } from '../../lib/api_users';
 import { Modal } from '../common/Modal';
 import { useI18n } from '../../i18n/useI18n';
+import { dialog } from '../../context/DialogContext';
 
 interface UserSessionsModalProps {
   isOpen: boolean;
@@ -44,7 +45,8 @@ export const UserSessionsModal: React.FC<UserSessionsModalProps> = ({
 
   const handleRevoke = async (sessionId: string) => {
     if (!user) return;
-    if (!window.confirm(t('users.revokeConfirm'))) return;
+    const ok = await dialog.confirm(t('users.revokeConfirm'), 'danger');
+    if (!ok) return;
     setRevokingId(sessionId);
     try {
       await revokeUserSession(user.id, sessionId);

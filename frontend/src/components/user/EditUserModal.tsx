@@ -9,6 +9,7 @@ import { ViewPermissionsSelector } from './ViewPermissionsSelector';
 import { UserGranularPermissionsEditor } from './UserGranularPermissionsEditor';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
+import { dialog } from '../../context/DialogContext';
 
 interface EditUserModalProps {
   isOpen: boolean;
@@ -78,9 +79,10 @@ const getRolePresetPerms = (r: Role, all: string[]): string[] => {
   return all.filter((p) => p.endsWith(':view') || p === 'system:export');
 };
 
-  const handleRoleChange = (newRole: Role) => {
+  const handleRoleChange = async (newRole: Role) => {
     setRole(newRole);
-    if (window.confirm(t('users.roleChangeConfirm'))) {
+    const ok = await dialog.confirm(t('users.roleChangeConfirm'));
+    if (ok) {
       setSelectedPermissions(new Set(getRolePresetPerms(newRole, allPermIds)));
       setAllowedViews(newRole === 'admin' || newRole === 'manager' ? AVAILABLE_VIEWS.map((v) => v.id) : AVAILABLE_VIEWS.filter((v) => v.id !== 'users').map((v) => v.id));
     }

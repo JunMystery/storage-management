@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Category, CategoryTreeNode, CategoryClassification, AttributeSchemaDef, UpdateCategoryRequest } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { dialog } from '../../context/DialogContext';
 import { ComboBox } from '../common/ComboBox';
 import { Save, Trash2, Plus, X, Tag, Sliders, AlertCircle } from 'lucide-react';
 
@@ -105,7 +106,8 @@ export const CategoryDetailPanel: React.FC<CategoryDetailPanelProps> = ({
 
   const handleDelete = async () => {
     if (!canEdit) return;
-    if (!window.confirm(t('categories.deleteConfirm'))) return;
+    const ok = await dialog.confirm(t('categories.deleteConfirm'), 'danger');
+    if (!ok) return;
     setIsDeleting(true);
     setStatusMsg(null);
     try {

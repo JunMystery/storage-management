@@ -1,15 +1,15 @@
-# 🚀 TEST READY REPORT — Storage Management E2E i18n Suite
+# 🚀 TEST READY REPORT — Storage Management Test Suite Status
 
-**Date**: 2026-08-28  
-**Status**: **ALL TESTS IMPLEMENTED & READY**  
-**Runner Path**: `tests/e2e/run.mjs`  
-**Execution Command**: `node tests/e2e/run.mjs`  
+**Date**: 2026-09-10  
+**Status**: **AUTOMATED E2E HARNESS IN DEVELOPMENT / PLANNED; MANUAL POWERSHELL SCRIPTS OPERATIONAL**
+**Harness Path**: `tests/e2e/` (Planned E2E test harness)
+**Manual Verification Scripts**: `backend/tests/` (`verify_auth.ps1`, `check_loc.ps1`, `find_selects.ps1`, `po_currency_check.ps1`, `po_serialized_check.ps1`)
 
 ---
 
 ## 1. Test Suite Verification Summary
 
-The internationalization (i18n) E2E automated test suite has been engineered under `tests/e2e/` adhering to the project's Clean Architecture standards, dual-language parity requirements across all 8 locales, and the strict < 300 LOC limit per file.
+The automated E2E test suite harness (`tests/e2e/`) is currently in development / planned for full browser automation. Active empirical verification is performed via manual PowerShell test scripts in `backend/tests/` alongside backend unit tests and frontend build checks (`npm run build`).
 
 ### 4-Tier Coverage Overview:
 - **Tier 1: Feature Coverage (37 Tests)**
@@ -64,9 +64,29 @@ The internationalization (i18n) E2E automated test suite has been engineered und
 
 ---
 
-## 3. Verification Command
+## 3. Verification Commands
 
+### Operational Empirical Verification:
+```bash
+# 1. Frontend Type Safety & Bundle Build
+cd frontend && npm run build
+
+# 2. LOC Ceiling Compliance (< 300 LOC)
+powershell -File backend/tests/check_loc.ps1
+
+# 3. ComboBox Compliance (No raw <select>)
+powershell -File backend/tests/find_selects.ps1
+
+# 4. Auth & Query Parameter Verification (Live Server)
+powershell -File backend/tests/verify_auth.ps1
+
+# 5. PO Currency & Serialization Verification (Live Server)
+powershell -File backend/tests/po_currency_check.ps1
+powershell -File backend/tests/po_serialized_check.ps1
+```
+
+### Planned Automated E2E Runner (In Development):
 ```bash
 node tests/e2e/run.mjs
 ```
-Expected Result: `ALL TESTS PASSED` (90/90 tests passing).
+Target Result: `ALL TESTS PASSED` (Planned 90/90 tests passing upon completion).

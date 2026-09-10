@@ -21,6 +21,7 @@ import { POStagingView } from './views/logistics/POStagingView';
 import { StagingIntakeView } from './views/logistics/StagingIntakeView';
 import { EntityDetailProvider } from './components/details/EntityDetailContext';
 import { ContextMenuProvider } from './context/ContextMenuContext';
+import { DialogProvider } from './context/DialogContext';
 import { AssetDetailModal } from './components/details/AssetDetailModal';
 import { ItemQuickModal } from './components/details/ItemQuickModal';
 import { OrderQuickModal } from './components/details/OrderQuickModal';
@@ -89,7 +90,9 @@ export const App: React.FC = () => {
     <NavigationProvider>
       <EntityDetailProvider>
         <ContextMenuProvider>
-          <AppContent />
+          <DialogProvider>
+            <AppContent />
+          </DialogProvider>
         </ContextMenuProvider>
       </EntityDetailProvider>
     </NavigationProvider>

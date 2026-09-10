@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Invoice } from '../../../types';
-import { api } from '../../../lib/api';
+import { api, getAccessToken } from '../../../lib/api';
 import { useI18n } from '../../../i18n/useI18n';
 import { X, Download, FileText, Loader2, ExternalLink } from 'lucide-react';
 
@@ -20,17 +20,23 @@ export const POInvoicePreviewModal: React.FC<POInvoicePreviewModalProps> = ({
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !invoice || !invoice.file_type) {
+    if (!isOpen || !invoice) {
       setXmlContent(null);
       return;
     }
 
-    const ext = invoice.file_type.toLowerCase();
-    if (ext.includes('xml')) {
+    const fileExt = (invoice.file_type || invoice.file_name || invoice.attachment_file_path || '').toLowerCase();
+    if (fileExt.includes('xml')) {
       setLoading(true);
       const url = api.getInvoiceFileUrl(invoice.id);
-      fetch(url)
-        .then((res) => res.text())
+      const token = getAccessToken();
+      fetch(url, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.text();
+        })
         .then((text) => setXmlContent(text))
         .catch(() => setXmlContent('Failed to load XML content'))
         .finally(() => setLoading(false));
@@ -42,7 +48,7 @@ export const POInvoicePreviewModal: React.FC<POInvoicePreviewModalProps> = ({
   if (!isOpen || !invoice) return null;
 
   const fileUrl = api.getInvoiceFileUrl(invoice.id);
-  const ext = (invoice.file_type || '').toLowerCase();
+  const ext = (invoice.file_type || invoice.file_name || invoice.attachment_file_path || '').toLowerCase();
   const isPdf = ext.includes('pdf');
   const isXml = ext.includes('xml');
   const isImage = ext.includes('jpg') || ext.includes('jpeg') || ext.includes('png') || ext.includes('webp');

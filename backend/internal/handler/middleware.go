@@ -25,13 +25,20 @@ func NewMiddleware(authService *service.AuthService) *Middleware {
 
 func (m *Middleware) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var tokenString string
 		authHeader := r.Header.Get("Authorization")
-		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
+		if strings.HasPrefix(authHeader, "Bearer ") {
+			tokenString = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
+		}
+		if tokenString == "" {
+			tokenString = strings.TrimSpace(r.URL.Query().Get("token"))
+		}
+
+		if tokenString == "" {
 			Error(w, domain.ErrUnauthorized)
 			return
 		}
 
-		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
 		claims, err := m.authService.ValidateAccessToken(tokenString)
 		if err != nil {
 			Error(w, domain.ErrUnauthorized)

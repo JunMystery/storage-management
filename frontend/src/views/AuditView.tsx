@@ -8,6 +8,7 @@ import { StartAuditModal } from '../components/audit/StartAuditModal';
 import { AuditSessionsGrid } from '../components/audit/AuditSessionsGrid';
 import { useI18n } from '../i18n/useI18n';
 import { useAuth } from '../context/AuthContext';
+import { dialog } from '../context/DialogContext';
 
 const AUDIT_SEARCH_EXTRACTORS = [
   (a: CycleCount) => a.count_number,
@@ -116,7 +117,7 @@ export const AuditView: React.FC = () => {
       }
       loadData();
     } catch (err: any) {
-      alert(err?.message || 'Delete failed');
+      dialog.alert(err?.message || 'Delete failed', 'error');
     }
   };
 

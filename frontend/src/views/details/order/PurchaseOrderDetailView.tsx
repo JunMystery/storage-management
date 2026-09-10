@@ -13,6 +13,7 @@ import { PurchaseOrderAuditTab } from './PurchaseOrderAuditTab';
 import { ConfirmDeliveryModal } from '../../../components/procurement/ConfirmDeliveryModal';
 import { Boxes, FileText, History, Printer, PackagePlus } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
+import { dialog } from '../../../context/DialogContext';
 
 interface PurchaseOrderDetailViewProps {
   order: Order;
@@ -88,9 +89,9 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
       });
       setCurrentOrder(updated);
       onUpdateOrder?.(updated);
-      alert(t('procurement.draftSavedSuccess'));
+      dialog.alert(t('procurement.draftSavedSuccess'), 'success');
     } catch (err: any) {
-      alert(err?.message || 'Failed to save draft');
+      dialog.alert(err?.message || 'Failed to save draft', 'error');
     } finally {
       setIsSavingDraft(false);
     }
@@ -103,9 +104,9 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
       setCurrentOrder(updated);
       onUpdateOrder?.(updated);
       setIsDeliveryModalOpen(false);
-      alert(t('procurement.deliveryConfirmedSuccess'));
+      dialog.alert(t('procurement.deliveryConfirmedSuccess'), 'success');
     } catch (err: any) {
-      alert(err?.message || 'Failed to confirm delivery');
+      dialog.alert(err?.message || 'Failed to confirm delivery', 'error');
     } finally {
       setIsSubmittingDelivery(false);
     }
@@ -113,14 +114,14 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
 
   const handleCancelOrder = async (ord: Order) => {
     const promptMsg = `${t('procurement.cancelOrderConfirm')} (${ord.order_number})\n${t('procurement.cancelReasonPrompt')}`;
-    const reason = window.prompt(promptMsg);
+    const reason = await dialog.prompt(promptMsg);
     if (reason === null) return;
     try {
       const updated = await api.cancelOrder(ord.id, reason || undefined);
       setCurrentOrder(updated);
       onUpdateOrder?.(updated);
     } catch (err: any) {
-      alert(err?.message || 'Failed to cancel order');
+      dialog.alert(err?.message || 'Failed to cancel order', 'error');
     }
   };
 

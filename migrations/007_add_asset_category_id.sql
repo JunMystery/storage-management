@@ -1,6 +1,8 @@
 -- 007_add_asset_category_id.sql
 -- Link Hardware Assets to Product Category Taxonomy
 
+ALTER TABLE assets ADD COLUMN category_id VARCHAR(36) REFERENCES categories(id) ON DELETE SET NULL;
+
 CREATE INDEX IF NOT EXISTS idx_assets_category_id ON assets(category_id);
 
 -- Backfill existing hardware assets with initial category taxonomy mappings
