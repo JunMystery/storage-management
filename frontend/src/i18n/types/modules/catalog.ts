@@ -43,4 +43,24 @@ export interface CatalogTranslations {
   batchParseError: string;
   batchRowsParsed: string;
   immutableSkuNotice: string;
+  hardwareSpecs: string;
+  modelSpecifications: string;
+  modelSpecificationsHelp: string;
+  addSpecField: string;
+  noSpecsConfigured: string;
+  specNamePlaceholder: string;
+  specValuePlaceholder: string;
+  presetBadge: string;
+  skuPlaceholderHardware: string;
+  skuPlaceholderConsumable: string;
+  namePlaceholderHardware: string;
+  namePlaceholderConsumable: string;
+  manufacturerPlaceholder: string;
+  modelNamePlaceholder: string;
+  deviceTypePlaceholder: string;
+  uomPlaceholder: string;
+  depthLabel: string;
+  fullDepthOption: string;
+  halfDepthOption: string;
+  depthPlaceholder: string;
 }

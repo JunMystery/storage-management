@@ -81,6 +81,7 @@ func (h *LocationHandler) Update(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name          string `json:"name"`
 		LocationType  string `json:"location_type"`
+		Aisle         string `json:"aisle"`
 		CapacityTotal int    `json:"capacity_total"`
 		MetadataJSON  string `json:"metadata_json"`
 	}
@@ -89,7 +90,7 @@ func (h *LocationHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loc, err := h.locService.UpdateLocation(r.Context(), id, req.Name, req.LocationType, req.CapacityTotal, req.MetadataJSON)
+	loc, err := h.locService.UpdateLocation(r.Context(), id, req.Name, req.LocationType, req.Aisle, req.CapacityTotal, req.MetadataJSON)
 	if err != nil {
 		Error(w, err)
 		return

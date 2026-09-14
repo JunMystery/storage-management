@@ -2,6 +2,7 @@ import React from 'react';
 import { ComboBox } from '../common/ComboBox';
 import { DEVICE_TYPE_OPTIONS } from './catalogConstants';
 import { useI18n } from '../../i18n/useI18n';
+import { DynamicSpecsEditor, PresetFieldItem } from '../common/DynamicSpecsEditor';
 
 export interface HardwareModelFieldsProps {
   manufacturer: string;
@@ -14,8 +15,11 @@ export interface HardwareModelFieldsProps {
   setFormFactorU: (val: number) => void;
   powerWatts: number;
   setPowerWatts: (val: number) => void;
+  isFullDepth?: boolean;
+  setIsFullDepth?: (val: boolean) => void;
   specsTemplate: string;
   setSpecsTemplate: (val: string) => void;
+  presetFields?: Array<PresetFieldItem | string>;
 }
 
 export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
@@ -29,8 +33,11 @@ export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
   setFormFactorU,
   powerWatts,
   setPowerWatts,
+  isFullDepth = true,
+  setIsFullDepth,
   specsTemplate,
   setSpecsTemplate,
+  presetFields = [],
 }) => {
   const { t } = useI18n();
 
@@ -46,7 +53,7 @@ export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
             required
             value={manufacturer}
             onChange={(e) => setManufacturer(e.target.value)}
-            placeholder="e.g. Dell, Cisco, Supermicro"
+            placeholder={t('catalog.manufacturerPlaceholder')}
             className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-sky-500"
           />
         </div>
@@ -59,13 +66,13 @@ export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
             required
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}
-            placeholder="e.g. PowerEdge R750"
+            placeholder={t('catalog.modelNamePlaceholder')}
             className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-sky-500"
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
           <label className="block text-[11px] font-medium text-slate-300 mb-1">
             {t('modules.inventory.deviceType')} *
@@ -74,7 +81,7 @@ export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
             options={DEVICE_TYPE_OPTIONS}
             value={deviceType}
             onChange={setDeviceType}
-            placeholder="Select type"
+            placeholder={t('catalog.deviceTypePlaceholder')}
           />
         </div>
         <div>
@@ -102,18 +109,31 @@ export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
             className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-sky-500 font-mono"
           />
         </div>
+        <div>
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
+            {t('catalog.depthLabel')}
+          </label>
+          <ComboBox
+            options={[
+              { value: 'true', label: t('catalog.fullDepthOption') },
+              { value: 'false', label: t('catalog.halfDepthOption') },
+            ]}
+            value={isFullDepth ? 'true' : 'false'}
+            onChange={(val) => setIsFullDepth && setIsFullDepth(val === 'true')}
+            placeholder={t('catalog.depthPlaceholder')}
+            searchable={false}
+          />
+        </div>
       </div>
 
-      <div>
-        <label className="block text-[11px] font-medium text-slate-300 mb-1">
-          {t('modules.inventory.specsTemplate')} (JSON/Text)
-        </label>
-        <textarea
-          rows={2}
-          value={specsTemplate}
-          onChange={(e) => setSpecsTemplate(e.target.value)}
-          placeholder='{"cpu": "2x Xeon Gold", "ram_slots": 32, "nic_ports": 4}'
-          className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+      {/* Dynamic Specs Form Editor - Replaces Raw JSON Textarea */}
+      <div className="pt-2 border-t border-border/60">
+        <DynamicSpecsEditor
+          specsJson={specsTemplate}
+          onChange={setSpecsTemplate}
+          presetFields={presetFields}
+          label={t('catalog.modelSpecifications')}
+          helperText={t('catalog.modelSpecificationsHelp')}
         />
       </div>
     </div>

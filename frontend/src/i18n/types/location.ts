@@ -140,4 +140,25 @@ export interface LocationTranslations {
   recentEquipment: string;
   unassignedAssetsCount: string;
   totalSpatialNodes: string;
+  aisle: string;
+  aisles: string;
+  unassignedAisle: string;
+  roomAisleMatrixTitle: string;
+  racksInAisle: string;
+  fullDepth: string;
+  halfDepth: string;
+  depthType: string;
+  fullDepthDesc: string;
+  halfDepthDesc: string;
+  zeroU: string;
+  zeroULeft: string;
+  zeroURight: string;
+  zeroUBays: string;
+  reserveSlot: string;
+  reserveSlotTitle: string;
+  reservedBadge: string;
+  reservedForProject: string;
+  assignedProject: string;
+  assignedProjectPlaceholder: string;
+  reserveSuccess: string;
 }

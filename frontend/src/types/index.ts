@@ -27,6 +27,7 @@ export interface Location {
   parent_id?: string;
   name: string;
   location_type: string;
+  aisle?: string;
   code?: string;
   barcode?: string;
   level_depth: number;
@@ -71,7 +72,8 @@ export interface Asset {
   location_id?: string;
   rack_unit_start?: number;
   rack_unit_height: number;
-  rack_face: 'front' | 'rear' | 'both';
+  rack_face: 'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right';
+  is_full_depth?: boolean;
   specs_json?: string;
   power_watts: number;
   status: AssetStatus;
@@ -83,6 +85,16 @@ export interface Asset {
   assigned_owner?: string;
   notes?: string;
   created_at: string;
+}
+
+export interface ReserveRackSlotPayload {
+  rack_location_id: string;
+  rack_unit_start: number;
+  rack_unit_height: number;
+  rack_face?: 'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right';
+  is_full_depth?: boolean;
+  assigned_project: string;
+  notes?: string;
 }
 
 export * from './catalog';
@@ -105,6 +117,7 @@ export interface Item {
   device_type?: string;
   form_factor_u?: number;
   power_watts?: number;
+  is_full_depth?: boolean;
   specs_template?: string;
   min_stock_alert: number;
   max_stock_level: number;

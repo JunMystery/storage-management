@@ -19,16 +19,34 @@ func NewLocationRepo(db *DB) *LocationRepo {
 	return &LocationRepo{db: db}
 }
 
+const locationSelectFields = `id, parent_id, name, location_type, COALESCE(aisle, ''), COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at`
+
+func (r *LocationRepo) scanLocation(scanner interface{ Scan(...any) error }) (*domain.Location, error) {
+	var l domain.Location
+	err := scanner.Scan(
+		&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Aisle, &l.Code, &l.Barcode,
+		&l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath,
+		&l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, domain.ErrNotFound
+		}
+		return nil, err
+	}
+	return &l, nil
+}
+
 func (r *LocationRepo) Create(ctx context.Context, l *domain.Location) error {
 	query := `
-		INSERT INTO locations (id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO locations (id, parent_id, name, location_type, aisle, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	l.CreatedAt = now
 	l.UpdatedAt = now
 	_, err := r.db.ExecContext(ctx, query,
-		l.ID, l.ParentID, l.Name, l.LocationType, l.Code, l.Barcode,
+		l.ID, l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
 		l.LevelDepth, l.SortOrder, l.IDPath, l.NamePath,
 		l.CapacityTotal, l.CapacityUsed, l.MetadataJSON, l.IsActive, l.CreatedAt, l.UpdatedAt,
 	)
@@ -36,47 +54,23 @@ func (r *LocationRepo) Create(ctx context.Context, l *domain.Location) error {
 }
 
 func (r *LocationRepo) GetByID(ctx context.Context, id string) (*domain.Location, error) {
-	query := `
-		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
-		FROM locations WHERE id = ?
-	`
-	var l domain.Location
-	err := r.db.QueryRowContext(ctx, query, id).Scan(
-		&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Code, &l.Barcode,
-		&l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath,
-		&l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt,
-	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, domain.ErrNotFound
-	}
-	return &l, err
+	query := `SELECT ` + locationSelectFields + ` FROM locations WHERE id = ?`
+	return r.scanLocation(r.db.QueryRowContext(ctx, query, id))
 }
 
 func (r *LocationRepo) GetByBarcode(ctx context.Context, barcode string) (*domain.Location, error) {
-	query := `
-		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
-		FROM locations WHERE barcode = ? OR id = ?
-	`
-	var l domain.Location
-	err := r.db.QueryRowContext(ctx, query, barcode, barcode).Scan(
-		&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Code, &l.Barcode,
-		&l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath,
-		&l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt,
-	)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, domain.ErrNotFound
-	}
-	return &l, err
+	query := `SELECT ` + locationSelectFields + ` FROM locations WHERE barcode = ? OR id = ?`
+	return r.scanLocation(r.db.QueryRowContext(ctx, query, barcode, barcode))
 }
 
 func (r *LocationRepo) ListChildren(ctx context.Context, parentID *string) ([]domain.Location, error) {
 	var rows *sql.Rows
 	var err error
 	if parentID == nil {
-		query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort_order ASC, name ASC`
+		query := `SELECT ` + locationSelectFields + ` FROM locations WHERE parent_id IS NULL AND is_active = 1 ORDER BY sort_order ASC, name ASC`
 		rows, err = r.db.QueryContext(ctx, query)
 	} else {
-		query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order ASC, name ASC`
+		query := `SELECT ` + locationSelectFields + ` FROM locations WHERE parent_id = ? AND is_active = 1 ORDER BY sort_order ASC, name ASC`
 		rows, err = r.db.QueryContext(ctx, query, *parentID)
 	}
 	if err != nil {
@@ -86,17 +80,17 @@ func (r *LocationRepo) ListChildren(ctx context.Context, parentID *string) ([]do
 
 	var list []domain.Location
 	for rows.Next() {
-		var l domain.Location
-		if err := rows.Scan(&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Code, &l.Barcode, &l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath, &l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		l, err := r.scanLocation(rows)
+		if err != nil {
 			return nil, err
 		}
-		list = append(list, l)
+		list = append(list, *l)
 	}
 	return list, nil
 }
 
 func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
-	query := `SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at FROM locations WHERE is_active = 1 ORDER BY id_path ASC`
+	query := `SELECT ` + locationSelectFields + ` FROM locations WHERE is_active = 1 ORDER BY id_path ASC`
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
@@ -105,11 +99,11 @@ func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
 
 	var list []domain.Location
 	for rows.Next() {
-		var l domain.Location
-		if err := rows.Scan(&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Code, &l.Barcode, &l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath, &l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		l, err := r.scanLocation(rows)
+		if err != nil {
 			return nil, err
 		}
-		list = append(list, l)
+		list = append(list, *l)
 	}
 	return list, nil
 }
@@ -117,12 +111,12 @@ func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
 func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Location, error) {
 	likePattern := "%" + queryStr + "%"
 	query := `
-		SELECT id, parent_id, name, location_type, COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at
+		SELECT ` + locationSelectFields + `
 		FROM locations
-		WHERE name LIKE ? OR name_path LIKE ? OR barcode LIKE ? OR code LIKE ?
+		WHERE name LIKE ? OR name_path LIKE ? OR barcode LIKE ? OR code LIKE ? OR aisle LIKE ?
 		ORDER BY level_depth ASC, sort_order ASC LIMIT 50
 	`
-	rows, err := r.db.QueryContext(ctx, query, likePattern, likePattern, likePattern, likePattern)
+	rows, err := r.db.QueryContext(ctx, query, likePattern, likePattern, likePattern, likePattern, likePattern)
 	if err != nil {
 		return nil, err
 	}
@@ -130,11 +124,11 @@ func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Lo
 
 	var list []domain.Location
 	for rows.Next() {
-		var l domain.Location
-		if err := rows.Scan(&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Code, &l.Barcode, &l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath, &l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt); err != nil {
+		l, err := r.scanLocation(rows)
+		if err != nil {
 			return nil, err
 		}
-		list = append(list, l)
+		list = append(list, *l)
 	}
 	return list, nil
 }
@@ -142,12 +136,12 @@ func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Lo
 func (r *LocationRepo) Update(ctx context.Context, l *domain.Location) error {
 	query := `
 		UPDATE locations
-		SET parent_id = ?, name = ?, location_type = ?, code = ?, barcode = ?, level_depth = ?, sort_order = ?, id_path = ?, name_path = ?, capacity_total = ?, capacity_used = ?, metadata_json = ?, is_active = ?, updated_at = ?
+		SET parent_id = ?, name = ?, location_type = ?, aisle = ?, code = ?, barcode = ?, level_depth = ?, sort_order = ?, id_path = ?, name_path = ?, capacity_total = ?, capacity_used = ?, metadata_json = ?, is_active = ?, updated_at = ?
 		WHERE id = ?
 	`
 	l.UpdatedAt = time.Now().UTC()
 	_, err := r.db.ExecContext(ctx, query,
-		l.ParentID, l.Name, l.LocationType, l.Code, l.Barcode,
+		l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
 		l.LevelDepth, l.SortOrder, l.IDPath, l.NamePath,
 		l.CapacityTotal, l.CapacityUsed, l.MetadataJSON, l.IsActive, l.UpdatedAt, l.ID,
 	)
@@ -155,7 +149,6 @@ func (r *LocationRepo) Update(ctx context.Context, l *domain.Location) error {
 }
 
 func (r *LocationRepo) Delete(ctx context.Context, id string) error {
-	// 1. Read location hierarchy before acquiring transaction connection
 	loc, err := r.GetByID(ctx, id)
 	if err != nil && !errors.Is(err, domain.ErrNotFound) {
 		return err
@@ -167,7 +160,6 @@ func (r *LocationRepo) Delete(ctx context.Context, id string) error {
 	}
 	defer tx.Rollback()
 
-	// Data Integrity: Reset any assets residing in this location or child locations to in_stock
 	if loc != nil {
 		resetQuery := `
 			UPDATE assets

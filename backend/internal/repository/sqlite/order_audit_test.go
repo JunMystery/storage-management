@@ -148,7 +148,7 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 	// 3. Test Cycle Count Creation & Scan Recording
 	cc := &domain.CycleCount{
 		CountNumber:      "AUD-2026-001",
-		TargetLocationID: locID,
+		TargetLocationID: &locID,
 		Status:           domain.CycleCountStatusInProgress,
 		AuditedByUserID:  userID,
 		Items: []domain.CycleCountItem{
@@ -165,7 +165,7 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 		t.Fatalf("failed to create cycle count: %v", err)
 	}
 
-	if err := auditRepo.RecordScan(ctx, cc.ID, &assetID, nil, 1, "Verified on rack"); err != nil {
+	if err := auditRepo.RecordScan(ctx, cc.ID, &assetID, nil, nil, 1, "Verified on rack"); err != nil {
 		t.Fatalf("failed to record scan: %v", err)
 	}
 

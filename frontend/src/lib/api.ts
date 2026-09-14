@@ -145,15 +145,20 @@ export const api = {
         reason: req.reason,
       }),
     }),
-  mountAsset: (id: string, req: { rack_location_id: string; rack_unit_start: number; rack_face?: string }) =>
+  mountAsset: (id: string, req: { rack_location_id: string; rack_unit_start: number; rack_face?: string; is_full_depth?: boolean }) =>
     request<import('../types').Asset>(`/api/v1/assets/${id}/mount`, {
       method: 'POST',
       body: JSON.stringify(req),
     }),
-  shiftAssetInRack: (id: string, req: { rack_unit_start: number; rack_unit_height?: number; rack_face?: string }) =>
+  shiftAssetInRack: (id: string, req: { rack_unit_start: number; rack_unit_height?: number; rack_face?: string; is_full_depth?: boolean }) =>
     request<import('../types').Asset>(`/api/v1/assets/${id}/shift`, {
       method: 'POST',
       body: JSON.stringify(req),
+    }),
+  reserveRackSlot: (payload: import('../types').ReserveRackSlotPayload) =>
+    request<import('../types').Asset>('/api/v1/assets/reserve', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   bulkCreateAssets: (items: Array<Partial<import('../types').Asset>>) =>
     request<import('../types').Asset[]>('/api/v1/assets/bulk', {

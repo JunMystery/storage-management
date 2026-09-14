@@ -4,6 +4,7 @@ import { useI18n } from '../i18n/useI18n';
 import { api } from '../lib/api';
 import { RackTelemetryBar } from './location/RackTelemetryBar';
 import { RackFaceCanvas } from './location/RackFaceCanvas';
+import { RackZeroUCanvas } from './location/RackZeroUCanvas';
 import {
   Lock,
   Unlock,
@@ -19,6 +20,7 @@ interface RackElevationProps {
   assets: Asset[];
   onSelectAsset: (asset: Asset) => void;
   onMountSlot?: (uSlot: number) => void;
+  onMountZeroU?: (side: 'left' | 'right') => void;
   onOpenShiftModal?: (asset: Asset) => void;
   onRefresh?: () => void;
 }
@@ -28,6 +30,7 @@ export const RackElevation: React.FC<RackElevationProps> = ({
   assets,
   onSelectAsset,
   onMountSlot,
+  onMountZeroU,
   onOpenShiftModal,
   onRefresh,
 }) => {
@@ -198,56 +201,76 @@ export const RackElevation: React.FC<RackElevationProps> = ({
 
       {/* 2D Elevation Canvas */}
       <div className="flex-1 overflow-y-auto pr-1">
-        {selectedView === 'split' ? (
-          <div className="flex flex-col md:flex-row gap-4">
-            <RackFaceCanvas
-              face="front"
-              totalU={totalU}
-              uSlots={uSlots}
-              assets={assets}
-              filteredAssetIds={filteredAssetIds}
-              quickShiftAsset={quickShiftAsset}
-              isEditMode={isEditMode}
-              isShifting={isShifting}
-              onSelectAsset={onSelectAsset}
-              onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
-              onOpenShiftModal={onOpenShiftModal}
-              onQuickSlotMove={handleQuickSlotMove}
-              onMountSlot={onMountSlot}
-            />
-            <RackFaceCanvas
-              face="rear"
-              totalU={totalU}
-              uSlots={uSlots}
-              assets={assets}
-              filteredAssetIds={filteredAssetIds}
-              quickShiftAsset={quickShiftAsset}
-              isEditMode={isEditMode}
-              isShifting={isShifting}
-              onSelectAsset={onSelectAsset}
-              onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
-              onOpenShiftModal={onOpenShiftModal}
-              onQuickSlotMove={handleQuickSlotMove}
-              onMountSlot={onMountSlot}
-            />
-          </div>
-        ) : (
-          <RackFaceCanvas
-            face={selectedView}
-            totalU={totalU}
-            uSlots={uSlots}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch">
+          <RackZeroUCanvas
+            side="left"
             assets={assets}
-            filteredAssetIds={filteredAssetIds}
-            quickShiftAsset={quickShiftAsset}
             isEditMode={isEditMode}
-            isShifting={isShifting}
             onSelectAsset={onSelectAsset}
-            onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
-            onOpenShiftModal={onOpenShiftModal}
-            onQuickSlotMove={handleQuickSlotMove}
-            onMountSlot={onMountSlot}
+            onMountZeroU={(side) => onMountZeroU && onMountZeroU(side)}
           />
-        )}
+
+          <div className="flex-1 w-full min-w-0">
+            {selectedView === 'split' ? (
+              <div className="flex flex-col md:flex-row gap-4">
+                <RackFaceCanvas
+                  face="front"
+                  totalU={totalU}
+                  uSlots={uSlots}
+                  assets={assets}
+                  filteredAssetIds={filteredAssetIds}
+                  quickShiftAsset={quickShiftAsset}
+                  isEditMode={isEditMode}
+                  isShifting={isShifting}
+                  onSelectAsset={onSelectAsset}
+                  onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
+                  onOpenShiftModal={onOpenShiftModal}
+                  onQuickSlotMove={handleQuickSlotMove}
+                  onMountSlot={onMountSlot}
+                />
+                <RackFaceCanvas
+                  face="rear"
+                  totalU={totalU}
+                  uSlots={uSlots}
+                  assets={assets}
+                  filteredAssetIds={filteredAssetIds}
+                  quickShiftAsset={quickShiftAsset}
+                  isEditMode={isEditMode}
+                  isShifting={isShifting}
+                  onSelectAsset={onSelectAsset}
+                  onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
+                  onOpenShiftModal={onOpenShiftModal}
+                  onQuickSlotMove={handleQuickSlotMove}
+                  onMountSlot={onMountSlot}
+                />
+              </div>
+            ) : (
+              <RackFaceCanvas
+                face={selectedView}
+                totalU={totalU}
+                uSlots={uSlots}
+                assets={assets}
+                filteredAssetIds={filteredAssetIds}
+                quickShiftAsset={quickShiftAsset}
+                isEditMode={isEditMode}
+                isShifting={isShifting}
+                onSelectAsset={onSelectAsset}
+                onQuickShiftToggle={(a) => setQuickShiftAsset(quickShiftAsset?.id === a.id ? null : a)}
+                onOpenShiftModal={onOpenShiftModal}
+                onQuickSlotMove={handleQuickSlotMove}
+                onMountSlot={onMountSlot}
+              />
+            )}
+          </div>
+
+          <RackZeroUCanvas
+            side="right"
+            assets={assets}
+            isEditMode={isEditMode}
+            onSelectAsset={onSelectAsset}
+            onMountZeroU={(side) => onMountZeroU && onMountZeroU(side)}
+          />
+        </div>
       </div>
     </div>
   );

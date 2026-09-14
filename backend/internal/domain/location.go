@@ -23,6 +23,7 @@ type Location struct {
 	ParentID      *string   `json:"parent_id,omitempty"`
 	Name          string    `json:"name"`
 	LocationType  string    `json:"location_type"`
+	Aisle         string    `json:"aisle,omitempty"`
 	Code          string    `json:"code,omitempty"`
 	Barcode       string    `json:"barcode,omitempty"`
 	LevelDepth    int       `json:"level_depth"`

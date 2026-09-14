@@ -22,6 +22,7 @@ type Item struct {
 	DeviceType           *string   `json:"device_type,omitempty"`
 	FormFactorU          int       `json:"form_factor_u"`
 	PowerWatts           int       `json:"power_watts"`
+	IsFullDepth          bool      `json:"is_full_depth"`
 	SpecsTemplate        *string   `json:"specs_template,omitempty"`
 	CustomAttributesJSON *string   `json:"custom_attributes_json,omitempty"`
 	MinStockAlert        float64   `json:"min_stock_alert"`

@@ -9,10 +9,10 @@ RUN npm run build
 # Stage 2: Build Backend Standalone Binary
 FROM golang:1.22-alpine AS backend-builder
 WORKDIR /app/backend
-COPY backend/go.mod ./
+COPY backend/go.mod backend/go.sum* ./
+RUN go mod download
 COPY backend/ ./
 COPY --from=frontend-builder /app/frontend/dist/ ./internal/web/dist/
-RUN go mod tidy
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /app/storage-app ./cmd/server
 
 # Stage 3: Runtime Container

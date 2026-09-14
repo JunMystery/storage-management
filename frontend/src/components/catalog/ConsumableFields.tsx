@@ -33,7 +33,7 @@ export const ConsumableFields: React.FC<ConsumableFieldsProps> = ({
             options={UOM_OPTIONS}
             value={unitOfMeasure}
             onChange={setUnitOfMeasure}
-            placeholder="Unit of measure"
+            placeholder={t('catalog.uomPlaceholder')}
           />
         </div>
         <div>

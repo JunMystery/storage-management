@@ -17,6 +17,8 @@ interface LocationModalsHostProps {
   mountAssetTarget: Asset | null;
   selectedLocation: Location | null;
   mountSlot: number;
+  mountFace?: 'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right';
+  mountMode?: 'mount' | 'reserve';
   onCloseMountModal: () => void;
   onMountSuccess: () => void;
 
@@ -44,6 +46,8 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
   mountAssetTarget,
   selectedLocation,
   mountSlot,
+  mountFace,
+  mountMode,
   onCloseMountModal,
   onMountSuccess,
 
@@ -75,6 +79,8 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
           initialAsset={mountAssetTarget}
           targetRack={selectedLocation?.location_type === 'rack' ? selectedLocation : null}
           initialUSlot={mountSlot}
+          initialFace={mountFace}
+          initialMode={mountMode}
           locationsList={locations}
           onClose={onCloseMountModal}
           onSuccess={onMountSuccess}

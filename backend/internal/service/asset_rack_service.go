@@ -9,7 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, rackLocationID string, uStart int, rackFace string, performedBy string) (*domain.Asset, error) {
+
+func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, rackLocationID string, uStart int, rackFace string, isFullDepth bool, performedBy string) (*domain.Asset, error) {
 	asset, err := s.assetRepo.GetByID(ctx, assetID)
 	if err != nil {
 		return nil, err
@@ -20,16 +21,19 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 		return nil, fmt.Errorf("target rack location not found: %w", err)
 	}
 
-	if uStart < 1 || (uStart+asset.RackUnitHeight-1) > rack.CapacityTotal {
-		return nil, domain.ErrOutOfBounds
-	}
-
 	face := rackFace
 	if face == "" {
 		face = "front"
 	}
 
-	collisions, err := s.assetRepo.GetRackCollisions(ctx, rackLocationID, assetID, uStart, asset.RackUnitHeight, face)
+	isZeroU := face == domain.RackFaceZeroULeft || face == domain.RackFaceZeroURight
+	if !isZeroU {
+		if uStart < 1 || (uStart+asset.RackUnitHeight-1) > rack.CapacityTotal {
+			return nil, domain.ErrOutOfBounds
+		}
+	}
+
+	collisions, err := s.assetRepo.GetRackCollisions(ctx, rackLocationID, assetID, uStart, asset.RackUnitHeight, face, isFullDepth)
 	if err != nil {
 		return nil, err
 	}
@@ -41,10 +45,16 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 	asset.LocationID = &rackLocationID
 	asset.RackUnitStart = &uStart
 	asset.RackFace = face
+	asset.IsFullDepth = isFullDepth
 	asset.Status = domain.AssetStatusDeployed
 
 	if err := s.assetRepo.Update(ctx, asset); err != nil {
 		return nil, err
+	}
+
+	depthDesc := "half-depth"
+	if isFullDepth {
+		depthDesc = "full-depth"
 	}
 
 	if err := s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
@@ -55,7 +65,7 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 		DestLocationID:   &rackLocationID,
 		Quantity:         1,
 		PerformedBy:      performedBy,
-		Notes:            fmt.Sprintf("Mounted into %s at U%d (%s face)", rack.Name, uStart, face),
+		Notes:            fmt.Sprintf("Mounted into %s at U%d (%s face, %s)", rack.Name, uStart, face, depthDesc),
 		Timestamp:        time.Now().UTC(),
 	}); err != nil {
 		return nil, fmt.Errorf("failed to record movement ledger: %w", err)
@@ -63,6 +73,7 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 
 	return asset, nil
 }
+
 
 func (s *AssetService) UnmountAsset(ctx context.Context, assetID string, targetStagingLocationID *string, performedBy string) (*domain.Asset, error) {
 	asset, err := s.assetRepo.GetByID(ctx, assetID)
@@ -73,6 +84,13 @@ func (s *AssetService) UnmountAsset(ctx context.Context, assetID string, targetS
 	oldLocationID := asset.LocationID
 	asset.LocationID = targetStagingLocationID
 	asset.RackUnitStart = nil
+	if asset.Status == domain.AssetStatusReserved {
+		if err := s.assetRepo.Delete(ctx, assetID); err != nil {
+			return nil, err
+		}
+		return asset, nil
+	}
+
 	asset.Status = domain.AssetStatusInStock
 
 	if err := s.assetRepo.Update(ctx, asset); err != nil {
@@ -104,7 +122,7 @@ func (s *AssetService) RelocateAsset(ctx context.Context, assetID string, destLo
 
 	oldLocationID := asset.LocationID
 	asset.LocationID = &destLocationID
-	asset.RackUnitStart = nil // Reset U coordinate if relocated between rooms/shelves
+	asset.RackUnitStart = nil
 
 	if err := s.assetRepo.Update(ctx, asset); err != nil {
 		return nil, err
@@ -127,7 +145,7 @@ func (s *AssetService) RelocateAsset(ctx context.Context, assetID string, destLo
 	return asset, nil
 }
 
-func (s *AssetService) ShiftAssetInRack(ctx context.Context, assetID string, uStart int, uHeight int, rackFace string, performedBy string) (*domain.Asset, error) {
+func (s *AssetService) ShiftAssetInRack(ctx context.Context, assetID string, uStart int, uHeight int, rackFace string, isFullDepth *bool, performedBy string) (*domain.Asset, error) {
 	asset, err := s.assetRepo.GetByID(ctx, assetID)
 	if err != nil {
 		return nil, err
@@ -156,11 +174,19 @@ func (s *AssetService) ShiftAssetInRack(ctx context.Context, assetID string, uSt
 		face = "front"
 	}
 
-	if uStart < 1 || (uStart+height-1) > rack.CapacityTotal {
-		return nil, domain.ErrOutOfBounds
+	fullDepth := asset.IsFullDepth
+	if isFullDepth != nil {
+		fullDepth = *isFullDepth
 	}
 
-	collisions, err := s.assetRepo.GetRackCollisions(ctx, rackLocationID, assetID, uStart, height, face)
+	isZeroU := face == domain.RackFaceZeroULeft || face == domain.RackFaceZeroURight
+	if !isZeroU {
+		if uStart < 1 || (uStart+height-1) > rack.CapacityTotal {
+			return nil, domain.ErrOutOfBounds
+		}
+	}
+
+	collisions, err := s.assetRepo.GetRackCollisions(ctx, rackLocationID, assetID, uStart, height, face, fullDepth)
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +202,10 @@ func (s *AssetService) ShiftAssetInRack(ctx context.Context, assetID string, uSt
 	asset.RackUnitStart = &uStart
 	asset.RackUnitHeight = height
 	asset.RackFace = face
-	asset.Status = domain.AssetStatusDeployed
+	asset.IsFullDepth = fullDepth
+	if asset.Status != domain.AssetStatusReserved {
+		asset.Status = domain.AssetStatusDeployed
+	}
 
 	if err := s.assetRepo.Update(ctx, asset); err != nil {
 		return nil, err
@@ -198,4 +227,3 @@ func (s *AssetService) ShiftAssetInRack(ctx context.Context, assetID string, uSt
 
 	return asset, nil
 }
-

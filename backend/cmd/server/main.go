@@ -44,21 +44,6 @@ func main() {
 	if migrationDir != "" {
 		schemaFiles := []string{
 			"001_initial_schema.sql",
-			"003_add_asset_statuses.sql",
-			"004_continuous_uom_and_spools.sql",
-			"005_catalog_hardware_models.sql",
-			"006_categories_taxonomy.sql",
-			"007_add_asset_category_id.sql",
-			"008_order_drafts_and_activities.sql",
-			"009_po_assets_serials.sql",
-			"010_order_currency.sql",
-			"011_system_virtual_staging.sql",
-			"012_upgrade_audit_system.sql",
-			"013_vendor_management.sql",
-			"014_audit_assignees.sql",
-			"015_deep_access_control.sql",
-			"016_procurement_vendor_invoices_many_to_many.sql",
-			"017_add_order_invoices_index.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -89,14 +74,7 @@ func main() {
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
 	userService := service.NewUserService(userRepo, authService)
 
-	// Ensure default administrator account exists (admin / admin123)
-	if count, _ := userRepo.Count(context.Background()); count == 0 {
-		if _, err := authService.SetupMasterAdmin(context.Background(), "admin", "admin@datacenter.local", "admin123", "System Administrator"); err == nil {
-			log.Println("Initialized default administrator account: username=admin, password=admin123")
-		}
-	}
-
-	// 5. Apply Demo Seed (with users available for FK resolution)
+	// 4. Apply Demo Seed (with users available for FK resolution)
 	seedFiles := []string{
 		"migrations/002_demo_data.sql",
 		"backend/migrations/002_demo_data.sql",
@@ -112,20 +90,18 @@ func main() {
 		}
 	}
 
-	// Ensure legacy/demo items have category_id mapped if missing
-	_, _ = db.ExecContext(context.Background(), `
-		UPDATE items SET category_id = 'cat-net-xcvr' WHERE category_id IS NULL AND (category = 'Transceivers' OR sku LIKE 'SFP%' OR sku LIKE 'QSFP%');
-		UPDATE items SET category_id = 'cat-net-cab' WHERE category_id IS NULL AND (category IN ('Copper Cables', 'Fiber Optics') OR sku LIKE 'CAB%');
-		UPDATE items SET category_id = 'cat-cmp-drv' WHERE category_id IS NULL AND (category = 'Storage Drives' OR sku LIKE 'SSD%');
-		UPDATE items SET category_id = 'cat-fac-pwr' WHERE category_id IS NULL AND (category IN ('Power & PDU', 'Hardware Mounting') OR sku LIKE 'C13%' OR sku LIKE 'CAGE%');
-		UPDATE items SET category_id = 'cat-net-sw' WHERE category_id IS NULL AND (category = 'Switch' OR sku LIKE '%SW%');
-		UPDATE items SET category_id = 'cat-cmp-srv' WHERE category_id IS NULL AND (category = 'Rackmount Server' OR sku LIKE '%R750%' OR sku LIKE '%DL380%');
-	`)
+	// Ensure default administrator account exists (admin / admin123) if no seed was applied
+	if count, _ := userRepo.Count(context.Background()); count == 0 {
+		if _, err := authService.SetupMasterAdmin(context.Background(), "admin", "admin@datacenter.local", "admin123", "System Administrator"); err == nil {
+			log.Println("Initialized default administrator account: username=admin, password=admin123")
+		}
+	}
 
 	locationService := service.NewLocationService(locRepo)
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
 	categoryService := service.NewCategoryService(categoryRepo)
 	consumableService := service.NewConsumableService(itemRepo, ledgerRepo)
+	itemCascadeService := service.NewItemCascadeService(assetRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo, activityRepo)
 	transferService := service.NewTransferService(orderRepo, assetRepo, itemRepo, locRepo, ledgerRepo)
@@ -141,6 +117,7 @@ func main() {
 		AssetService:       assetService,
 		CategoryService:    categoryService,
 		ConsumableService:  consumableService,
+		ItemCascadeService: itemCascadeService,
 		LedgerService:      ledgerService,
 		ProcurementService: procurementService,
 		TransferService:    transferService,

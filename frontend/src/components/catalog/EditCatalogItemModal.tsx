@@ -39,7 +39,9 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
   const [deviceType, setDeviceType] = useState('server');
   const [formFactorU, setFormFactorU] = useState<number>(1);
   const [powerWatts, setPowerWatts] = useState<number>(500);
+  const [isFullDepth, setIsFullDepth] = useState<boolean>(true);
   const [specsTemplate, setSpecsTemplate] = useState('');
+  const [categoryPresets, setCategoryPresets] = useState<any[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,6 +65,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
       setDeviceType(item.device_type || 'server');
       setFormFactorU(item.form_factor_u || 1);
       setPowerWatts(item.power_watts || 0);
+      setIsFullDepth(item.is_full_depth ?? true);
       setSpecsTemplate(item.specs_template || '');
       setError(null);
     }
@@ -96,6 +99,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
       device_type: isSerialized ? deviceType : undefined,
       form_factor_u: isSerialized ? formFactorU : undefined,
       power_watts: isSerialized ? powerWatts : undefined,
+      is_full_depth: isSerialized ? isFullDepth : undefined,
       specs_template: isSerialized && specsTemplate.trim() ? specsTemplate.trim() : undefined,
     };
 
@@ -116,7 +120,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={t('catalog.editTitle')}>
+    <Modal isOpen={isOpen} onClose={onClose} title={t('catalog.editTitle')} maxWidth="80vw">
       <form onSubmit={handleSubmit} className="space-y-3.5">
         {/* Immutability & Audit Info Notice */}
         <div className="bg-surface-elevated/80 border border-border p-3 rounded-xl flex items-start space-x-2.5">
@@ -168,6 +172,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
+              placeholder={isSerialized ? t('catalog.namePlaceholderHardware') : t('catalog.namePlaceholderConsumable')}
               className="w-full bg-surface border border-border rounded-xl px-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-emerald-500 transition-colors"
             />
           </div>
@@ -181,6 +186,8 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
             customAttributes={customAttributes}
             onCustomAttributesChange={setCustomAttributes}
             fallbackCategoryName={item.category}
+            hideAttributeInputs={isSerialized}
+            onPresetsLoaded={setCategoryPresets}
           />
         </div>
 
@@ -197,8 +204,11 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
             setFormFactorU={setFormFactorU}
             powerWatts={powerWatts}
             setPowerWatts={setPowerWatts}
+            isFullDepth={isFullDepth}
+            setIsFullDepth={setIsFullDepth}
             specsTemplate={specsTemplate}
             setSpecsTemplate={setSpecsTemplate}
+            presetFields={categoryPresets}
           />
         ) : (
           <ConsumableFields

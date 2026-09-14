@@ -22,8 +22,8 @@ func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 		INSERT INTO items (
 			id, category_id, sku, name, description, category, is_serialized, unit_of_measure,
 			package_unit, package_size, manufacturer, model_name, device_type, form_factor_u,
-			power_watts, specs_template, custom_attributes_json, min_stock_alert, max_stock_level, created_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			power_watts, is_full_depth, specs_template, custom_attributes_json, min_stock_alert, max_stock_level, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	item.CreatedAt = time.Now().UTC()
 	if item.FormFactorU <= 0 {
@@ -42,7 +42,7 @@ func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 		item.ID, item.CategoryID, item.SKU, item.Name, item.Description, item.Category,
 		item.IsSerialized, item.UnitOfMeasure, item.PackageUnit, item.PackageSize,
 		item.Manufacturer, item.ModelName, item.DeviceType, item.FormFactorU,
-		item.PowerWatts, item.SpecsTemplate, item.CustomAttributesJSON,
+		item.PowerWatts, item.IsFullDepth, item.SpecsTemplate, item.CustomAttributesJSON,
 		item.MinStockAlert, item.MaxStockLevel, item.CreatedAt,
 	)
 	return err
@@ -53,7 +53,7 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 		SELECT i.id, i.category_id, COALESCE(c.name_path, i.category), i.sku, i.name, i.description,
 		       i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
 		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1),
-		       COALESCE(i.power_watts, 0), i.specs_template, i.custom_attributes_json,
+		       COALESCE(i.power_watts, 0), COALESCE(i.is_full_depth, 1), i.specs_template, i.custom_attributes_json,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -72,7 +72,7 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 		SELECT i.id, i.category_id, COALESCE(c.name_path, i.category), i.sku, i.name, i.description,
 		       i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
 		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1),
-		       COALESCE(i.power_watts, 0), i.specs_template, i.custom_attributes_json,
+		       COALESCE(i.power_watts, 0), COALESCE(i.is_full_depth, 1), i.specs_template, i.custom_attributes_json,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -94,7 +94,7 @@ func (r *ItemRepo) scanSingle(row *sql.Row) (*domain.Item, error) {
 		&item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 		&item.PackageUnit, &item.PackageSize,
 		&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
-		&item.PowerWatts, &item.SpecsTemplate, &customAttrs,
+		&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
 		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -120,7 +120,7 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 		SELECT i.id, i.category_id, COALESCE(c.name_path, i.category), i.sku, i.name, i.description,
 		       i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
 		       i.manufacturer, i.model_name, i.device_type, COALESCE(i.form_factor_u, 1),
-		       COALESCE(i.power_watts, 0), i.specs_template, i.custom_attributes_json,
+		       COALESCE(i.power_watts, 0), COALESCE(i.is_full_depth, 1), i.specs_template, i.custom_attributes_json,
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
@@ -172,7 +172,7 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 			&item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 			&item.PackageUnit, &item.PackageSize,
 			&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
-			&item.PowerWatts, &item.SpecsTemplate, &customAttrs,
+			&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
 			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -206,6 +206,7 @@ func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
 			device_type = ?,
 			form_factor_u = ?,
 			power_watts = ?,
+			is_full_depth = ?,
 			specs_template = ?,
 			custom_attributes_json = ?,
 			min_stock_alert = ?,
@@ -225,6 +226,7 @@ func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
 		item.DeviceType,
 		item.FormFactorU,
 		item.PowerWatts,
+		item.IsFullDepth,
 		item.SpecsTemplate,
 		item.CustomAttributesJSON,
 		item.MinStockAlert,

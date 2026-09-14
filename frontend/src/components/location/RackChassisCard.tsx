@@ -1,7 +1,7 @@
 import React from 'react';
 import { Asset } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
-import { Server, Network, HardDrive, Zap, MoveVertical, Layers } from 'lucide-react';
+import { Server, Network, HardDrive, Zap, MoveVertical, Layers, Bookmark } from 'lucide-react';
 
 interface RackChassisCardProps {
   asset: Asset;
@@ -57,8 +57,12 @@ export const RackChassisCard: React.FC<RackChassisCardProps> = ({
     }
   };
 
+  const isReserved = asset.status === 'reserved';
+
   const borderClass = isQuickShiftSource
     ? 'border-cyan-400 ring-2 ring-cyan-400/50 bg-cyan-950/40'
+    : isReserved
+    ? 'border-dashed border-amber-500/50 bg-amber-500/10 hover:border-amber-400'
     : 'border-border bg-surface-elevated/90 hover:border-emerald-500/60 hover:shadow-lg';
 
   return (
@@ -81,12 +85,19 @@ export const RackChassisCard: React.FC<RackChassisCardProps> = ({
           U{uHeight > 1 ? `${uSlot + uHeight - 1}-${uSlot}` : uSlot}
         </span>
         <div className="p-1 rounded bg-surface border border-border/50 flex-shrink-0">
-          {getDeviceIcon(asset.device_type)}
+          {isReserved ? <Bookmark className="w-3.5 h-3.5 text-amber-400" /> : getDeviceIcon(asset.device_type)}
         </div>
         <div className="truncate min-w-0">
           <div className="flex items-center gap-1.5 truncate">
             <span className="text-xs font-bold truncate text-foreground">
-              {asset.manufacturer} {asset.model_name}
+              {isReserved ? (asset.assigned_project || t('locations.reservedBadge')) : `${asset.manufacturer} ${asset.model_name}`}
+            </span>
+            <span className={`text-[9px] font-mono px-1 py-0.2 rounded border ${
+              asset.is_full_depth !== false
+                ? 'bg-slate-500/10 text-slate-400 border-slate-500/20'
+                : 'bg-sky-500/10 text-sky-400 border-sky-500/20'
+            }`}>
+              {asset.is_full_depth !== false ? t('locations.fullDepth') : t('locations.halfDepth')}
             </span>
             {asset.power_watts > 0 && (
               <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
@@ -98,6 +109,7 @@ export const RackChassisCard: React.FC<RackChassisCardProps> = ({
             <span>Tag: {asset.asset_tag}</span>
             {asset.primary_ip && <span className="ml-2 text-sky-300">IP: {asset.primary_ip}</span>}
             <span className="ml-2 uppercase text-slate-500">({asset.rack_face})</span>
+            {isReserved && asset.notes && <span className="ml-2 text-amber-300">Note: {asset.notes}</span>}
           </div>
         </div>
       </div>

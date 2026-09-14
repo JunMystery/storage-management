@@ -33,8 +33,6 @@ func setupServiceTestDB(t *testing.T) *sqlite.DB {
 
 	files := []string{
 		"001_initial_schema.sql",
-		"003_add_asset_statuses.sql",
-		"004_continuous_uom_and_spools.sql",
 	}
 	for _, f := range files {
 		path := migrationDir + "/" + f

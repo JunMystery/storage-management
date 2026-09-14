@@ -10,11 +10,15 @@ import (
 )
 
 type ItemHandler struct {
-	itemService *service.ConsumableService
+	itemService    *service.ConsumableService
+	cascadeService *service.ItemCascadeService
 }
 
-func NewItemHandler(itemService *service.ConsumableService) *ItemHandler {
-	return &ItemHandler{itemService: itemService}
+func NewItemHandler(itemService *service.ConsumableService, cascadeService *service.ItemCascadeService) *ItemHandler {
+	return &ItemHandler{
+		itemService:    itemService,
+		cascadeService: cascadeService,
+	}
 }
 
 func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -118,6 +122,9 @@ func (h *ItemHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		Error(w, err)
 		return
+	}
+	if h.cascadeService != nil {
+		_ = h.cascadeService.CascadeModelSpecs(r.Context(), item)
 	}
 	JSON(w, http.StatusOK, item)
 }

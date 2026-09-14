@@ -7,6 +7,7 @@ import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
 import { LocationModalsHost } from '../components/location/LocationModalsHost';
 import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
+import { RoomAisleMatrix } from '../components/location/RoomAisleMatrix';
 import { dialog } from '../context/DialogContext';
 
 export const LocationsView: React.FC = () => {
@@ -24,6 +25,8 @@ export const LocationsView: React.FC = () => {
 
   const [showMountModal, setShowMountModal] = useState<boolean>(false);
   const [mountSlot, setMountSlot] = useState<number>(1);
+  const [mountFace, setMountFace] = useState<'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right'>('front');
+  const [mountMode, setMountMode] = useState<'mount' | 'reserve'>('mount');
   const [mountAssetTarget, setMountAssetTarget] = useState<Asset | null>(null);
   const [targetRackForMount, setTargetRackForMount] = useState<Location | null>(null);
 
@@ -121,11 +124,26 @@ export const LocationsView: React.FC = () => {
     setShowLocationModal(true);
   };
 
-  const openMountSlot = (u: number, asset?: Asset, rackOverride?: Location) => {
+  const openMountSlot = (
+    u: number,
+    asset?: Asset,
+    rackOverride?: Location,
+    face: 'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right' = 'front',
+    mode: 'mount' | 'reserve' = 'mount'
+  ) => {
     setMountSlot(u);
     setMountAssetTarget(asset || null);
     setTargetRackForMount(rackOverride || (selectedLocation?.location_type === 'rack' ? selectedLocation : null));
+    setMountFace(face);
+    setMountMode(mode);
     setShowMountModal(true);
+  };
+
+  const openMountZeroU = (side: 'left' | 'right') => {
+    const faceKey = side === 'left' ? 'zero_u_left' : 'zero_u_right';
+    const existing = rackAssets.filter((a) => a.rack_face === faceKey);
+    const nextSlot = existing.length + 1;
+    openMountSlot(nextSlot, undefined, undefined, faceKey, 'mount');
   };
 
   const openRelocate = (asset?: Asset) => {
@@ -152,11 +170,24 @@ export const LocationsView: React.FC = () => {
             assets={rackAssets}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
             onMountSlot={(u) => openMountSlot(u)}
+            onMountZeroU={openMountZeroU}
             onOpenShiftModal={(asset) => openShiftModal(asset)}
             onRefresh={() => {
               if (selectedLocation?.id) loadRackElevation(selectedLocation.id);
               loadData();
             }}
+          />
+        ) : selectedLocation?.location_type === 'room' ? (
+          <RoomAisleMatrix
+            room={selectedLocation}
+            racks={locations.filter(
+              (l) =>
+                l.location_type === 'rack' &&
+                (l.parent_id === selectedLocation.id || l.id_path?.includes(selectedLocation.id))
+            )}
+            allAssets={allAssets}
+            onSelectRack={(rack) => setSelectedLocation(rack)}
+            onOpenAddRack={(roomId) => openAddModal(roomId)}
           />
         ) : selectedLocation ? (
           <LocationAssetsTable
@@ -205,10 +236,14 @@ export const LocationsView: React.FC = () => {
         mountAssetTarget={mountAssetTarget}
         selectedLocation={targetRackForMount || selectedLocation}
         mountSlot={mountSlot}
+        mountFace={mountFace}
+        mountMode={mountMode}
         onCloseMountModal={() => {
           setShowMountModal(false);
           setMountAssetTarget(null);
           setTargetRackForMount(null);
+          setMountFace('front');
+          setMountMode('mount');
         }}
         onMountSuccess={() => {
           if (selectedLocation?.location_type === 'rack') {

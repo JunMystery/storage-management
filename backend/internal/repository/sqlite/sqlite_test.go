@@ -35,8 +35,6 @@ func setupTestDB(t *testing.T) *DB {
 
 	files := []string{
 		"001_initial_schema.sql",
-		"003_add_asset_statuses.sql",
-		"004_continuous_uom_and_spools.sql",
 	}
 	for _, f := range files {
 		path := migrationDir + "/" + f
@@ -148,13 +146,13 @@ func TestSQLite_FullIntegration(t *testing.T) {
 	}
 
 	// Collision check 1: Overlapping slot U13 (should conflict with U12-U13)
-	conflicts, err := assetRepo.GetRackCollisions(ctx, rackID, "", 13, 1, "front")
+	conflicts, err := assetRepo.GetRackCollisions(ctx, rackID, "", 13, 1, "front", true)
 	if err != nil || len(conflicts) != 1 {
 		t.Fatalf("expected collision at U13, got %d conflicts (err: %v)", len(conflicts), err)
 	}
 
 	// Collision check 2: Free slot U14 (should NOT conflict)
-	conflictsFree, err := assetRepo.GetRackCollisions(ctx, rackID, "", 14, 2, "front")
+	conflictsFree, err := assetRepo.GetRackCollisions(ctx, rackID, "", 14, 2, "front", true)
 	if err != nil || len(conflictsFree) != 0 {
 		t.Fatalf("expected 0 collisions at U14, got %d (err: %v)", len(conflictsFree), err)
 	}

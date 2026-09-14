@@ -11,6 +11,8 @@ interface CategoryAttributeFieldsProps {
   customAttributes: Record<string, any>;
   onCustomAttributesChange: (attrs: Record<string, any>) => void;
   fallbackCategoryName?: string;
+  hideAttributeInputs?: boolean;
+  onPresetsLoaded?: (presets: AttributeSchemaDef[]) => void;
 }
 
 export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = ({
@@ -19,6 +21,8 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
   customAttributes,
   onCustomAttributesChange,
   fallbackCategoryName,
+  hideAttributeInputs = false,
+  onPresetsLoaded,
 }) => {
   const { t } = useI18n();
   const [categories, setCategories] = useState<Category[]>([]);
@@ -45,14 +49,18 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
     if (cat && cat.attributes_schema_json) {
       try {
         const schema = JSON.parse(cat.attributes_schema_json);
-        setActiveSchema(Array.isArray(schema) ? schema : []);
+        const parsedSchema = Array.isArray(schema) ? schema : [];
+        setActiveSchema(parsedSchema);
+        if (onPresetsLoaded) onPresetsLoaded(parsedSchema);
       } catch {
         setActiveSchema([]);
+        if (onPresetsLoaded) onPresetsLoaded([]);
       }
     } else {
       setActiveSchema([]);
+      if (onPresetsLoaded) onPresetsLoaded([]);
     }
-  }, [selectedCategoryId, categories, fallbackCategoryName]);
+  }, [selectedCategoryId, categories, fallbackCategoryName, onPresetsLoaded]);
 
   const handleSelectCategory = (catId: string) => {
     const found = categories.find((c) => c.id === catId);
@@ -88,7 +96,7 @@ export const CategoryAttributeFields: React.FC<CategoryAttributeFieldsProps> = (
         />
       </div>
 
-      {activeSchema.length > 0 && (
+      {!hideAttributeInputs && activeSchema.length > 0 && (
         <div className="p-3 bg-surface-elevated/50 rounded-xl border border-border space-y-2.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-teal-400">
             <Sliders className="w-3.5 h-3.5" />

@@ -6,6 +6,7 @@ import { categoryApi } from '../../lib/categoryApi';
 import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
 import { AssetIdentityFields } from '../../components/asset/AssetIdentityFields';
 import { AssetNetworkSpecsFields } from '../../components/asset/AssetNetworkSpecsFields';
+import { useAuth } from '../../context/AuthContext';
 
 interface AssetFormViewProps {
   initialAsset?: Asset | null;
@@ -22,7 +23,10 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
   onBack,
   onSuccess,
 }) => {
+  const { user } = useAuth();
   const isEdit = !!initialAsset;
+  const canEditSerial = user?.role === 'admin' || user?.role === 'manager';
+  const isModelLocked = !!initialAsset?.item_id;
 
   const [categories, setCategories] = useState<Category[]>(categoriesList || []);
   const [categoryId, setCategoryId] = useState(initialAsset?.category_id || '');
@@ -183,6 +187,8 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
               locationId={locationId}
               setLocationId={setLocationId}
               locationsList={locationsList}
+              canEditSerial={canEditSerial}
+              isModelLocked={isModelLocked}
             />
           </div>
         </div>

@@ -1,4 +1,6 @@
 import React from 'react';
+import { DynamicSpecsEditor, PresetFieldItem } from '../common/DynamicSpecsEditor';
+import { useI18n } from '../../i18n/useI18n';
 
 interface AssetNetworkSpecsFieldsProps {
   primaryIP: string;
@@ -11,6 +13,8 @@ interface AssetNetworkSpecsFieldsProps {
   setSpecsJSON: (v: string) => void;
   notes: string;
   setNotes: (v: string) => void;
+  presetFields?: Array<PresetFieldItem | string>;
+  readOnlySpecs?: boolean;
 }
 
 export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = ({
@@ -24,12 +28,18 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
   setSpecsJSON,
   notes,
   setNotes,
+  presetFields = [],
+  readOnlySpecs = false,
 }) => {
+  const { t } = useI18n();
+
   return (
-    <>
-      <div className="grid grid-cols-3 gap-3">
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Primary IP</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[11px]">
+            {t('assets.primaryIp') || 'Primary IP'}
+          </label>
           <input
             type="text"
             placeholder="192.168.1.100"
@@ -39,7 +49,9 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Primary MAC</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[11px]">
+            {t('assets.primaryMac') || 'Primary MAC'}
+          </label>
           <input
             type="text"
             placeholder="00:1A:2B:3C:4D:5E"
@@ -49,7 +61,9 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Management IP (iDRAC/iLO)</label>
+          <label className="block font-semibold text-slate-400 uppercase mb-1 text-[11px]">
+            {t('assets.mgmtIp') || 'Management IP (iDRAC/iLO)'}
+          </label>
           <input
             type="text"
             placeholder="10.0.1.50"
@@ -60,28 +74,30 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Hardware Specs (JSON/Text)</label>
-          <textarea
-            rows={2}
-            placeholder={`{"cpu": "2x Xeon 6330", "ram": "256GB", "storage": "8x 3.84TB NVMe"}`}
-            value={specsJSON}
-            onChange={(e) => setSpecsJSON(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 font-mono text-xs"
-          />
-        </div>
-        <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">Notes</label>
-          <textarea
-            rows={2}
-            placeholder="Optional hardware details or provisioning notes..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 text-xs"
-          />
-        </div>
+      {/* Dynamic Key-Value Hardware Specifications Editor */}
+      <div className="bg-slate-800/60 border border-slate-700/80 rounded-xl p-3">
+        <DynamicSpecsEditor
+          specsJson={specsJSON}
+          onChange={setSpecsJSON}
+          presetFields={presetFields}
+          readOnly={readOnlySpecs}
+          label={t('catalog.hardwareSpecs')}
+          helperText={t('assets.specsHelper') || 'Tùy biến cấu hình phần cứng chi tiết của riêng thiết bị này'}
+        />
       </div>
-    </>
+
+      <div>
+        <label className="block font-semibold text-slate-400 uppercase mb-1 text-[11px]">
+          {t('common.notes')}
+        </label>
+        <textarea
+          rows={2}
+          placeholder="Optional hardware details, provisioning notes, or physical rack tag..."
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 text-xs"
+        />
+      </div>
+    </div>
   );
 };

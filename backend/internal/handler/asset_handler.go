@@ -111,8 +111,31 @@ func (h *AssetHandler) Update(w http.ResponseWriter, r *http.Request) {
 	req.ID = id
 
 	performedBy := "system"
-	if claims := GetUserFromContext(r.Context()); claims != nil {
+	claims := GetUserFromContext(r.Context())
+	if claims != nil {
 		performedBy = claims.UserID
+	}
+
+	existing, err := h.assetService.GetAsset(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+
+	// Lock base model specifications if asset is linked to a catalog item
+	if existing.ItemID != nil && *existing.ItemID != "" {
+		req.Manufacturer = existing.Manufacturer
+		req.ModelName = existing.ModelName
+		req.DeviceType = existing.DeviceType
+		req.FormFactorU = existing.FormFactorU
+		req.IsFullDepth = existing.IsFullDepth
+		req.PowerWatts = existing.PowerWatts
+	}
+
+	// Operators are prohibited from altering serial_number or asset_tag
+	if claims != nil && claims.Role != domain.RoleAdmin && claims.Role != domain.RoleManager {
+		req.SerialNumber = existing.SerialNumber
+		req.AssetTag = existing.AssetTag
 	}
 
 	asset, err := h.assetService.UpdateAsset(r.Context(), &req, performedBy)

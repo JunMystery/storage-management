@@ -19,6 +19,14 @@ const (
 	AssetStatusDisposed       AssetStatus = "disposed"
 )
 
+const (
+	RackFaceFront      = "front"
+	RackFaceRear       = "rear"
+	RackFaceBoth       = "both"
+	RackFaceZeroULeft  = "zero_u_left"
+	RackFaceZeroURight = "zero_u_right"
+)
+
 type Asset struct {
 	ID              string      `json:"id"`
 	ItemID          *string     `json:"item_id,omitempty"`
@@ -39,6 +47,7 @@ type Asset struct {
 	RackUnitStart   *int        `json:"rack_unit_start,omitempty"`
 	RackUnitHeight  int         `json:"rack_unit_height"`
 	RackFace        string      `json:"rack_face"`
+	IsFullDepth     bool        `json:"is_full_depth"`
 	SpecsJSON       string      `json:"specs_json,omitempty"`
 	PowerWatts      int         `json:"power_watts"`
 	Status          AssetStatus `json:"status"`
@@ -73,8 +82,9 @@ type AssetRepository interface {
 	GetByBarcode(ctx context.Context, barcode string) (*Asset, error)
 	List(ctx context.Context, filter AssetFilter) ([]Asset, int64, error)
 	ListByRack(ctx context.Context, rackLocationID string) ([]Asset, error)
-	GetRackCollisions(ctx context.Context, rackLocationID string, excludeAssetID string, uStart, uHeight int, face string) ([]Asset, error)
+	GetRackCollisions(ctx context.Context, rackLocationID string, excludeAssetID string, uStart, uHeight int, face string, isFullDepth bool) ([]Asset, error)
 	Update(ctx context.Context, asset *Asset) error
 	Delete(ctx context.Context, id string) error
 	CountByStatus(ctx context.Context) (map[AssetStatus]int64, error)
+	CascadeModelSpecs(ctx context.Context, itemID string, manufacturer, modelName, deviceType *string, formFactorU, powerWatts int, isFullDepth bool) error
 }

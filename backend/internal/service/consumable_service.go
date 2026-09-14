@@ -38,6 +38,7 @@ type CreateItemInput struct {
 	DeviceType           *string `json:"device_type,omitempty"`
 	FormFactorU          int     `json:"form_factor_u"`
 	PowerWatts           int     `json:"power_watts"`
+	IsFullDepth          *bool   `json:"is_full_depth,omitempty"`
 	SpecsTemplate        *string `json:"specs_template,omitempty"`
 	CustomAttributesJSON *string `json:"custom_attributes_json,omitempty"`
 }
@@ -57,6 +58,7 @@ type UpdateItemInput struct {
 	DeviceType           *string `json:"device_type,omitempty"`
 	FormFactorU          int     `json:"form_factor_u"`
 	PowerWatts           int     `json:"power_watts"`
+	IsFullDepth          *bool   `json:"is_full_depth,omitempty"`
 	SpecsTemplate        *string `json:"specs_template,omitempty"`
 	CustomAttributesJSON *string `json:"custom_attributes_json,omitempty"`
 }
@@ -90,6 +92,7 @@ func (s *ConsumableService) CreateItem(ctx context.Context, input CreateItemInpu
 		DeviceType:           input.DeviceType,
 		FormFactorU:          ffU,
 		PowerWatts:           input.PowerWatts,
+		IsFullDepth:          input.IsFullDepth == nil || *input.IsFullDepth,
 		SpecsTemplate:        input.SpecsTemplate,
 		CustomAttributesJSON: input.CustomAttributesJSON,
 		MinStockAlert:        input.MinStockAlert,
@@ -127,6 +130,9 @@ func (s *ConsumableService) UpdateItem(ctx context.Context, id string, input Upd
 	}
 	if input.CustomAttributesJSON != nil {
 		existing.CustomAttributesJSON = input.CustomAttributesJSON
+	}
+	if input.IsFullDepth != nil {
+		existing.IsFullDepth = *input.IsFullDepth
 	}
 
 	existing.Name = input.Name

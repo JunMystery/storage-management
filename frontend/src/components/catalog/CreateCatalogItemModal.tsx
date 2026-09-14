@@ -41,7 +41,9 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
   const [deviceType, setDeviceType] = useState('server');
   const [formFactorU, setFormFactorU] = useState<number>(1);
   const [powerWatts, setPowerWatts] = useState<number>(500);
+  const [isFullDepth, setIsFullDepth] = useState<boolean>(true);
   const [specsTemplate, setSpecsTemplate] = useState('');
+  const [categoryPresets, setCategoryPresets] = useState<any[]>([]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +55,9 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
       setCategoryId('');
       setCategory('');
       setCustomAttributes({});
+      setIsFullDepth(true);
+      setSpecsTemplate('');
+      setCategoryPresets([]);
       setError(null);
     }
   }, [isOpen, initialType]);
@@ -84,6 +89,7 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
       device_type: isSerialized ? deviceType : undefined,
       form_factor_u: isSerialized ? formFactorU : undefined,
       power_watts: isSerialized ? powerWatts : undefined,
+      is_full_depth: isSerialized ? isFullDepth : undefined,
       specs_template: isSerialized && specsTemplate.trim() ? specsTemplate.trim() : undefined,
     };
 
@@ -132,7 +138,7 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
       subtitle={t('modules.inventory.createSkuSubtitle')}
       icon={isSerialized ? <Server className="w-5 h-5 text-sky-400" /> : <Package className="w-5 h-5 text-emerald-400" />}
       footer={footerContent}
-      maxWidth="lg"
+      maxWidth="80vw"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -197,7 +203,7 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
                 required
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
-                placeholder={isSerialized ? 'e.g. SRV-DELL-R750' : 'e.g. SFP-10G-SR'}
+                placeholder={isSerialized ? t('catalog.skuPlaceholderHardware') : t('catalog.skuPlaceholderConsumable')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
@@ -210,7 +216,7 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={isSerialized ? 'e.g. Dell PowerEdge R750 2U' : 'e.g. 10G SFP+ Optical Transceiver'}
+                placeholder={isSerialized ? t('catalog.namePlaceholderHardware') : t('catalog.namePlaceholderConsumable')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -224,6 +230,8 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
             }}
             customAttributes={customAttributes}
             onCustomAttributesChange={setCustomAttributes}
+            hideAttributeInputs={isSerialized}
+            onPresetsLoaded={setCategoryPresets}
           />
         </div>
 
@@ -240,8 +248,11 @@ export const CreateCatalogItemModal: React.FC<CreateCatalogItemModalProps> = ({
             setFormFactorU={setFormFactorU}
             powerWatts={powerWatts}
             setPowerWatts={setPowerWatts}
+            isFullDepth={isFullDepth}
+            setIsFullDepth={setIsFullDepth}
             specsTemplate={specsTemplate}
             setSpecsTemplate={setSpecsTemplate}
+            presetFields={categoryPresets}
           />
         ) : (
           <ConsumableFields

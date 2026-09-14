@@ -1,6 +1,6 @@
 -- ========================================================
 -- 001_INITIAL_SCHEMA.SQL
--- Dual SQLite (WAL) & PostgreSQL 15+ Compatible DDL
+-- Consolidated Master Database Schema (Dual SQLite WAL & PostgreSQL compatible)
 -- ========================================================
 
 -- 1. SYSTEM SETTINGS
@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS system_settings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. USERS & ACCESS CONTROL (4-Tier RBAC)
+-- 2. USERS & ACCESS CONTROL (4-Tier RBAC + Permission Matrix)
 CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(36) PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     full_name VARCHAR(128) NOT NULL,
     role VARCHAR(32) NOT NULL DEFAULT 'operator',
+    permissions_json TEXT DEFAULT '{"allowed_views":["dashboard","locations","categories","catalog","assets","inventory","procurement","vendors","po-staging","staging-intake","scanner","audits","dispatch","transactions"],"permissions":[]}',
     is_active BOOLEAN NOT NULL DEFAULT 1,
     failed_login_attempts INT NOT NULL DEFAULT 0,
     locked_until TIMESTAMP,
@@ -27,7 +28,6 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_user_role CHECK (role IN ('admin', 'manager', 'operator', 'viewer'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 
@@ -42,7 +42,6 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     revoked_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON user_sessions(refresh_token_hash);
 
@@ -58,6 +57,7 @@ CREATE TABLE IF NOT EXISTS locations (
     sort_order INT NOT NULL DEFAULT 0,
     id_path VARCHAR(1024) NOT NULL,
     name_path VARCHAR(2048) NOT NULL,
+    aisle TEXT DEFAULT '',
     capacity_total INT DEFAULT 0,
     capacity_used INT DEFAULT 0,
     metadata_json TEXT,
@@ -65,14 +65,14 @@ CREATE TABLE IF NOT EXISTS locations (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE INDEX IF NOT EXISTS idx_locations_parent_order ON locations(parent_id, sort_order, name);
 CREATE INDEX IF NOT EXISTS idx_locations_level_depth ON locations(level_depth, location_type);
 CREATE INDEX IF NOT EXISTS idx_locations_id_path ON locations(id_path);
 CREATE INDEX IF NOT EXISTS idx_locations_name_path ON locations(name_path);
 CREATE INDEX IF NOT EXISTS idx_locations_barcode ON locations(barcode);
+CREATE INDEX IF NOT EXISTS idx_locations_aisle ON locations(parent_id, aisle);
 
--- 4b. PRODUCT CATEGORIES TAXONOMY
+-- 5. PRODUCT CATEGORIES TAXONOMY
 CREATE TABLE IF NOT EXISTS categories (
     id VARCHAR(36) PRIMARY KEY,
     parent_id VARCHAR(36) REFERENCES categories(id) ON DELETE RESTRICT,
@@ -91,41 +91,45 @@ CREATE TABLE IF NOT EXISTS categories (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id, sort_order);
 CREATE INDEX IF NOT EXISTS idx_categories_id_path ON categories(id_path);
 CREATE INDEX IF NOT EXISTS idx_categories_name_path ON categories(name_path);
 CREATE INDEX IF NOT EXISTS idx_categories_code ON categories(code);
 
--- 5. ITEM CATALOG (Bulk SKUs & Device Definitions)
+-- 6. ITEM CATALOG & BLUEPRINTS (Hardware Models & Consumable SKUs)
 CREATE TABLE IF NOT EXISTS items (
     id VARCHAR(36) PRIMARY KEY,
     sku VARCHAR(64) NOT NULL UNIQUE,
     name VARCHAR(128) NOT NULL,
     category VARCHAR(64) NOT NULL,
+    category_id VARCHAR(36) REFERENCES categories(id) ON DELETE SET NULL,
+    description TEXT,
+    custom_attributes_json TEXT,
     is_serialized BOOLEAN NOT NULL DEFAULT 0,
     unit_of_measure VARCHAR(16) NOT NULL DEFAULT 'pcs',
-    package_unit VARCHAR(32),
-    package_size DECIMAL(12, 4) DEFAULT 0,
+    package_unit VARCHAR(32) DEFAULT NULL,
+    package_size REAL DEFAULT 0,
     manufacturer VARCHAR(64),
     model_name VARCHAR(128),
     device_type VARCHAR(32),
     form_factor_u INT DEFAULT 1,
+    is_full_depth BOOLEAN DEFAULT 1,
     power_watts INT DEFAULT 0,
     specs_template TEXT,
     min_stock_alert INT NOT NULL DEFAULT 0,
     max_stock_level INT NOT NULL DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE INDEX IF NOT EXISTS idx_items_sku ON items(sku);
 CREATE INDEX IF NOT EXISTS idx_items_category ON items(category);
+CREATE INDEX IF NOT EXISTS idx_items_category_id ON items(category_id);
 
--- 6. SERIALIZED ASSETS (Unique IT Hardware Units)
+-- 7. SERIALIZED ASSETS (Unique IT Hardware Units)
 CREATE TABLE IF NOT EXISTS assets (
     id VARCHAR(36) PRIMARY KEY,
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
-    category_id VARCHAR(36),
+    category_id VARCHAR(36) REFERENCES categories(id) ON DELETE SET NULL,
     asset_tag VARCHAR(64) NOT NULL UNIQUE,
     serial_number VARCHAR(128) NOT NULL,
     barcode VARCHAR(64) UNIQUE,
@@ -141,6 +145,7 @@ CREATE TABLE IF NOT EXISTS assets (
     rack_unit_start INT,
     rack_unit_height INT NOT NULL DEFAULT 1,
     rack_face VARCHAR(16) NOT NULL DEFAULT 'front',
+    is_full_depth BOOLEAN DEFAULT 1,
     specs_json TEXT,
     power_watts INT DEFAULT 0,
     status VARCHAR(32) NOT NULL DEFAULT 'in_stock',
@@ -154,16 +159,17 @@ CREATE TABLE IF NOT EXISTS assets (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT unq_item_serial UNIQUE (item_id, serial_number),
-    CONSTRAINT chk_asset_status CHECK (status IN ('in_stock', 'deployed', 'in_repair', 'reserved', 'decommissioned')),
-    CONSTRAINT chk_rack_face CHECK (rack_face IN ('front', 'rear', 'both'))
+    CONSTRAINT chk_asset_status CHECK (status IN ('in_stock', 'available', 'deployed', 'in_repair', 'on_maintenance', 'broken', 'reserved', 'decommissioned', 'disposed')),
+    CONSTRAINT chk_rack_face CHECK (rack_face IN ('front', 'rear', 'both', 'zero_u_left', 'zero_u_right'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_assets_location_status ON assets(location_id, status);
 CREATE INDEX IF NOT EXISTS idx_assets_rack_pos ON assets(location_id, rack_unit_start);
 CREATE INDEX IF NOT EXISTS idx_assets_tag ON assets(asset_tag);
 CREATE INDEX IF NOT EXISTS idx_assets_item_serial ON assets(item_id, serial_number);
+CREATE INDEX IF NOT EXISTS idx_assets_item_id ON assets(item_id);
+CREATE INDEX IF NOT EXISTS idx_assets_category_id ON assets(category_id);
 
--- 7. CONSUMABLE BALANCES (Bulk Stock Quantities per Location)
+-- 8. CONSUMABLE BALANCES (Bulk Stock Quantities per Location)
 CREATE TABLE IF NOT EXISTS consumable_balances (
     id VARCHAR(36) PRIMARY KEY,
     item_id VARCHAR(36) NOT NULL REFERENCES items(id) ON DELETE CASCADE,
@@ -175,10 +181,9 @@ CREATE TABLE IF NOT EXISTS consumable_balances (
     CONSTRAINT chk_res_positive CHECK (quantity_reserved >= 0),
     CONSTRAINT uq_item_location UNIQUE (item_id, location_id)
 );
-
 CREATE INDEX IF NOT EXISTS idx_balances_item_loc ON consumable_balances(item_id, location_id);
 
--- 8. VENDORS & SUPPLIERS
+-- 9. VENDORS & SUPPLIERS
 CREATE TABLE IF NOT EXISTS vendors (
     id VARCHAR(36) PRIMARY KEY,
     code VARCHAR(64) NOT NULL UNIQUE,
@@ -189,17 +194,18 @@ CREATE TABLE IF NOT EXISTS vendors (
     support_portal_url VARCHAR(255),
     notes TEXT,
     is_active BOOLEAN NOT NULL DEFAULT 1,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE INDEX IF NOT EXISTS idx_vendors_code ON vendors(code);
 
--- 9. INVOICES & BILLS
+-- 10. INVOICES & BILLS
 CREATE TABLE IF NOT EXISTS invoices (
     id VARCHAR(36) PRIMARY KEY,
     invoice_number VARCHAR(128) NOT NULL UNIQUE,
     invoice_type VARCHAR(32) NOT NULL,
     entity_name VARCHAR(255) NOT NULL,
+    vendor_id VARCHAR(36) REFERENCES vendors(id) ON DELETE SET NULL,
     total_amount DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
     tax_amount DECIMAL(14, 2) NOT NULL DEFAULT 0.00,
     currency VARCHAR(8) NOT NULL DEFAULT 'USD',
@@ -207,6 +213,9 @@ CREATE TABLE IF NOT EXISTS invoices (
     issue_date DATE NOT NULL,
     due_date DATE,
     paid_date DATE,
+    file_name VARCHAR(255) DEFAULT NULL,
+    file_size INT DEFAULT 0,
+    file_type VARCHAR(64) DEFAULT NULL,
     attachment_file_path VARCHAR(512),
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -214,10 +223,9 @@ CREATE TABLE IF NOT EXISTS invoices (
     CONSTRAINT chk_invoice_type CHECK (invoice_type IN ('vendor_purchase', 'customer_sales', 'service_rma', 'other')),
     CONSTRAINT chk_payment_status CHECK (payment_status IN ('unpaid', 'partially_paid', 'paid', 'void'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
 
--- 10. ORDERS (Purchase Orders & Outbound Dispatch)
+-- 11. ORDERS (Purchase Orders & Outbound Dispatch)
 CREATE TABLE IF NOT EXISTS orders (
     id VARCHAR(36) PRIMARY KEY,
     order_number VARCHAR(128) NOT NULL UNIQUE,
@@ -225,20 +233,20 @@ CREATE TABLE IF NOT EXISTS orders (
     status VARCHAR(32) NOT NULL DEFAULT 'draft',
     currency VARCHAR(8) NOT NULL DEFAULT 'USD',
     invoice_id VARCHAR(36) REFERENCES invoices(id) ON DELETE SET NULL,
-    assigned_user_id VARCHAR(36),
-    approved_by_user_id VARCHAR(36),
+    created_by_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
+    assigned_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
+    approved_by_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
     target_location_id VARCHAR(36) REFERENCES locations(id),
     reference_ticket VARCHAR(128),
     notes TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_order_type CHECK (order_type IN ('inbound_po', 'outbound_dispatch', 'rma_return', 'internal_project')),
-    CONSTRAINT chk_order_status CHECK (status IN ('draft', 'pending_approval', 'approved', 'in_progress', 'completed', 'cancelled'))
+    CONSTRAINT chk_order_status CHECK (status IN ('draft', 'pending_approval', 'approved', 'in_progress', 'completed', 'cancelled', 'rejected'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_orders_type_status ON orders(order_type, status);
 
--- 11. ORDER ITEMS (Line Items)
+-- 12. ORDER ITEMS (Line Items)
 CREATE TABLE IF NOT EXISTS order_items (
     id VARCHAR(36) PRIMARY KEY,
     order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -254,28 +262,51 @@ CREATE TABLE IF NOT EXISTS order_items (
     CONSTRAINT chk_order_item_qty CHECK (quantity_requested > 0),
     CONSTRAINT chk_order_item_fulfilled CHECK (quantity_fulfilled >= 0 AND quantity_fulfilled <= quantity_requested)
 );
-
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 
--- 12. TRANSFERS & BATCH RELOCATIONS (Location Relocations)
+-- 13. ORDER INVOICES (Many-to-Many Linking)
+CREATE TABLE IF NOT EXISTS order_invoices (
+    order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    invoice_id VARCHAR(36) NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+    linked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    notes TEXT,
+    PRIMARY KEY (order_id, invoice_id)
+);
+CREATE INDEX IF NOT EXISTS idx_order_invoices_order ON order_invoices(order_id);
+CREATE INDEX IF NOT EXISTS idx_order_invoices_invoice ON order_invoices(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_order_invoices_invoice_id ON order_invoices(invoice_id);
+
+-- 14. ORDER ACTIVITIES (Audit History Log)
+CREATE TABLE IF NOT EXISTS order_activities (
+    id VARCHAR(36) PRIMARY KEY,
+    order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    action VARCHAR(64) NOT NULL,
+    performed_by_user_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    performed_by_name VARCHAR(128),
+    description TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_order_activities_order ON order_activities(order_id, created_at ASC);
+
+-- 15. TRANSFERS & BATCH RELOCATIONS
 CREATE TABLE IF NOT EXISTS transfers (
     id VARCHAR(36) PRIMARY KEY,
     transfer_number VARCHAR(128) NOT NULL UNIQUE,
     source_location_id VARCHAR(36) REFERENCES locations(id),
     dest_location_id VARCHAR(36) REFERENCES locations(id),
     status VARCHAR(32) NOT NULL DEFAULT 'completed',
-    requested_by_user_id VARCHAR(36) NOT NULL,
-    transferred_by_user_id VARCHAR(36),
-    approved_by_user_id VARCHAR(36),
+    requested_by_user_id VARCHAR(36) NOT NULL REFERENCES users(id),
+    transferred_by_user_id VARCHAR(36) REFERENCES users(id),
+    approved_by_user_id VARCHAR(36) REFERENCES users(id),
     reason TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMP,
     CONSTRAINT chk_transfer_status CHECK (status IN ('pending', 'in_transit', 'completed', 'cancelled'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_transfers_status ON transfers(status);
 CREATE INDEX IF NOT EXISTS idx_transfers_number ON transfers(transfer_number);
 
+-- 16. TRANSFER ITEMS
 CREATE TABLE IF NOT EXISTS transfer_items (
     id VARCHAR(36) PRIMARY KEY,
     transfer_id VARCHAR(36) NOT NULL REFERENCES transfers(id) ON DELETE CASCADE,
@@ -288,59 +319,58 @@ CREATE TABLE IF NOT EXISTS transfer_items (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_transfer_item_type CHECK (entity_type IN ('asset', 'consumable'))
 );
-
 CREATE INDEX IF NOT EXISTS idx_transfer_items_transfer ON transfer_items(transfer_id);
 CREATE INDEX IF NOT EXISTS idx_transfer_items_asset ON transfer_items(asset_id);
 CREATE INDEX IF NOT EXISTS idx_transfer_items_item ON transfer_items(item_id);
 
--- 13. CYCLE COUNTS (Auditing)
+-- 17. CYCLE COUNTS (Auditing)
 CREATE TABLE IF NOT EXISTS cycle_counts (
     id VARCHAR(36) PRIMARY KEY,
     count_number VARCHAR(128) NOT NULL UNIQUE,
-    target_location_id VARCHAR(36) NOT NULL REFERENCES locations(id),
-    status VARCHAR(32) NOT NULL DEFAULT 'in_progress',
+    target_location_id VARCHAR(36) REFERENCES locations(id),
+    scope_type VARCHAR(32) NOT NULL DEFAULT 'all',
+    scope_category_id VARCHAR(36) REFERENCES categories(id),
+    is_blind BOOLEAN NOT NULL DEFAULT 1,
+    status VARCHAR(32) NOT NULL DEFAULT 'draft',
     audited_by_user_id VARCHAR(36) NOT NULL REFERENCES users(id),
     approved_by_user_id VARCHAR(36) REFERENCES users(id),
     started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMP,
     notes TEXT,
-    CONSTRAINT chk_audit_status CHECK (status IN ('in_progress', 'completed', 'approved', 'rejected'))
+    CONSTRAINT chk_audit_status CHECK (status IN ('draft', 'in_progress', 'reconciling', 'completed', 'cancelled', 'approved', 'rejected'))
 );
+CREATE INDEX IF NOT EXISTS idx_cycle_counts_status ON cycle_counts(status);
 
+-- 18. CYCLE COUNT ITEMS
 CREATE TABLE IF NOT EXISTS cycle_count_items (
     id VARCHAR(36) PRIMARY KEY,
     cycle_count_id VARCHAR(36) NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
-    asset_id VARCHAR(36) REFERENCES assets(id),
-    item_id VARCHAR(36) REFERENCES items(id),
-    expected_qty INT NOT NULL,
-    counted_qty INT NOT NULL,
-    discrepancy INT NOT NULL,
-    resolution_status VARCHAR(32) DEFAULT 'pending',
+    asset_id VARCHAR(36) REFERENCES assets(id) ON DELETE SET NULL,
+    item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
+    scanned_location_id VARCHAR(36) REFERENCES locations(id),
+    expected_location_id VARCHAR(36) REFERENCES locations(id),
+    is_misplaced BOOLEAN DEFAULT 0,
+    expected_qty INT NOT NULL DEFAULT 0,
+    counted_qty INT NOT NULL DEFAULT 0,
+    discrepancy INT NOT NULL DEFAULT 0,
+    resolution_status VARCHAR(32) NOT NULL DEFAULT 'pending',
     adjustment_notes TEXT
 );
+CREATE INDEX IF NOT EXISTS idx_cycle_count_items_count ON cycle_count_items(cycle_count_id);
 
-CREATE INDEX IF NOT EXISTS idx_cycle_counts_status ON cycle_counts(status);
-
--- 14. MAINTENANCE & RMA
-CREATE TABLE IF NOT EXISTS maintenance_rma (
+-- 19. CYCLE COUNT ASSIGNEES
+CREATE TABLE IF NOT EXISTS cycle_count_assignees (
     id VARCHAR(36) PRIMARY KEY,
-    ticket_number VARCHAR(128) NOT NULL UNIQUE,
-    asset_id VARCHAR(36) NOT NULL REFERENCES assets(id),
-    vendor_id VARCHAR(36) REFERENCES vendors(id),
-    vendor_rma_case_no VARCHAR(128),
-    issue_description TEXT NOT NULL,
-    status VARCHAR(32) NOT NULL DEFAULT 'opened',
-    sent_date DATE,
-    estimated_return_date DATE,
-    actual_return_date DATE,
-    repair_cost DECIMAL(12, 2) DEFAULT 0.00,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    cycle_count_id VARCHAR(36) NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
+    user_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    assigned_by_user_id VARCHAR(36) REFERENCES users(id),
+    CONSTRAINT uq_cycle_count_user UNIQUE (cycle_count_id, user_id)
 );
+CREATE INDEX IF NOT EXISTS idx_cca_cycle_count ON cycle_count_assignees(cycle_count_id);
+CREATE INDEX IF NOT EXISTS idx_cca_user ON cycle_count_assignees(user_id);
 
-CREATE INDEX IF NOT EXISTS idx_maintenance_asset ON maintenance_rma(asset_id);
-
--- 15. IMMUTABLE MOVEMENT LEDGER (Comprehensive Double-Entry Audit Trail)
+-- 20. MOVEMENT LEDGER (Audit Trail for Physical Movements)
 CREATE TABLE IF NOT EXISTS movement_ledger (
     id VARCHAR(36) PRIMARY KEY,
     movement_type VARCHAR(32) NOT NULL,
@@ -348,20 +378,28 @@ CREATE TABLE IF NOT EXISTS movement_ledger (
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
     source_location_id VARCHAR(36) REFERENCES locations(id) ON DELETE SET NULL,
     dest_location_id VARCHAR(36) REFERENCES locations(id) ON DELETE SET NULL,
-    quantity INT NOT NULL DEFAULT 1,
+    quantity DECIMAL(12, 2) NOT NULL DEFAULT 1,
     order_id VARCHAR(36) REFERENCES orders(id) ON DELETE SET NULL,
     transfer_id VARCHAR(36) REFERENCES transfers(id) ON DELETE SET NULL,
     invoice_id VARCHAR(36) REFERENCES invoices(id) ON DELETE SET NULL,
-    reference_ticket VARCHAR(64) NOT NULL,
-    performed_by_user_id VARCHAR(36) NOT NULL,
+    reference_ticket VARCHAR(128),
+    performed_by_user_id VARCHAR(64),
     notes TEXT,
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_movement_type CHECK (
-        movement_type IN ('inbound', 'outbound', 'relocation', 'deployment', 'unmount', 'rma_out', 'rma_in', 'adjustment')
-    )
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX IF NOT EXISTS idx_ledger_timestamp ON movement_ledger(timestamp DESC);
+CREATE INDEX IF NOT EXISTS idx_ledger_timestamp ON movement_ledger(timestamp);
 CREATE INDEX IF NOT EXISTS idx_ledger_asset ON movement_ledger(asset_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_item ON movement_ledger(item_id);
-CREATE INDEX IF NOT EXISTS idx_ledger_reference_ticket ON movement_ledger(reference_ticket);
+CREATE INDEX IF NOT EXISTS idx_ledger_source ON movement_ledger(source_location_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_dest ON movement_ledger(dest_location_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_user ON movement_ledger(performed_by_user_id);
+CREATE INDEX IF NOT EXISTS idx_ledger_ticket ON movement_ledger(reference_ticket);
+
+-- 21. DELETED RECORDS (Soft Deletes / Offline Sync Tracking)
+CREATE TABLE IF NOT EXISTS deleted_records (
+    id VARCHAR(36) PRIMARY KEY,
+    entity_type VARCHAR(32) NOT NULL,
+    entity_id VARCHAR(36) NOT NULL,
+    deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_deleted_records_since ON deleted_records(deleted_at);

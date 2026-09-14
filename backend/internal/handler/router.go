@@ -18,6 +18,7 @@ type RouterDependencies struct {
 	LocationService    *service.LocationService
 	AssetService       *service.AssetService
 	ConsumableService  *service.ConsumableService
+	ItemCascadeService *service.ItemCascadeService
 	LedgerService      *service.LedgerService
 	ProcurementService *service.ProcurementService
 	TransferService    *service.TransferService
@@ -63,7 +64,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	userH := NewUserHandler(deps.UserService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
-	itemH := NewItemHandler(deps.ConsumableService)
+	itemH := NewItemHandler(deps.ConsumableService, deps.ItemCascadeService)
 	ledgerH := NewLedgerHandler(deps.LedgerService)
 	orderH := NewOrderHandler(deps.ProcurementService)
 	auditH := NewAuditHandler(deps.AuditService)
@@ -132,15 +133,16 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/unmount", assetH.Unmount)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/shift", assetH.Shift)
+				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/reserve", assetH.Reserve)
 			})
 
 			// Items / Consumables (Parts)
 			protected.Route("/items", func(itm chi.Router) {
 				itm.Get("/", itemH.List)
 				itm.Get("/{id}", itemH.GetByID)
-				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", itemH.Create)
-				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/bulk", itemH.BulkCreate)
-				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}", itemH.Update)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", itemH.Create)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/bulk", itemH.BulkCreate)
+				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Put("/{id}", itemH.Update)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/adjust", itemH.Adjust)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/issue", itemH.Issue)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake", itemH.Intake)

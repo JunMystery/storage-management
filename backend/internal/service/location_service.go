@@ -20,6 +20,7 @@ type CreateLocationInput struct {
 	ParentID      *string `json:"parent_id,omitempty"`
 	Name          string  `json:"name"`
 	LocationType  string  `json:"location_type"`
+	Aisle         string  `json:"aisle,omitempty"`
 	Code          string  `json:"code,omitempty"`
 	Barcode       string  `json:"barcode,omitempty"`
 	SortOrder     int     `json:"sort_order"`
@@ -39,6 +40,7 @@ func (s *LocationService) CreateLocation(ctx context.Context, input CreateLocati
 		ParentID:      input.ParentID,
 		Name:          input.Name,
 		LocationType:  input.LocationType,
+		Aisle:         input.Aisle,
 		Code:          input.Code,
 		Barcode:       barcode,
 		SortOrder:     input.SortOrder,
@@ -88,7 +90,7 @@ func (s *LocationService) SearchLocations(ctx context.Context, query string) ([]
 	return s.locRepo.Search(ctx, query)
 }
 
-func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, locationType string, capacityTotal int, metadataJSON string) (*domain.Location, error) {
+func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, locationType, aisle string, capacityTotal int, metadataJSON string) (*domain.Location, error) {
 	loc, err := s.locRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -96,6 +98,7 @@ func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, l
 
 	loc.Name = name
 	loc.LocationType = locationType
+	loc.Aisle = aisle
 	loc.CapacityTotal = capacityTotal
 	loc.MetadataJSON = metadataJSON
 

@@ -24,6 +24,8 @@ interface AssetIdentityFieldsProps {
   locationId: string;
   setLocationId: (v: string) => void;
   locationsList: Location[];
+  canEditSerial?: boolean;
+  isModelLocked?: boolean;
 }
 
 const DEVICE_TYPE_OPTIONS: ComboBoxOption[] = [
@@ -58,6 +60,8 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   locationId,
   setLocationId,
   locationsList,
+  canEditSerial = true,
+  isModelLocked = false,
 }) => {
   const { t } = useI18n();
 
@@ -83,54 +87,62 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
     <>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">
-            {t('assets.assetTag')} *
+          <label className="block font-semibold text-slate-400 uppercase mb-1 flex items-center justify-between">
+            <span>{t('assets.assetTag')} *</span>
+            {!canEditSerial && <span className="text-[10px] text-amber-400 font-normal lowercase">(admin/manager only)</span>}
           </label>
           <input
             type="text"
             required
+            disabled={!canEditSerial}
             placeholder="e.g. SRV-001"
             value={assetTag}
             onChange={(e) => setAssetTag(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
+            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 font-mono disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">
-            {t('assets.serialNumber')} *
+          <label className="block font-semibold text-slate-400 uppercase mb-1 flex items-center justify-between">
+            <span>{t('assets.serialNumber')} *</span>
+            {!canEditSerial && <span className="text-[10px] text-amber-400 font-normal lowercase">(admin/manager only)</span>}
           </label>
           <input
             type="text"
             required
+            disabled={!canEditSerial}
             placeholder="e.g. SN-Dell98765"
             value={serialNumber}
             onChange={(e) => setSerialNumber(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
+            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 font-mono disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">
-            {t('assets.manufacturer')} *
+          <label className="block font-semibold text-slate-400 uppercase mb-1 flex items-center justify-between">
+            <span>{t('assets.manufacturer')} *</span>
+            {isModelLocked && <span className="text-[10px] text-sky-400 font-normal lowercase">(model blueprint)</span>}
           </label>
           <input
             type="text"
             required
+            disabled={isModelLocked}
             placeholder="e.g. Dell, Cisco, HPE"
             value={manufacturer}
             onChange={(e) => setManufacturer(e.target.value)}
-            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500"
+            className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
         <div>
-          <label className="block font-semibold text-slate-400 uppercase mb-1">
-            {t('assets.model')} *
+          <label className="block font-semibold text-slate-400 uppercase mb-1 flex items-center justify-between">
+            <span>{t('assets.model')} *</span>
+            {isModelLocked && <span className="text-[10px] text-sky-400 font-normal lowercase">(model blueprint)</span>}
           </label>
           <input
             type="text"
             required
+            disabled={isModelLocked}
             placeholder="e.g. PowerEdge R750"
             value={modelName}
             onChange={(e) => setModelName(e.target.value)}

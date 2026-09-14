@@ -82,15 +82,23 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 		if item.Status == "" {
 			item.Status = "pending"
 		}
+		serialsJSON := "[]"
+		if len(item.SerialNumbers) > 0 {
+			if b, err := json.Marshal(item.SerialNumbers); err == nil {
+				serialsJSON = string(b)
+			}
+			item.IsSerialized = true
+		}
 
 		itemQuery := `
-			INSERT INTO order_items (id, order_id, item_id, quantity_requested, quantity_fulfilled, unit_price, subtotal, status, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			INSERT INTO order_items (id, order_id, item_id, quantity_requested, quantity_fulfilled, unit_price, subtotal, status, is_serialized, serial_numbers, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		`
 		_, err = tx.ExecContext(ctx, itemQuery,
 			item.ID, item.OrderID, item.ItemID,
 			item.QuantityRequested, item.QuantityFulfilled,
-			item.UnitPrice, item.Subtotal, item.Status, item.CreatedAt,
+			item.UnitPrice, item.Subtotal, item.Status,
+			item.IsSerialized, serialsJSON, item.CreatedAt,
 		)
 		if err != nil {
 			return err

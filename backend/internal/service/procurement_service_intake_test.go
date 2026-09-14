@@ -38,7 +38,8 @@ func TestProcurementService_BatchIntakePO(t *testing.T) {
 	itemRepo := sqlite.NewItemRepo(db)
 	ledgerRepo := sqlite.NewLedgerRepo(db)
 	assetRepo := sqlite.NewAssetRepo(db)
-	procService := NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo)
+	activityRepo := sqlite.NewOrderActivityRepo(db)
+	procService := NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo, activityRepo)
 
 	// Create test consumable item
 	consumableID := uuid.New().String()

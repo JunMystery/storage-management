@@ -24,13 +24,13 @@ func (r *AssetRepo) Create(ctx context.Context, a *domain.Asset) error {
 		INSERT INTO assets (
 			id, item_id, category_id, asset_tag, serial_number, barcode, manufacturer, model_name, device_type,
 			form_factor_u, primary_ip, primary_mac, mgmt_ip, mgmt_mac, location_id,
-			rack_unit_start, rack_unit_height, rack_face, specs_json, power_watts,
+			rack_unit_start, rack_unit_height, rack_face, is_full_depth, specs_json, power_watts,
 			status, condition, purchase_date, purchase_cost, warranty_expiry,
 			assigned_project, assigned_owner, notes, created_at, updated_at
 		) VALUES (
 			?, ?, ?, ?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?, ?,
-			?, ?, ?, ?, ?,
+			?, ?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?,
 			?, ?, ?, ?, ?
 		)
@@ -38,10 +38,14 @@ func (r *AssetRepo) Create(ctx context.Context, a *domain.Asset) error {
 	now := time.Now().UTC()
 	a.CreatedAt = now
 	a.UpdatedAt = now
+	var barcodeVal any = nil
+	if a.Barcode != "" {
+		barcodeVal = a.Barcode
+	}
 	_, err := r.db.ExecContext(ctx, query,
-		a.ID, a.ItemID, a.CategoryID, a.AssetTag, a.SerialNumber, a.Barcode, a.Manufacturer, a.ModelName, a.DeviceType,
+		a.ID, a.ItemID, a.CategoryID, a.AssetTag, a.SerialNumber, barcodeVal, a.Manufacturer, a.ModelName, a.DeviceType,
 		a.FormFactorU, a.PrimaryIP, a.PrimaryMAC, a.MgmtIP, a.MgmtMAC, a.LocationID,
-		a.RackUnitStart, a.RackUnitHeight, a.RackFace, a.SpecsJSON, a.PowerWatts,
+		a.RackUnitStart, a.RackUnitHeight, a.RackFace, a.IsFullDepth, a.SpecsJSON, a.PowerWatts,
 		string(a.Status), a.Condition, a.PurchaseDate, a.PurchaseCost, a.WarrantyExpiry,
 		a.AssignedProject, a.AssignedOwner, a.Notes, a.CreatedAt, a.UpdatedAt,
 	)
@@ -55,7 +59,7 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	err := row.Scan(
 		&a.ID, &a.ItemID, &catID, &a.CategoryPath, &a.AssetTag, &a.SerialNumber, &a.Barcode, &a.Manufacturer, &a.ModelName, &a.DeviceType,
 		&a.FormFactorU, &a.PrimaryIP, &a.PrimaryMAC, &a.MgmtIP, &a.MgmtMAC, &a.LocationID,
-		&a.RackUnitStart, &a.RackUnitHeight, &a.RackFace, &a.SpecsJSON, &a.PowerWatts,
+		&a.RackUnitStart, &a.RackUnitHeight, &a.RackFace, &a.IsFullDepth, &a.SpecsJSON, &a.PowerWatts,
 		&statusStr, &a.Condition, &a.PurchaseDate, &a.PurchaseCost, &a.WarrantyExpiry,
 		&a.AssignedProject, &a.AssignedOwner, &a.Notes, &a.CreatedAt, &a.UpdatedAt,
 	)
@@ -72,7 +76,7 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	return &a, nil
 }
 
-const assetSelectFields = `a.id, a.item_id, a.category_id, COALESCE(c.name_path, ''), a.asset_tag, a.serial_number, COALESCE(a.barcode, ''), a.manufacturer, a.model_name, a.device_type, a.form_factor_u, COALESCE(a.primary_ip, ''), COALESCE(a.primary_mac, ''), COALESCE(a.mgmt_ip, ''), COALESCE(a.mgmt_mac, ''), a.location_id, a.rack_unit_start, a.rack_unit_height, COALESCE(a.rack_face, 'front'), COALESCE(a.specs_json, ''), a.power_watts, a.status, COALESCE(a.condition, 'good'), a.purchase_date, a.purchase_cost, a.warranty_expiry, COALESCE(a.assigned_project, ''), COALESCE(a.assigned_owner, ''), COALESCE(a.notes, ''), a.created_at, a.updated_at`
+const assetSelectFields = `a.id, a.item_id, a.category_id, COALESCE(c.name_path, ''), a.asset_tag, a.serial_number, COALESCE(a.barcode, ''), a.manufacturer, a.model_name, a.device_type, a.form_factor_u, COALESCE(a.primary_ip, ''), COALESCE(a.primary_mac, ''), COALESCE(a.mgmt_ip, ''), COALESCE(a.mgmt_mac, ''), a.location_id, a.rack_unit_start, a.rack_unit_height, COALESCE(a.rack_face, 'front'), COALESCE(a.is_full_depth, 1), COALESCE(a.specs_json, ''), a.power_watts, a.status, COALESCE(a.condition, 'good'), a.purchase_date, a.purchase_cost, a.warranty_expiry, COALESCE(a.assigned_project, ''), COALESCE(a.assigned_owner, ''), COALESCE(a.notes, ''), a.created_at, a.updated_at`
 
 func (r *AssetRepo) GetByID(ctx context.Context, id string) (*domain.Asset, error) {
 	query := `SELECT ` + assetSelectFields + ` FROM assets a LEFT JOIN categories c ON a.category_id = c.id WHERE a.id = ?`
@@ -171,16 +175,20 @@ func (r *AssetRepo) Update(ctx context.Context, a *domain.Asset) error {
 		UPDATE assets SET
 			category_id = ?, asset_tag = ?, serial_number = ?, barcode = ?, manufacturer = ?, model_name = ?, device_type = ?,
 			form_factor_u = ?, primary_ip = ?, primary_mac = ?, mgmt_ip = ?, mgmt_mac = ?, location_id = ?,
-			rack_unit_start = ?, rack_unit_height = ?, rack_face = ?, specs_json = ?, power_watts = ?,
+			rack_unit_start = ?, rack_unit_height = ?, rack_face = ?, is_full_depth = ?, specs_json = ?, power_watts = ?,
 			status = ?, condition = ?, purchase_date = ?, purchase_cost = ?, warranty_expiry = ?,
 			assigned_project = ?, assigned_owner = ?, notes = ?, updated_at = ?
 		WHERE id = ?
 	`
 	a.UpdatedAt = time.Now().UTC()
+	var barcodeVal any = nil
+	if a.Barcode != "" {
+		barcodeVal = a.Barcode
+	}
 	_, err := r.db.ExecContext(ctx, query,
-		a.CategoryID, a.AssetTag, a.SerialNumber, a.Barcode, a.Manufacturer, a.ModelName, a.DeviceType,
+		a.CategoryID, a.AssetTag, a.SerialNumber, barcodeVal, a.Manufacturer, a.ModelName, a.DeviceType,
 		a.FormFactorU, a.PrimaryIP, a.PrimaryMAC, a.MgmtIP, a.MgmtMAC, a.LocationID,
-		a.RackUnitStart, a.RackUnitHeight, a.RackFace, a.SpecsJSON, a.PowerWatts,
+		a.RackUnitStart, a.RackUnitHeight, a.RackFace, a.IsFullDepth, a.SpecsJSON, a.PowerWatts,
 		string(a.Status), a.Condition, a.PurchaseDate, a.PurchaseCost, a.WarrantyExpiry,
 		a.AssignedProject, a.AssignedOwner, a.Notes, a.UpdatedAt, a.ID,
 	)
@@ -238,4 +246,37 @@ func (r *AssetRepo) FindExistingItemSerials(ctx context.Context, itemID string, 
 		}
 	}
 	return existing, nil
+}
+
+func (r *AssetRepo) CascadeModelSpecs(ctx context.Context, itemID string, manufacturer, modelName, deviceType *string, formFactorU, powerWatts int, isFullDepth bool) error {
+	m := ""
+	if manufacturer != nil {
+		m = *manufacturer
+	}
+	mn := ""
+	if modelName != nil {
+		mn = *modelName
+	}
+	dt := ""
+	if deviceType != nil {
+		dt = *deviceType
+	}
+	ffU := formFactorU
+	if ffU <= 0 {
+		ffU = 1
+	}
+	query := `
+		UPDATE assets SET
+			manufacturer = CASE WHEN ? != '' THEN ? ELSE manufacturer END,
+			model_name = CASE WHEN ? != '' THEN ? ELSE model_name END,
+			device_type = CASE WHEN ? != '' THEN ? ELSE device_type END,
+			form_factor_u = ?,
+			rack_unit_height = ?,
+			power_watts = ?,
+			is_full_depth = ?,
+			updated_at = CURRENT_TIMESTAMP
+		WHERE item_id = ?
+	`
+	_, err := r.db.ExecContext(ctx, query, m, m, mn, mn, dt, dt, ffU, ffU, powerWatts, isFullDepth, itemID)
+	return err
 }

@@ -8,7 +8,7 @@ export interface ModalProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl' | '6xl' | '7xl' | '80vw' | '80%' | 'full';
   cardClassName?: string;
   contentClassName?: string;
   hideHeader?: boolean;
@@ -16,7 +16,7 @@ export interface ModalProps {
   footer?: React.ReactNode;
 }
 
-const MAX_WIDTH_MAP = {
+const MAX_WIDTH_MAP: Record<string, string> = {
   sm: 'max-w-sm',
   md: 'max-w-md',
   lg: 'max-w-lg',
@@ -24,6 +24,11 @@ const MAX_WIDTH_MAP = {
   '2xl': 'max-w-2xl',
   '4xl': 'max-w-4xl',
   '5xl': 'max-w-5xl',
+  '6xl': 'max-w-6xl',
+  '7xl': 'max-w-7xl',
+  '80vw': 'w-[95vw] md:w-[80vw] md:max-w-[80vw]',
+  '80%': 'w-[95vw] md:w-[80vw] md:max-w-[80vw]',
+  full: 'w-[95vw] max-w-[95vw]',
 };
 
 export interface DialogPortalProps {
