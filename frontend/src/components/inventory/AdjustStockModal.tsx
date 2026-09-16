@@ -44,7 +44,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   if (!isOpen || !item) return null;
 
   const locationOptions: ComboBoxOption[] = [
-    { value: '', label: 'Default Location / Unassigned Depot' },
+    { value: '', label: t('inventory.defaultLocationOrDepot') },
     ...locations.map((loc) => ({
       value: loc.id,
       label: `${loc.name_path || loc.name} (${loc.location_type})`,
@@ -143,7 +143,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Current On Hand</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.currentOnHand')}</label>
             <div className="bg-slate-800/60 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 font-mono">
               {item.total_on_hand} {item.unit_of_measure}
             </div>
@@ -151,23 +151,23 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Target Location</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.targetLocation')}</label>
           <ComboBox
             options={locationOptions}
             value={locationId}
             onChange={setLocationId}
-            placeholder="Default Location / Unassigned Depot"
-            searchPlaceholder="Search location..."
+            placeholder={t('inventory.defaultLocationOrDepot')}
+            searchPlaceholder={t('locations.searchLocations')}
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-300 mb-1">Audit Ledger Note / Reason</label>
+          <label className="block text-xs font-semibold text-slate-300 mb-1">{t('inventory.adjustmentReason')}</label>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="e.g. Restock batch from PO #1002"
+            placeholder={t('inventory.adjustReasonPlaceholder')}
             className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
           />
         </div>

@@ -44,6 +44,9 @@ type Asset struct {
 	MgmtIP          string      `json:"mgmt_ip,omitempty"`
 	MgmtMAC         string      `json:"mgmt_mac,omitempty"`
 	LocationID      *string     `json:"location_id,omitempty"`
+	DepartmentID    *string     `json:"department_id,omitempty"`
+	DepartmentCode  string      `json:"department_code,omitempty"`
+	DepartmentName  string      `json:"department_name,omitempty"`
 	RackUnitStart   *int        `json:"rack_unit_start,omitempty"`
 	RackUnitHeight  int         `json:"rack_unit_height"`
 	RackFace        string      `json:"rack_face"`
@@ -58,6 +61,7 @@ type Asset struct {
 	AssignedProject string      `json:"assigned_project,omitempty"`
 	AssignedOwner   string      `json:"assigned_owner,omitempty"`
 	Notes           string      `json:"notes,omitempty"`
+	ImageURL        *string     `json:"image_url,omitempty"`
 	CreatedAt       time.Time   `json:"created_at"`
 	UpdatedAt       time.Time   `json:"updated_at"`
 }
@@ -65,6 +69,7 @@ type Asset struct {
 type AssetFilter struct {
 	Status       *AssetStatus
 	LocationID   *string
+	DepartmentID *string
 	Manufacturer *string
 	DeviceType   *string
 	CategoryID   *string
@@ -87,4 +92,5 @@ type AssetRepository interface {
 	Delete(ctx context.Context, id string) error
 	CountByStatus(ctx context.Context) (map[AssetStatus]int64, error)
 	CascadeModelSpecs(ctx context.Context, itemID string, manufacturer, modelName, deviceType *string, formFactorU, powerWatts int, isFullDepth bool) error
+	UpdatePhoto(ctx context.Context, id string, imageURL *string) error
 }

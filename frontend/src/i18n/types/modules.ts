@@ -9,6 +9,8 @@ import { DetailsTranslations } from './modules/details';
 import { CatalogTranslations } from './modules/catalog';
 import { CategoriesTranslations } from './modules/categories';
 import { VendorsTranslations } from './modules/vendors';
+import { PutawayTranslations } from './modules/putaway';
+import { DepartmentTranslations } from './modules/department';
 
 export interface ModuleTranslations {
   assets: AssetsTranslations;
@@ -22,6 +24,8 @@ export interface ModuleTranslations {
   users: UsersTranslations;
   transactions: TransactionsTranslations;
   details: DetailsTranslations;
+  putaway: PutawayTranslations;
+  department: DepartmentTranslations;
 }
 
 export * from './modules/assets';
@@ -35,3 +39,5 @@ export * from './modules/scanner';
 export * from './modules/users';
 export * from './modules/transactions';
 export * from './modules/details';
+export * from './modules/putaway';
+export * from './modules/department';

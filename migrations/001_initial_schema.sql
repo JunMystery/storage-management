@@ -116,6 +116,7 @@ CREATE TABLE IF NOT EXISTS items (
     is_full_depth BOOLEAN DEFAULT 1,
     power_watts INT DEFAULT 0,
     specs_template TEXT,
+    image_url TEXT,
     min_stock_alert INT NOT NULL DEFAULT 0,
     max_stock_level INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -156,6 +157,7 @@ CREATE TABLE IF NOT EXISTS assets (
     assigned_project VARCHAR(128),
     assigned_owner VARCHAR(128),
     notes TEXT,
+    image_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT unq_item_serial UNIQUE (item_id, serial_number),
@@ -193,6 +195,7 @@ CREATE TABLE IF NOT EXISTS vendors (
     phone VARCHAR(32),
     support_portal_url VARCHAR(255),
     notes TEXT,
+    image_url TEXT,
     is_active BOOLEAN NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -218,6 +221,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     file_type VARCHAR(64) DEFAULT NULL,
     attachment_file_path VARCHAR(512),
     notes TEXT,
+    image_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_invoice_type CHECK (invoice_type IN ('vendor_purchase', 'customer_sales', 'service_rma', 'other')),
@@ -239,6 +243,7 @@ CREATE TABLE IF NOT EXISTS orders (
     target_location_id VARCHAR(36) REFERENCES locations(id),
     reference_ticket VARCHAR(128),
     notes TEXT,
+    image_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_order_type CHECK (order_type IN ('inbound_po', 'outbound_dispatch', 'rma_return', 'internal_project')),
@@ -270,6 +275,7 @@ CREATE TABLE IF NOT EXISTS order_invoices (
     invoice_id VARCHAR(36) NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
     linked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     notes TEXT,
+    image_url TEXT,
     PRIMARY KEY (order_id, invoice_id)
 );
 CREATE INDEX IF NOT EXISTS idx_order_invoices_order ON order_invoices(order_id);
@@ -337,6 +343,7 @@ CREATE TABLE IF NOT EXISTS cycle_counts (
     started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMP,
     notes TEXT,
+    image_url TEXT,
     CONSTRAINT chk_audit_status CHECK (status IN ('draft', 'in_progress', 'reconciling', 'completed', 'cancelled', 'approved', 'rejected'))
 );
 CREATE INDEX IF NOT EXISTS idx_cycle_counts_status ON cycle_counts(status);
@@ -385,6 +392,7 @@ CREATE TABLE IF NOT EXISTS movement_ledger (
     reference_ticket VARCHAR(128),
     performed_by_user_id VARCHAR(64),
     notes TEXT,
+    image_url TEXT,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_timestamp ON movement_ledger(timestamp);

@@ -22,10 +22,12 @@ type User struct {
 	FullName            string     `json:"full_name"`
 	Role                Role       `json:"role"`
 	IsActive            bool       `json:"is_active"`
-	PermissionsJSON     string     `json:"permissions_json,omitempty"`
-	AllowedViews        []string   `json:"allowed_views,omitempty"`
-	Permissions         []string   `json:"permissions,omitempty"`
-	FailedLoginAttempts int        `json:"failed_login_attempts"`
+	PermissionsJSON     string           `json:"permissions_json,omitempty"`
+	AllowedViews        []string         `json:"allowed_views,omitempty"`
+	Permissions         []string         `json:"permissions,omitempty"`
+	PrimaryDepartmentID *string          `json:"primary_department_id,omitempty"`
+	Departments         []UserDepartment `json:"departments,omitempty"`
+	FailedLoginAttempts int              `json:"failed_login_attempts"`
 	LockedUntil         *time.Time `json:"locked_until,omitempty"`
 	LastLoginAt         *time.Time `json:"last_login_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`

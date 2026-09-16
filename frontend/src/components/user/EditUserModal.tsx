@@ -203,23 +203,23 @@ const getRolePresetPerms = (r: Role, all: string[]): string[] => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Role Hierarchy</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
             <ComboBox
               options={ROLE_OPTIONS}
               value={role}
               onChange={(v) => handleRoleChange(v as Role)}
-              placeholder="Select access role"
-              searchPlaceholder="Search role..."
+              placeholder={t('users.selectRole')}
+              searchPlaceholder={t('users.searchRole')}
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Account Status</label>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.accountStatus')}</label>
             <ComboBox
               options={STATUS_OPTIONS}
               value={String(isActive)}
               onChange={(v) => setIsActive(v === 'true')}
-              placeholder="Account status"
-              searchPlaceholder="Search status..."
+              placeholder={t('users.accountStatus')}
+              searchPlaceholder={t('users.searchStatus')}
             />
           </div>
         </div>

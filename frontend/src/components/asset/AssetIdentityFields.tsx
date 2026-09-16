@@ -2,6 +2,7 @@ import React from 'react';
 import { Location, Category } from '../../types';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
+import { useDepartment } from '../../context/DepartmentContext';
 
 interface AssetIdentityFieldsProps {
   assetTag: string;
@@ -24,6 +25,8 @@ interface AssetIdentityFieldsProps {
   locationId: string;
   setLocationId: (v: string) => void;
   locationsList: Location[];
+  departmentId?: string;
+  setDepartmentId?: (v: string) => void;
   canEditSerial?: boolean;
   isModelLocked?: boolean;
 }
@@ -60,10 +63,22 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
   locationId,
   setLocationId,
   locationsList,
+  departmentId,
+  setDepartmentId,
   canEditSerial = true,
   isModelLocked = false,
 }) => {
   const { t } = useI18n();
+  const { departments } = useDepartment();
+
+  const deptOptions: ComboBoxOption[] = [
+    { value: '', label: `(${t('common.selectOption')})` },
+    ...departments.map((d) => ({
+      value: d.id,
+      label: d.name,
+      sublabel: d.code,
+    })),
+  ];
 
   const categoryOptions: ComboBoxOption[] = [
     { value: '', label: `(${t('common.selectOption')})` },
@@ -172,7 +187,7 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
               }
             }}
             placeholder={t('assets.selectCategory')}
-            searchPlaceholder="Search category..."
+            searchPlaceholder={t('assets.searchCategory')}
           />
         </div>
         <div>
@@ -184,7 +199,7 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
             value={deviceType}
             onChange={setDeviceType}
             placeholder={t('assets.deviceType')}
-            searchPlaceholder="Search type..."
+            searchPlaceholder={t('assets.searchType')}
           />
         </div>
       </div>
@@ -219,15 +234,28 @@ export const AssetIdentityFields: React.FC<AssetIdentityFieldsProps> = ({
       </div>
 
       <div>
-        <label className="block font-semibold text-slate-400 uppercase mb-1">Location</label>
+        <label className="block font-semibold text-slate-400 uppercase mb-1">{t('assets.location')}</label>
         <ComboBox
           options={locationOptions}
           value={locationId}
           onChange={setLocationId}
-          placeholder="(Unassigned Storage)"
-          searchPlaceholder="Search location or rack..."
+          placeholder={t('assets.unassignedStorage')}
+          searchPlaceholder={t('assets.searchLocationOrRack')}
         />
       </div>
+
+      {setDepartmentId && (
+        <div>
+          <label className="block font-semibold text-slate-400 uppercase mb-1">{t('department.title')}</label>
+          <ComboBox
+            options={deptOptions}
+            value={departmentId || ''}
+            onChange={setDepartmentId}
+            placeholder={t('department.selectDepartment')}
+            searchPlaceholder={t('department.searchPlaceholder')}
+          />
+        </div>
+      )}
     </>
   );
 };

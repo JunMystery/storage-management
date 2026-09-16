@@ -1,6 +1,7 @@
 import React from 'react';
 import { Asset } from '../../types';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
 
 interface UnmountedAssetSelectorProps {
   initialAsset?: Asset | null;
@@ -15,6 +16,7 @@ export const UnmountedAssetSelector: React.FC<UnmountedAssetSelectorProps> = ({
   selectedAssetId,
   onSelectAssetId,
 }) => {
+  const { t } = useI18n();
   const assetOptions: ComboBoxOption[] = availableAssets.map((a) => ({
     value: a.id,
     label: `${a.asset_tag} — ${a.manufacturer} ${a.model_name} (${a.form_factor_u}U)`,
@@ -23,7 +25,7 @@ export const UnmountedAssetSelector: React.FC<UnmountedAssetSelectorProps> = ({
 
   return (
     <div>
-      <label className="text-xs font-semibold text-slate-300 block mb-1.5">Select Hardware Device</label>
+      <label className="text-xs font-semibold text-slate-300 block mb-1.5">{t('assets.selectDevice')}</label>
       {initialAsset ? (
         <div className="bg-surface-elevated border border-border rounded-lg p-3 text-xs text-white">
           <span className="font-mono font-bold text-emerald-400">{initialAsset.asset_tag}</span> —{' '}
@@ -31,15 +33,15 @@ export const UnmountedAssetSelector: React.FC<UnmountedAssetSelectorProps> = ({
         </div>
       ) : availableAssets.length === 0 ? (
         <div className="text-xs text-amber-400 bg-amber-950/30 border border-amber-500/30 p-3 rounded-lg">
-          No unmounted or in-stock hardware devices available. Register a device first.
+          {t('assets.noUnmountedDevices')}
         </div>
       ) : (
         <ComboBox
           options={assetOptions}
           value={selectedAssetId}
           onChange={onSelectAssetId}
-          placeholder="Search and select a hardware device..."
-          searchPlaceholder="Search tag, model, serial, or IP..."
+          placeholder={t('assets.searchSelectDevice')}
+          searchPlaceholder={t('assets.searchDevicePlaceholder')}
         />
       )}
     </div>

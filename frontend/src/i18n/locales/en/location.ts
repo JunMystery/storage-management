@@ -163,4 +163,13 @@ export const enLocation: LocationTranslations = {
   assignedProject: 'Assigned Project / PO',
   assignedProjectPlaceholder: 'e.g. AI Compute Expansion 2026',
   reserveSuccess: 'Slot space reserved successfully',
+  rackTitle: 'Rack Details',
+  selectType: 'Select Type',
+  searchType: 'Search type...',
+  noParentSite: '(None - Top Level Root Site)',
+  searchParentLocation: 'Search parent location...',
+  namePlaceholder: 'e.g. Rack A-01 or Server Room 102',
+  codePlaceholder: 'e.g. RCK-A01',
+  tierPrefix: 'Tier ',
+  slotPrefix: 'Slot ',
 };

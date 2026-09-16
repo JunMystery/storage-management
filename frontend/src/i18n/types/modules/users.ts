@@ -86,4 +86,7 @@ export interface UsersTranslations {
   revokeDomain: string;
   roleChangeConfirm: string;
   permissionsCount: string;
+  selectRole: string;
+  searchRole: string;
+  searchStatus: string;
 }

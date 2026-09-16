@@ -256,5 +256,27 @@ export const api = {
     }),
   deleteVendor: (id: string) =>
     request<{ message: string }>(`/api/v1/vendors/${id}`, { method: 'DELETE' }),
+  getUsers: () => request<import('../types').User[]>('/api/v1/users'),
+  getDepartments: () => request<import('../types').Department[]>('/api/v1/departments'),
+  getDepartment: (id: string) => request<import('../types').Department>(`/api/v1/departments/${id}`),
+  createDepartment: (data: import('../types').CreateDepartmentRequest) =>
+    request<import('../types').Department>('/api/v1/departments', { method: 'POST', body: JSON.stringify(data) }),
+  updateDepartment: (id: string, data: import('../types').UpdateDepartmentRequest) =>
+    request<import('../types').Department>(`/api/v1/departments/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteDepartment: (id: string) =>
+    request<{ message: string }>(`/api/v1/departments/${id}`, { method: 'DELETE' }),
+  getDepartmentMembers: (id: string) =>
+    request<import('../types').UserDepartment[]>(`/api/v1/departments/${id}/members`),
+  assignDepartmentMember: (id: string, data: import('../types').AssignMemberRequest) =>
+    request<{ message: string }>(`/api/v1/departments/${id}/members`, { method: 'POST', body: JSON.stringify(data) }),
+  removeDepartmentMember: (id: string, userId: string) =>
+    request<{ message: string }>(`/api/v1/departments/${id}/members/${userId}`, { method: 'DELETE' }),
+  getMyDepartments: () => request<import('../types').UserDepartment[]>('/api/v1/departments/my'),
+  getPendingDeptTransfers: (deptId?: string) =>
+    request<import('../types').Transfer[]>(`/api/v1/transfers/dept/pending${deptId ? `?dept_id=${deptId}` : ''}`),
+  acceptDeptTransfer: (id: string) =>
+    request<{ message: string }>(`/api/v1/transfers/dept/${id}/accept`, { method: 'POST' }),
+  rejectDeptTransfer: (id: string, reason?: string) =>
+    request<{ message: string }>(`/api/v1/transfers/dept/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
 };
 

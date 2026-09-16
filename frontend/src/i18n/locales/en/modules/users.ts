@@ -88,4 +88,7 @@ export const enUsers: UsersTranslations = {
   revokeDomain: 'Revoke domain',
   roleChangeConfirm: 'Do you want to apply default permissions for this role?',
   permissionsCount: 'permissions',
+  selectRole: 'Select access role',
+  searchRole: 'Search role...',
+  searchStatus: 'Search status...',
 };

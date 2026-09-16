@@ -137,4 +137,23 @@ export interface AssetsTranslations {
     patchPanel: string;
     other: string;
   };
+  server: string;
+  switch: string;
+  router: string;
+  firewall: string;
+  storage: string;
+  pdu: string;
+  location: string;
+  tag: string;
+  specsHelper: string;
+  selectMountingFace: string;
+  searchCategory: string;
+  searchType: string;
+  unassignedStorage: string;
+  searchLocationOrRack: string;
+  searchSelectDevice: string;
+  searchDevicePlaceholder: string;
+  mountNotesPlaceholder: string;
+  relocateReasonPlaceholder: string;
+  hardwareSpecsPlaceholder: string;
 }

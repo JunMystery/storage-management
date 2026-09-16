@@ -10,6 +10,8 @@ import { enUsers } from './modules/users';
 import { enTransactions } from './modules/transactions';
 import { enDetails } from './modules/details';
 import { enVendors } from './modules/vendors';
+import { enPutaway } from './modules/putaway';
+import { enDepartment } from './modules/department';
 
 export const enModules: ModuleTranslations = {
   assets: enAssets,
@@ -23,4 +25,6 @@ export const enModules: ModuleTranslations = {
   transactions: enTransactions,
   details: enDetails,
   vendors: enVendors,
+  putaway: enPutaway,
+  department: enDepartment,
 };

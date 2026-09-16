@@ -101,7 +101,7 @@ export const IssueConsumableModal: React.FC<IssueConsumableModalProps> = ({
               options={itemOptions}
               value={selectedItemId}
               onChange={setSelectedItemId}
-              placeholder="Select part or consumable..."
+              placeholder={t('inventory.selectPartOrConsumable')}
               className="w-full"
             />
             {selectedItem && (
@@ -121,7 +121,7 @@ export const IssueConsumableModal: React.FC<IssueConsumableModalProps> = ({
                 options={locationOptions}
                 value={locationId}
                 onChange={setLocationId}
-                placeholder="Source storage bin..."
+                placeholder={t('inventory.sourceStorageBin')}
                 className="w-full"
               />
             </div>
@@ -151,7 +151,7 @@ export const IssueConsumableModal: React.FC<IssueConsumableModalProps> = ({
                 type="text"
                 value={ticketRef}
                 onChange={(e) => setTicketRef(e.target.value)}
-                placeholder="e.g. WO-88219"
+                placeholder={t('inventory.workOrderPlaceholder')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3.5 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
@@ -164,7 +164,7 @@ export const IssueConsumableModal: React.FC<IssueConsumableModalProps> = ({
                 type="text"
                 value={assetTag}
                 onChange={(e) => setAssetTag(e.target.value)}
-                placeholder="e.g. SRV-RACK-01"
+                placeholder={t('inventory.targetAssetPlaceholder')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3.5 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
               />
             </div>
@@ -178,7 +178,7 @@ export const IssueConsumableModal: React.FC<IssueConsumableModalProps> = ({
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Rack A-01 patch run (18.5m)"
+              placeholder={t('inventory.issueReasonPlaceholder')}
               className="w-full bg-surface-elevated border border-border rounded-xl px-3.5 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
               required
             />

@@ -26,6 +26,9 @@ import { AssetDetailModal } from './components/details/AssetDetailModal';
 import { ItemQuickModal } from './components/details/ItemQuickModal';
 import { OrderQuickModal } from './components/details/OrderQuickModal';
 import { TransactionQuickModal } from './components/details/TransactionQuickModal';
+import { DepartmentProvider } from './context/DepartmentContext';
+import { DepartmentHeaderSwitcher } from './components/layout/DepartmentHeaderSwitcher';
+import { DepartmentsView } from './views/admin/DepartmentsView';
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -57,6 +60,7 @@ export const AppContent: React.FC = () => {
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
       />
       <main className="main-view-container flex-1 min-w-0 px-3.5 py-3 sm:px-4 sm:py-3.5 overflow-y-auto w-full">
+        <DepartmentHeaderSwitcher />
         <div key={currentView} className="animate-view-fade">
           {currentView === 'dashboard' && <DashboardView onNavigate={(v) => navigateToView(v)} />}
           {currentView === 'locations' && <LocationsView />}
@@ -73,6 +77,7 @@ export const AppContent: React.FC = () => {
           {currentView === 'audits' && <AuditView />}
           {currentView === 'scanner' && <ScannerView />}
           {currentView === 'users' && <UsersView />}
+          {currentView === 'departments' && <DepartmentsView />}
         </div>
       </main>
 
@@ -88,13 +93,15 @@ export const AppContent: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <NavigationProvider>
-      <EntityDetailProvider>
-        <ContextMenuProvider>
-          <DialogProvider>
-            <AppContent />
-          </DialogProvider>
-        </ContextMenuProvider>
-      </EntityDetailProvider>
+      <DepartmentProvider>
+        <EntityDetailProvider>
+          <ContextMenuProvider>
+            <DialogProvider>
+              <AppContent />
+            </DialogProvider>
+          </ContextMenuProvider>
+        </EntityDetailProvider>
+      </DepartmentProvider>
     </NavigationProvider>
   );
 };

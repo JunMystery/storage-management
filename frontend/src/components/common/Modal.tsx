@@ -37,6 +37,7 @@ export interface DialogPortalProps {
   children: React.ReactNode;
   backdropClassName?: string;
   preventBackdropClose?: boolean;
+  layoutClassName?: string;
 }
 
 /**
@@ -50,6 +51,7 @@ export const DialogPortal: React.FC<DialogPortalProps> = ({
   children,
   backdropClassName = 'bg-black/70 backdrop-blur-md',
   preventBackdropClose = false,
+  layoutClassName,
 }) => {
   useEffect(() => {
     if (!isOpen) return;
@@ -72,7 +74,7 @@ export const DialogPortal: React.FC<DialogPortalProps> = ({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[100] ${backdropClassName} flex items-center justify-center p-4 overflow-y-auto animate-fade-in`}
+      className={`fixed inset-0 z-[100] ${backdropClassName} ${layoutClassName || 'flex items-center justify-center p-4 overflow-y-auto'} animate-fade-in`}
       onClick={(e) => {
         if (!preventBackdropClose && onClose && e.target === e.currentTarget) {
           onClose();

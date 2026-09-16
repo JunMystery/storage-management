@@ -266,4 +266,20 @@ export interface ProcurementTranslations {
   noInvoicesLinkedDesc: string;
   selectInvoiceToLink: string;
   invoiceFileTypesNotice: string;
+  assignedUser: string;
+  orderTypePlaceholder: string;
+  searchCatalogSku: string;
+  searchItemOrSku: string;
+  selectApprovedPo: string;
+  searchPoNumber: string;
+  chooseBlueprintSku: string;
+  searchSku: string;
+  selectTargetLocation: string;
+  selectLineItem: string;
+  targetLocationPlaceholder: string;
+  intakeNotesPlaceholder: string;
+  invoiceExample: string;
+  vendorExample: string;
+  tax: string;
+  orderItem: string;
 }

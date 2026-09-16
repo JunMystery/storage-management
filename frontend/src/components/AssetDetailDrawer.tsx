@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { Asset } from '../types';
+import { ItemThumbnail } from './common/ItemThumbnail';
+import { Modal } from './common/Modal';
+import { JsonAttributeGrid } from './common/JsonAttributeGrid';
 import { X, Globe, Cpu, History, Activity, Edit2, Trash2, Layers, ArrowRightLeft, MoveVertical } from 'lucide-react';
 
 interface AssetDetailDrawerProps {
@@ -28,17 +31,21 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
   if (!asset) return null;
 
   return (
-    <div className="fixed inset-y-0 right-0 w-full max-w-md bg-surface border-l border-border shadow-2xl z-50 flex flex-col">
-      {/* Header */}
+    <Modal isOpen={Boolean(asset)} onClose={onClose} maxWidth="2xl" hideHeader contentClassName="p-0 flex flex-col flex-1 min-h-0 overflow-hidden">
+      <div className="bg-surface w-full h-full flex flex-col">
+        {/* Header */}
       <div className="p-5 border-b border-border flex items-center justify-between">
-        <div>
-          <div className="flex items-center space-x-2">
-            <h3 className="font-bold text-white text-lg">{asset.asset_tag}</h3>
-            <span className="text-xs uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-              {asset.status}
-            </span>
+        <div className="flex items-center gap-3">
+          <ItemThumbnail imageUrl={asset.image_url} alt={asset.asset_tag} deviceType={asset.device_type} size="md" />
+          <div>
+            <div className="flex items-center space-x-2">
+              <h3 className="font-bold text-white text-lg">{asset.asset_tag}</h3>
+              <span className="text-xs uppercase font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                {asset.status}
+              </span>
+            </div>
+            <span className="text-xs text-slate-400">{asset.manufacturer} {asset.model_name}</span>
           </div>
-          <span className="text-xs text-slate-400">{asset.manufacturer} {asset.model_name}</span>
         </div>
         <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-surface-elevated">
           <X className="w-5 h-5" />
@@ -118,11 +125,14 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
         )}
 
         {activeTab === 'specs' && (
-          <div className="bg-surface-elevated p-3 rounded-lg border border-border">
-            <span className="text-xs text-slate-400 block mb-1">Hardware Specification Payload</span>
-            <pre className="text-xs font-mono text-slate-300 overflow-x-auto p-2 bg-[#0A0E17] rounded">
-              {asset.specs_json || '{\n  "power_watts": ' + asset.power_watts + '\n}'}
-            </pre>
+          <div className="space-y-3">
+            <div className="bg-surface-elevated p-3.5 rounded-xl border border-border">
+              <span className="text-xs text-slate-400 block mb-2 font-medium">Hardware Specifications</span>
+              <JsonAttributeGrid
+                data={asset.specs_json || (asset.power_watts ? { power_watts: `${asset.power_watts} W` } : null)}
+                emptyMessage="No hardware specifications recorded."
+              />
+            </div>
           </div>
         )}
 
@@ -196,5 +206,6 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
         </div>
       </div>
     </div>
-  );
+  </Modal>
+);
 };

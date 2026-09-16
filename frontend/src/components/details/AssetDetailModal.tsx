@@ -3,6 +3,7 @@ import { X, Globe, Cpu, Activity, ExternalLink, Zap } from 'lucide-react';
 import { useEntityDetail } from './useEntityDetail';
 import { useI18n } from '../../i18n/useI18n';
 import { DialogPortal } from '../common/Modal';
+import { JsonAttributeGrid } from '../common/JsonAttributeGrid';
 
 export const AssetDetailModal: React.FC = () => {
   const { activeAsset, closeDetails } = useEntityDetail();
@@ -150,10 +151,11 @@ export const AssetDetailModal: React.FC = () => {
                 </span>
               </div>
               <div className="bg-surface-elevated p-4 rounded-xl border border-border">
-                <span className="text-slate-400 block mb-2">{t('details.specifications')}</span>
-                <p className="text-slate-300 font-mono text-[11px] leading-relaxed bg-[#0b1120] p-3 rounded-lg border border-border/50">
-                  {activeAsset.specs_json || JSON.stringify(activeAsset, null, 2)}
-                </p>
+                <span className="text-slate-400 block mb-2 font-medium">{t('details.specifications')}</span>
+                <JsonAttributeGrid
+                  data={activeAsset.specs_json}
+                  emptyMessage={t('common.none')}
+                />
               </div>
             </div>
           )}

@@ -119,11 +119,19 @@ func (r *OrderRepo) CreateTransfer(ctx context.Context, t *domain.Transfer) erro
 	defer tx.Rollback()
 
 	query := `
-		INSERT INTO transfers (id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO transfers (
+			id, transfer_number, source_location_id, dest_location_id,
+			source_department_id, dest_department_id, transfer_type,
+			status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
+	tt := t.TransferType
+	if tt == "" {
+		tt = "intra_dept"
+	}
 	_, err = tx.ExecContext(ctx, query,
 		t.ID, t.TransferNumber, t.SourceLocationID, t.DestLocationID,
+		t.SourceDepartmentID, t.DestDepartmentID, tt,
 		t.Status, t.RequestedByUserID, t.TransferredByUserID, t.ApprovedByUserID,
 		t.Reason, t.CreatedAt, t.CompletedAt,
 	)
@@ -157,13 +165,17 @@ func (r *OrderRepo) CreateTransfer(ctx context.Context, t *domain.Transfer) erro
 
 func (r *OrderRepo) GetTransferByID(ctx context.Context, id string) (*domain.Transfer, error) {
 	query := `
-		SELECT id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, COALESCE(reason, ''), created_at, completed_at
+		SELECT id, transfer_number, source_location_id, dest_location_id,
+		       source_department_id, dest_department_id, COALESCE(transfer_type, 'intra_dept'),
+		       status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, COALESCE(reason, ''), created_at, completed_at
 		FROM transfers
 		WHERE id = ? OR transfer_number = ?
 	`
 	var t domain.Transfer
+	var sDept, dDept sql.NullString
 	err := r.db.QueryRowContext(ctx, query, id, id).Scan(
 		&t.ID, &t.TransferNumber, &t.SourceLocationID, &t.DestLocationID,
+		&sDept, &dDept, &t.TransferType,
 		&t.Status, &t.RequestedByUserID, &t.TransferredByUserID, &t.ApprovedByUserID,
 		&t.Reason, &t.CreatedAt, &t.CompletedAt,
 	)
@@ -172,6 +184,12 @@ func (r *OrderRepo) GetTransferByID(ctx context.Context, id string) (*domain.Tra
 	}
 	if err != nil {
 		return nil, err
+	}
+	if sDept.Valid {
+		t.SourceDepartmentID = &sDept.String
+	}
+	if dDept.Valid {
+		t.DestDepartmentID = &dDept.String
 	}
 
 	// Fetch items
@@ -221,4 +239,42 @@ func (r *OrderRepo) UpdateTransferStatus(ctx context.Context, id string, status 
 		return domain.ErrNotFound
 	}
 	return nil
+}
+
+func (r *OrderRepo) ListPendingDeptTransfers(ctx context.Context, destDeptID string) ([]domain.Transfer, error) {
+	query := `
+		SELECT id, transfer_number, source_location_id, dest_location_id,
+		       source_department_id, dest_department_id, COALESCE(transfer_type, 'cross_dept'),
+		       status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, COALESCE(reason, ''), created_at, completed_at
+		FROM transfers
+		WHERE status = 'pending_acceptance' AND (? = '' OR dest_department_id = ?)
+		ORDER BY created_at DESC
+	`
+	rows, err := r.db.QueryContext(ctx, query, destDeptID, destDeptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []domain.Transfer
+	for rows.Next() {
+		var t domain.Transfer
+		var sDept, dDept sql.NullString
+		if err := rows.Scan(
+			&t.ID, &t.TransferNumber, &t.SourceLocationID, &t.DestLocationID,
+			&sDept, &dDept, &t.TransferType,
+			&t.Status, &t.RequestedByUserID, &t.TransferredByUserID, &t.ApprovedByUserID,
+			&t.Reason, &t.CreatedAt, &t.CompletedAt,
+		); err != nil {
+			return nil, err
+		}
+		if sDept.Valid {
+			t.SourceDepartmentID = &sDept.String
+		}
+		if dDept.Valid {
+			t.DestDepartmentID = &dDept.String
+		}
+		list = append(list, t)
+	}
+	return list, nil
 }

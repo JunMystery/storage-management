@@ -61,7 +61,7 @@ export const StagingSerialAccordion: React.FC<StagingSerialAccordionProps> = ({
                     label: loc.name_path || loc.name,
                     sublabel: loc.code ? `Code: ${loc.code}` : undefined,
                   }))}
-                  placeholder={`-- ${t('procurement.targetLocation')} --`}
+                  placeholder={t('procurement.targetLocationPlaceholder')}
                   allowClear
                   className={`w-full ${!isAssigned ? '[&>button]:border-amber-500/40 [&>button]:bg-amber-500/5' : ''}`}
                 />

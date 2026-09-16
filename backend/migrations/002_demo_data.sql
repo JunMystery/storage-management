@@ -237,3 +237,22 @@ INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, sou
 ('led-107', 'inbound', NULL, 'item-c-101', NULL, 'loc-sh-01', 52, 'po-102', NULL, 'inv-102', 'IN-220820250001', 'usr-op-1', 'Received 52x 10G SFP+ modules from PO-2025-002', '2025-08-22 11:10:00'),
 ('led-108', 'inbound', NULL, 'item-c-104', NULL, 'loc-bin-01', 90, 'po-102', NULL, 'inv-102', 'IN-220820250002', 'usr-op-1', 'Received 90x LC-LC OM4 fiber patch cords from PO-2025-002', '2025-08-22 11:20:00'),
 ('led-109', 'adjustment', NULL, 'item-c-102', 'loc-sh-01', NULL, -2, NULL, NULL, NULL, 'ADJ-250820250001', 'usr-op-1', 'Inventory discrepancy adjustment from audit AUD-HAN-2025-002', '2025-08-25 09:30:00');
+
+-- 13. USER DEPARTMENTS & DEPARTMENT ASSIGNMENTS
+INSERT OR IGNORE INTO user_departments (id, user_id, department_id, role, is_primary) VALUES
+('ud-admin-infra', 'usr-admin-1', 'dept-infra', 'manager', 1),
+('ud-admin-net', 'usr-admin-1', 'dept-net', 'manager', 0),
+('ud-admin-sec', 'usr-admin-1', 'dept-sec', 'manager', 0),
+('ud-mgr-infra', 'usr-mgr-1', 'dept-infra', 'manager', 1),
+('ud-mgr-net', 'usr-mgr-1', 'dept-net', 'operator', 0),
+('ud-op-infra', 'usr-op-1', 'dept-infra', 'operator', 1),
+('ud-view-sec', 'usr-aud-1', 'dept-sec', 'viewer', 1);
+
+-- Tag initial test assets with departments
+UPDATE assets SET department_id = 'dept-infra' WHERE manufacturer LIKE '%Dell%' OR model_name LIKE '%PowerEdge%';
+UPDATE assets SET department_id = 'dept-net' WHERE manufacturer LIKE '%Cisco%' OR manufacturer LIKE '%Juniper%' OR device_type = 'switch';
+UPDATE assets SET department_id = 'dept-sec' WHERE device_type = 'firewall' OR device_type = 'security' OR model_name LIKE '%FortiGate%';
+UPDATE assets SET department_id = 'dept-infra' WHERE department_id IS NULL;
+
+-- Tag consumable balances with default dept-infra
+UPDATE consumable_balances SET department_id = 'dept-infra' WHERE department_id IS NULL;

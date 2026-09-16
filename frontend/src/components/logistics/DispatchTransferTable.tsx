@@ -166,7 +166,7 @@ export const DispatchTransferTable: React.FC<DispatchTransferTableProps> = ({
                       size="sm"
                       value={row.destinationLocationId}
                       onChange={(val) => onUpdateDestination(row.id, val)}
-                      placeholder={`${t('transactions.destination')}...`}
+                      placeholder={t('transactions.selectDestinationPrompt')}
                       options={locations.map((loc) => ({
                         value: loc.id,
                         label: `${loc.name} (${loc.location_type || 'Facility'})`,

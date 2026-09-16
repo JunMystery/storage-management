@@ -105,4 +105,8 @@ export interface TransactionsTranslations {
   allSessions: string;
   itemsMovedInTransaction: string;
   totalItemsInTransaction: string;
+  decommissionDepot: string;
+  destinationNode: string;
+  entitiesTracked: string;
+  externalIntakeOrigin: string;
 }

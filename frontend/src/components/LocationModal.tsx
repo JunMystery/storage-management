@@ -138,12 +138,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-            Location / Rack Name *
+            {t('locations.locationName')} *
           </label>
           <input
             type="text"
             required
-            placeholder="e.g. Rack A-01 or Server Room 102"
+            placeholder={t('locations.namePlaceholder')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
@@ -153,23 +153,23 @@ export const LocationModal: React.FC<LocationModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Type *
+              {t('locations.locationType')} *
             </label>
             <ComboBox
               options={LOCATION_TYPE_OPTIONS}
               value={locationType}
               onChange={setLocationType}
-              placeholder="Select Type"
-              searchPlaceholder="Search type..."
+              placeholder={t('locations.selectType')}
+              searchPlaceholder={t('locations.searchType')}
             />
           </div>
           <div>
             <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Code / Identifier
+              {t('common.code')}
             </label>
             <input
               type="text"
-              placeholder="e.g. RCK-A01"
+              placeholder={t('locations.codePlaceholder')}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
@@ -179,14 +179,14 @@ export const LocationModal: React.FC<LocationModalProps> = ({
 
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-            Parent Location
+            {t('locations.parentLocation')}
           </label>
           <ComboBox
             options={parentOptions}
             value={parentId}
             onChange={setParentId}
-            placeholder="(None - Top Level Root Site)"
-            searchPlaceholder="Search parent location..."
+            placeholder={t('locations.noParentSite')}
+            searchPlaceholder={t('locations.searchParentLocation')}
           />
         </div>
 

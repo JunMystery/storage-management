@@ -7,6 +7,7 @@ import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcr
 import { AssetIdentityFields } from '../../components/asset/AssetIdentityFields';
 import { AssetNetworkSpecsFields } from '../../components/asset/AssetNetworkSpecsFields';
 import { useAuth } from '../../context/AuthContext';
+import { useDepartment } from '../../context/DepartmentContext';
 
 interface AssetFormViewProps {
   initialAsset?: Asset | null;
@@ -24,12 +25,14 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
   onSuccess,
 }) => {
   const { user } = useAuth();
+  const { currentDepartmentId } = useDepartment();
   const isEdit = !!initialAsset;
   const canEditSerial = user?.role === 'admin' || user?.role === 'manager';
   const isModelLocked = !!initialAsset?.item_id;
 
   const [categories, setCategories] = useState<Category[]>(categoriesList || []);
   const [categoryId, setCategoryId] = useState(initialAsset?.category_id || '');
+  const [departmentId, setDepartmentId] = useState(initialAsset?.department_id || currentDepartmentId || '');
   const [assetTag, setAssetTag] = useState('');
   const [serialNumber, setSerialNumber] = useState('');
   const [manufacturer, setManufacturer] = useState('');
@@ -56,6 +59,7 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
   useEffect(() => {
     if (initialAsset) {
       setCategoryId(initialAsset.category_id || '');
+      setDepartmentId(initialAsset.department_id || currentDepartmentId || '');
       setAssetTag(initialAsset.asset_tag);
       setSerialNumber(initialAsset.serial_number);
       setManufacturer(initialAsset.manufacturer);
@@ -79,6 +83,7 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
 
     const payload: Partial<Asset> = {
       category_id: categoryId || undefined,
+      department_id: departmentId || undefined,
       asset_tag: assetTag.trim(),
       serial_number: serialNumber.trim(),
       manufacturer: manufacturer.trim(),
@@ -187,6 +192,8 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
               locationId={locationId}
               setLocationId={setLocationId}
               locationsList={locationsList}
+              departmentId={departmentId}
+              setDepartmentId={setDepartmentId}
               canEditSerial={canEditSerial}
               isModelLocked={isModelLocked}
             />

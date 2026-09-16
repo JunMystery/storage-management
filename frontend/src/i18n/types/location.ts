@@ -161,4 +161,13 @@ export interface LocationTranslations {
   assignedProject: string;
   assignedProjectPlaceholder: string;
   reserveSuccess: string;
+  rackTitle: string;
+  selectType: string;
+  searchType: string;
+  noParentSite: string;
+  searchParentLocation: string;
+  namePlaceholder: string;
+  codePlaceholder: string;
+  tierPrefix: string;
+  slotPrefix: string;
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
+import { useI18n } from '../i18n/useI18n';
 
 export { ReceiveItemModal, ReceiveModal } from './procurement/ReceiveItemModal';
 export type { ReceiveItemModalProps } from './procurement/ReceiveItemModal';
@@ -42,6 +43,7 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
   onSubmit,
   onClose,
 }) => {
+  const { t } = useI18n();
   const itemOptions: ComboBoxOption[] = itemsList.map((it) => ({
     value: it.id,
     label: `${it.is_serialized ? '[Model] ' : '[Part] '}${it.name} (${it.sku})`,
@@ -81,11 +83,11 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Order #
+              {t('procurement.orderNumber')}
             </label>
             <input
               type="text"
-              placeholder="PO-2026-XXXX (Optional)"
+              placeholder="PO-2026-XXXX"
               value={newOrderNum}
               onChange={(e) => setNewOrderNum(e.target.value)}
               className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
@@ -93,26 +95,26 @@ export const CreatePOModal: React.FC<CreatePOModalProps> = ({
           </div>
           <div>
             <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-              Order Type
+              {t('procurement.orderType')}
             </label>
             <ComboBox
               options={ORDER_TYPE_OPTIONS}
               value={newOrderType}
               onChange={(v) => setNewOrderType(v as any)}
-              placeholder="Order type"
+              placeholder={t('procurement.orderTypePlaceholder')}
             />
           </div>
         </div>
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
-            Select Item
+            {t('procurement.orderItem')}
           </label>
           <ComboBox
             options={itemOptions}
             value={selectedItemForPO}
             onChange={setSelectedItemForPO}
-            placeholder="Search & select item catalog SKU..."
-            searchPlaceholder="Search by item name or SKU..."
+            placeholder={t('procurement.searchCatalogSku')}
+            searchPlaceholder={t('procurement.searchItemOrSku')}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">

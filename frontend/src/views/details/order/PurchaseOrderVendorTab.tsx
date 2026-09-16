@@ -91,7 +91,7 @@ export const PurchaseOrderVendorTab: React.FC<PurchaseOrderVendorTabProps> = ({
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder={t('procurement.notesPlaceholder') || 'Ghi chú đơn hàng...'}
+            placeholder={t('procurement.notesPlaceholder')}
             className="w-full p-3 bg-surface-elevated/60 border border-border/80 rounded-xl text-xs text-foreground font-mono leading-relaxed focus:border-emerald-500 outline-none resize-none"
           />
         ) : (

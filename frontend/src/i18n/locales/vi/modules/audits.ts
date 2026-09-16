@@ -77,5 +77,6 @@ export const viAudits: AuditsTranslations = {
   assignSuccess: 'Đã cập nhật phân công người kiểm kê thành công',
   onlyAssignedCanAudit: 'Chỉ người kiểm kê được phân công mới có thể thao tác quét trên phiếu này',
   auditorsCount: '{count} Nhân sự',
+  auditNamePlaceholder: 'VD: Kiểm kê sàn vật lý Quý 3',
 };
 

@@ -24,12 +24,12 @@ export const QuickPartitionModal: React.FC<QuickPartitionModalProps> = ({
 
   const [tiersCount, setTiersCount] = useState(4);
   const [compartmentsPerTier, setCompartmentsPerTier] = useState(3);
-  const [tierNamePrefix, setTierNamePrefix] = useState('Tầng ');
+  const [tierNamePrefix, setTierNamePrefix] = useState(t('locations.tierPrefix'));
   const [tierCodePrefix, setTierCodePrefix] = useState('T-');
 
   const [rows, setRows] = useState(2);
   const [cols, setCols] = useState(3);
-  const [slotNamePrefix, setSlotNamePrefix] = useState('Ngăn ');
+  const [slotNamePrefix, setSlotNamePrefix] = useState(t('locations.slotPrefix'));
   const [slotCodePrefix, setSlotCodePrefix] = useState('SLOT-');
 
   const [defaultCapacity, setDefaultCapacity] = useState(20);
@@ -170,7 +170,7 @@ export const QuickPartitionModal: React.FC<QuickPartitionModalProps> = ({
                 type="text"
                 value={tierNamePrefix}
                 onChange={(e) => setTierNamePrefix(e.target.value)}
-                placeholder="Tầng "
+                placeholder={t('locations.tierPrefix')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -215,7 +215,7 @@ export const QuickPartitionModal: React.FC<QuickPartitionModalProps> = ({
                 type="text"
                 value={slotNamePrefix}
                 onChange={(e) => setSlotNamePrefix(e.target.value)}
-                placeholder="Ngăn "
+                placeholder={t('locations.slotPrefix')}
                 className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:border-emerald-500"
               />
             </div>

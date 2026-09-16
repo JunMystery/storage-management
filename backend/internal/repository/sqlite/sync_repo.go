@@ -22,7 +22,7 @@ func (r *SyncRepo) GetDeltaAssets(ctx context.Context, since time.Time, limit in
 	}
 	query := `
 		SELECT ` + assetSelectFields + `
-		FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+		FROM assets a LEFT JOIN categories c ON a.category_id = c.id LEFT JOIN departments dept ON a.department_id = dept.id
 		WHERE a.updated_at > ?
 		ORDER BY a.updated_at ASC
 		LIMIT ?

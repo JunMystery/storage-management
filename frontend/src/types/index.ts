@@ -10,6 +10,8 @@ export interface User {
   permissions_json?: string;
   allowed_views?: string[];
   permissions?: string[];
+  primary_department_id?: string;
+  departments?: import('./department').UserDepartment[];
   created_at: string;
 }
 
@@ -83,7 +85,11 @@ export interface Asset {
   warranty_expiry?: string;
   assigned_project?: string;
   assigned_owner?: string;
+  department_id?: string;
+  department_code?: string;
+  department_name?: string;
   notes?: string;
+  image_url?: string;
   created_at: string;
 }
 
@@ -123,6 +129,7 @@ export interface Item {
   max_stock_level: number;
   total_on_hand: number;
   total_reserved: number;
+  image_url?: string;
   created_at: string;
 }
 
@@ -202,6 +209,7 @@ export interface Order {
   status: 'draft' | 'pending_approval' | 'approved' | 'in_progress' | 'completed' | 'cancelled' | 'rejected';
   currency?: 'USD' | 'VND' | string;
   invoice_id?: string;
+  department_id?: string;
   assigned_user_id?: string;
   created_by_user_id?: string;
   created_by_name?: string;
@@ -227,6 +235,9 @@ export interface BatchTransferItemInput {
 
 export interface BatchTransferRequest {
   items: BatchTransferItemInput[];
+  source_department_id?: string;
+  dest_department_id?: string;
+  transfer_type?: 'intra_department' | 'cross_department';
   reason?: string;
   performed_by?: string;
 }
@@ -274,6 +285,6 @@ export interface DeltaSyncResponse {
   has_more: boolean;
 }
 
-export * from './audit';
 export * from './vendor';
+export * from './department';
 

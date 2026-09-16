@@ -185,7 +185,7 @@ export const StartAuditModal: React.FC<StartAuditModalProps> = ({
             type="text"
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            placeholder="e.g. Q3 Physical Floor Audit"
+            placeholder={t('audits.auditNamePlaceholder')}
             className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
           />
         </div>

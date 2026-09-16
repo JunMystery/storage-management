@@ -4,6 +4,7 @@ import { api } from '../../../lib/api';
 import { useI18n } from '../../../i18n/useI18n';
 import { ComboBox, ComboBoxOption } from '../../../components/common/ComboBox';
 import { X, UploadCloud, Link as LinkIcon, Loader2, AlertCircle, FileText } from 'lucide-react';
+import { POInvoiceUploadFormFields } from './POInvoiceUploadFormFields';
 
 interface POInvoiceUploadModalProps {
   isOpen: boolean;
@@ -171,96 +172,21 @@ export const POInvoiceUploadModal: React.FC<POInvoiceUploadModalProps> = ({
           )}
 
           {mode === 'upload' ? (
-            <>
-              {/* File drop zone */}
-              <div className="border border-dashed border-border/80 hover:border-emerald-500/60 rounded-xl p-3 text-center bg-surface-elevated/30 transition-colors">
-                <input
-                  type="file"
-                  id="invoice-file-input"
-                  accept=".pdf,.xml,.jpg,.jpeg,.png,.webp"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
-                  className="hidden"
-                />
-                <label htmlFor="invoice-file-input" className="cursor-pointer block space-y-1">
-                  <UploadCloud className="w-6 h-6 mx-auto text-emerald-400" />
-                  <div className="text-[11px] font-semibold text-foreground">
-                    {file ? file.name : t('procurement.uploadNewInvoice')}
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    {file ? `${(file.size / 1024).toFixed(1)} KB` : t('procurement.invoiceFileTypesNotice')}
-                  </div>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                    {t('procurement.invoiceNumber')} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={invoiceNumber}
-                    onChange={(e) => setInvoiceNumber(e.target.value)}
-                    placeholder="VD: INV-2026-001"
-                    className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs font-mono text-foreground focus:border-emerald-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                    {t('procurement.vendor')} *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={entityName}
-                    onChange={(e) => setEntityName(e.target.value)}
-                    placeholder="VD: Dell Vietnam Ltd."
-                    className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs text-foreground focus:border-emerald-500 outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                    {t('procurement.amount')} ({orderCurrency})
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={totalAmount}
-                    onChange={(e) => setTotalAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs font-mono text-foreground focus:border-emerald-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                    Thuế ({orderCurrency})
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={taxAmount}
-                    onChange={(e) => setTaxAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs font-mono text-foreground focus:border-emerald-500 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-semibold text-slate-400 block mb-1">
-                    {t('procurement.issueDate')}
-                  </label>
-                  <input
-                    type="date"
-                    value={issueDate}
-                    onChange={(e) => setIssueDate(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-surface-elevated border border-border rounded-lg text-xs font-mono text-foreground focus:border-emerald-500 outline-none"
-                  />
-                </div>
-              </div>
-            </>
+            <POInvoiceUploadFormFields
+              file={file}
+              setFile={setFile}
+              invoiceNumber={invoiceNumber}
+              setInvoiceNumber={setInvoiceNumber}
+              entityName={entityName}
+              setEntityName={setEntityName}
+              totalAmount={totalAmount}
+              setTotalAmount={setTotalAmount}
+              taxAmount={taxAmount}
+              setTaxAmount={setTaxAmount}
+              issueDate={issueDate}
+              setIssueDate={setIssueDate}
+              orderCurrency={orderCurrency}
+            />
           ) : (
             <div>
               <label className="text-[11px] font-semibold text-slate-400 block mb-1.5">
@@ -285,7 +211,7 @@ export const POInvoiceUploadModal: React.FC<POInvoiceUploadModalProps> = ({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder={t('procurement.notesPlaceholder') || 'Ghi chú hóa đơn / đợt giao hàng...'}
+              placeholder={t('procurement.notesPlaceholder')}
               className="w-full p-2 bg-surface-elevated/60 border border-border rounded-xl text-xs text-foreground focus:border-emerald-500 outline-none resize-none font-mono"
             />
           </div>

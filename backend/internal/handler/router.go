@@ -26,6 +26,8 @@ type RouterDependencies struct {
 	SyncService        *service.SyncService
 	CategoryService    *service.CategoryService
 	VendorService      *service.VendorService
+	PhotoService       *service.PhotoService
+	DepartmentService  *service.DepartmentService
 	AllowedOrigins     []string
 }
 
@@ -86,10 +88,22 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 		vendorH = NewVendorHandler(deps.VendorService)
 	}
 
-	// 3. Health Endpoint
+	var photoH *PhotoHandler
+	if deps.PhotoService != nil {
+		photoH = NewPhotoHandler(deps.PhotoService)
+	}
+	var deptH *DepartmentHandler
+	if deps.DepartmentService != nil {
+		deptH = NewDepartmentHandler(deps.DepartmentService)
+	}
+
+	// 3. Health & Static Uploads Endpoint
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		JSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	if photoH != nil {
+		r.Get("/api/v1/photos/{entityType}/{filename}", photoH.ServePhoto)
+	}
 
 	// 4. REST API Route Tree
 	r.Route("/api/v1", func(api chi.Router) {
@@ -134,6 +148,10 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/shift", assetH.Shift)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/reserve", assetH.Reserve)
+				if photoH != nil {
+					ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/photo", photoH.UploadAssetPhoto)
+					ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/photo", photoH.DeleteAssetPhoto)
+				}
 			})
 
 			// Items / Consumables (Parts)
@@ -146,6 +164,10 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/adjust", itemH.Adjust)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/issue", itemH.Issue)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/intake", itemH.Intake)
+				if photoH != nil {
+					itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/photo", photoH.UploadItemPhoto)
+					itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/photo", photoH.DeleteItemPhoto)
+				}
 			})
 
 			// Taxonomy / Categories
@@ -253,6 +275,11 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 					syn.Get("/delta", syncH.GetDelta)
 					syn.Post("/pull", syncH.Pull)
 				})
+			}
+
+			// Departments & Cross-Department Transfers
+			if deptH != nil {
+				deptH.RegisterRoutes(protected)
 			}
 		})
 	})

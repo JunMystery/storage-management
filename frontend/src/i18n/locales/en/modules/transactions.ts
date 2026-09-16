@@ -107,4 +107,8 @@ export const enTransactions: TransactionsTranslations = {
   allSessions: 'All Sessions',
   itemsMovedInTransaction: 'Items Moved in this Transaction',
   totalItemsInTransaction: 'Total Items Moved',
+  decommissionDepot: 'Decommission Depot',
+  destinationNode: 'Destination Node',
+  entitiesTracked: 'Entities Tracked',
+  externalIntakeOrigin: 'External Intake Origin',
 };

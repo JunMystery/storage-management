@@ -44,6 +44,8 @@ func main() {
 	if migrationDir != "" {
 		schemaFiles := []string{
 			"001_initial_schema.sql",
+			"003_add_photos.sql",
+			"004_add_departments.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)
@@ -69,6 +71,7 @@ func main() {
 	auditRepo := sqlite.NewAuditRepo(db)
 	vendorRepo := sqlite.NewVendorRepo(db)
 	syncRepo := sqlite.NewSyncRepo(db)
+	deptRepo := sqlite.NewDepartmentRepo(db)
 
 	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
@@ -108,6 +111,8 @@ func main() {
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
 	vendorService := service.NewVendorService(vendorRepo)
 	syncService := service.NewSyncService(syncRepo)
+	photoService := service.NewPhotoService(assetRepo, itemRepo)
+	deptService := service.NewDepartmentService(deptRepo, userRepo, assetRepo, ledgerRepo, orderRepo)
 
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
@@ -124,6 +129,8 @@ func main() {
 		AuditService:       auditService,
 		VendorService:      vendorService,
 		SyncService:        syncService,
+		PhotoService:       photoService,
+		DepartmentService:  deptService,
 		AllowedOrigins:     cfg.AllowedOrigins,
 	})
 

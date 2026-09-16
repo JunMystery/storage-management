@@ -121,7 +121,7 @@ export const BatchConsumableModal: React.FC<BatchConsumableModalProps> = ({
               }}
               rows={6}
               className="w-full bg-surface-elevated border border-border rounded-xl p-3 text-xs font-mono text-foreground focus:outline-none focus:border-emerald-500 transition"
-              placeholder="Paste comma-separated items..."
+              placeholder={t('inventory.batchPastePlaceholder')}
             />
           </div>
 

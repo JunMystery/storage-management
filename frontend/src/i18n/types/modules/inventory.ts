@@ -113,4 +113,18 @@ export interface InventoryTranslations {
   viewInCatalog: string;
   inStockSkus: string;
   inStockSkusDesc: string;
+  consumables: string;
+  minAlertThreshold: string;
+  unitOfMeasure: string;
+  adjustReasonPlaceholder: string;
+  ticketPlaceholder: string;
+  intakeReasonPlaceholder: string;
+  workOrderPlaceholder: string;
+  targetAssetPlaceholder: string;
+  issueReasonPlaceholder: string;
+  batchPastePlaceholder: string;
+  defaultLocationOrDepot: string;
+  selectPartOrConsumable: string;
+  targetStorageBin: string;
+  sourceStorageBin: string;
 }

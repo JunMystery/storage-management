@@ -191,7 +191,7 @@ export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
               options={itemOptions}
               value={selectedItemId}
               onChange={(val) => setSelectedItemId(val)}
-              placeholder="Select order line item..."
+              placeholder={t('procurement.selectLineItem')}
             />
           ) : (
             <div className="p-2.5 bg-surface-elevated rounded-xl border border-border flex items-center justify-between">
@@ -227,8 +227,8 @@ export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
               options={locOptions}
               value={targetLocId}
               onChange={setTargetLocId}
-              placeholder="Target Location..."
-              searchPlaceholder="Search locations..."
+              placeholder={t('procurement.targetLocationPlaceholder')}
+              searchPlaceholder={t('locations.searchLocations')}
             />
           </div>
         </div>

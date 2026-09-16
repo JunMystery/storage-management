@@ -82,7 +82,7 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
           presetFields={presetFields}
           readOnly={readOnlySpecs}
           label={t('catalog.hardwareSpecs')}
-          helperText={t('assets.specsHelper') || 'Tùy biến cấu hình phần cứng chi tiết của riêng thiết bị này'}
+          helperText={t('assets.specsHelper')}
         />
       </div>
 
@@ -92,7 +92,7 @@ export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = (
         </label>
         <textarea
           rows={2}
-          placeholder="Optional hardware details, provisioning notes, or physical rack tag..."
+          placeholder={t('assets.hardwareSpecsPlaceholder')}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-100 focus:outline-none focus:border-emerald-500 text-xs"

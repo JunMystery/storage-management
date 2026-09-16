@@ -90,6 +90,7 @@ type Order struct {
 	ApprovedByUserID *string         `json:"approved_by_user_id,omitempty"`
 	ApprovedByName   string          `json:"approved_by_name,omitempty"`
 	TargetLocationID *string         `json:"target_location_id,omitempty"`
+	DepartmentID     *string         `json:"department_id,omitempty"`
 	ReferenceTicket  string          `json:"reference_ticket,omitempty"`
 	Notes            string          `json:"notes,omitempty"`
 	Items            []OrderItem     `json:"items,omitempty"`
@@ -104,6 +105,9 @@ type Transfer struct {
 	TransferNumber      string         `json:"transfer_number"`
 	SourceLocationID    *string        `json:"source_location_id,omitempty"`
 	DestLocationID      *string        `json:"dest_location_id,omitempty"`
+	SourceDepartmentID  *string        `json:"source_department_id,omitempty"`
+	DestDepartmentID    *string        `json:"dest_department_id,omitempty"`
+	TransferType        string         `json:"transfer_type,omitempty"`
 	Status              TransferStatus `json:"status"`
 	RequestedByUserID   string         `json:"requested_by_user_id"`
 	TransferredByUserID *string        `json:"transferred_by_user_id,omitempty"`
@@ -141,9 +145,11 @@ type BatchTransferItemInput struct {
 }
 
 type BatchTransferRequest struct {
-	Items       []BatchTransferItemInput `json:"items"`
-	Reason      string                   `json:"reason,omitempty"`
-	PerformedBy string                   `json:"performed_by,omitempty"`
+	Items              []BatchTransferItemInput `json:"items"`
+	Reason             string                   `json:"reason,omitempty"`
+	PerformedBy        string                   `json:"performed_by,omitempty"`
+	SourceDepartmentID *string                  `json:"source_department_id,omitempty"`
+	DestDepartmentID   *string                  `json:"dest_department_id,omitempty"`
 }
 
 type BatchTransferResponse struct {
@@ -239,4 +245,5 @@ type OrderRepository interface {
 	CreateTransfer(ctx context.Context, transfer *Transfer) error
 	GetTransferByID(ctx context.Context, id string) (*Transfer, error)
 	UpdateTransferStatus(ctx context.Context, id string, status TransferStatus, completedAt *time.Time) error
+	ListPendingDeptTransfers(ctx context.Context, destDeptID string) ([]Transfer, error)
 }

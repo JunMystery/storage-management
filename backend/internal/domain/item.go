@@ -29,6 +29,7 @@ type Item struct {
 	MaxStockLevel        float64   `json:"max_stock_level"`
 	TotalOnHand          float64   `json:"total_on_hand"`
 	TotalReserved        float64   `json:"total_reserved"`
+	ImageURL             *string   `json:"image_url,omitempty"`
 	CreatedAt            time.Time `json:"created_at"`
 }
 
@@ -58,4 +59,5 @@ type ItemRepository interface {
 	GetTopStockBalance(ctx context.Context, itemID string) (*ConsumableBalance, error)
 	SetBalance(ctx context.Context, itemID, locationID string, onHand, reserved float64) error
 	AdjustBalance(ctx context.Context, itemID, locationID string, deltaOnHand float64) error
+	UpdatePhoto(ctx context.Context, id string, imageURL *string) error
 }

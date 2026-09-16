@@ -18,10 +18,12 @@ import {
 import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
 import { OrderDetailView } from './details/OrderDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
+import { useDepartment } from '../context/DepartmentContext';
 
 export const ProcurementView: React.FC = () => {
   const { t } = useI18n();
   const { navigateToView } = useAppNavigation();
+  const { currentDepartmentId } = useDepartment();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export const ProcurementView: React.FC = () => {
       const newPO = await api.createOrder({
         order_type: 'inbound_po',
         status: 'draft',
+        department_id: currentDepartmentId || undefined,
         notes: 'Direct Procurement Inbound Requisition',
       });
       setSelectedOrder(newPO);
@@ -88,6 +91,7 @@ export const ProcurementView: React.FC = () => {
 
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
+      if (currentDepartmentId && o.department_id && o.department_id !== currentDepartmentId) return false;
       if (filters.status !== 'all' && o.status !== filters.status) return false;
       if (filters.orderType !== 'all' && o.order_type !== filters.orderType) return false;
 
@@ -102,7 +106,7 @@ export const ProcurementView: React.FC = () => {
       const creator = (o.created_by_name || '').toLowerCase();
       return num.includes(q) || notes.includes(q) || creator.includes(q);
     });
-  }, [orders, filters, metricFilter, searchQuery]);
+  }, [orders, filters, metricFilter, searchQuery, currentDepartmentId]);
 
   if (selectedOrder) {
     return (

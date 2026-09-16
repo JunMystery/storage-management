@@ -37,6 +37,7 @@ type RegisterAssetInput struct {
 	MgmtIP          string     `json:"mgmt_ip,omitempty"`
 	MgmtMAC         string     `json:"mgmt_mac,omitempty"`
 	LocationID      *string    `json:"location_id,omitempty"`
+	DepartmentID    *string    `json:"department_id,omitempty"`
 	SpecsJSON       string     `json:"specs_json,omitempty"`
 	PowerWatts      int        `json:"power_watts"`
 	Condition       string     `json:"condition"`
@@ -71,6 +72,7 @@ func (s *AssetService) RegisterAsset(ctx context.Context, input RegisterAssetInp
 		SerialNumber:    input.SerialNumber,
 		Barcode:         barcode,
 		CategoryID:      input.CategoryID,
+		DepartmentID:    input.DepartmentID,
 		Manufacturer:    input.Manufacturer,
 		ModelName:       input.ModelName,
 		DeviceType:      input.DeviceType,
@@ -152,6 +154,9 @@ func (s *AssetService) DeleteAsset(ctx context.Context, id string, performedBy s
 	}
 	if err := s.assetRepo.Delete(ctx, id); err != nil {
 		return err
+	}
+	if asset.ImageURL != nil && *asset.ImageURL != "" {
+		RemovePhotoFile(*asset.ImageURL)
 	}
 	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
 		ID:           uuid.New().String(),

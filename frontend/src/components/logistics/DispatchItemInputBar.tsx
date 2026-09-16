@@ -152,7 +152,7 @@ export const DispatchItemInputBar: React.FC<DispatchItemInputBarProps> = ({
           <ComboBox
             value={selectedDestId}
             onChange={(val) => setSelectedDestId(val)}
-            placeholder={`${t('transactions.destination')}...`}
+            placeholder={t('transactions.selectDestinationPrompt')}
             options={locations.map((loc) => ({
               value: loc.id,
               label: loc.name,

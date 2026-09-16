@@ -88,4 +88,7 @@ export const viUsers: UsersTranslations = {
   revokeDomain: 'Thu hồi nhóm',
   roleChangeConfirm: 'Bạn có muốn áp dụng bộ quyền mặc định của vai trò này không?',
   permissionsCount: 'quyền',
+  selectRole: 'Chọn vai trò truy cập',
+  searchRole: 'Tìm vai trò...',
+  searchStatus: 'Tìm trạng thái...',
 };

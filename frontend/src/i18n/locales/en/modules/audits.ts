@@ -77,5 +77,6 @@ export const enAudits: AuditsTranslations = {
   assignSuccess: 'Assigned auditors updated successfully',
   onlyAssignedCanAudit: 'Only assigned auditors can perform scans on this ticket',
   auditorsCount: '{count} Auditors',
+  auditNamePlaceholder: 'e.g. Q3 Physical Floor Audit',
 };
 

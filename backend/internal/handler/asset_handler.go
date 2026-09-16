@@ -35,6 +35,9 @@ func (h *AssetHandler) List(w http.ResponseWriter, r *http.Request) {
 	if loc := q.Get("location_id"); loc != "" {
 		filter.LocationID = &loc
 	}
+	if dept := q.Get("department_id"); dept != "" {
+		filter.DepartmentID = &dept
+	}
 	if m := q.Get("manufacturer"); m != "" {
 		filter.Manufacturer = &m
 	}

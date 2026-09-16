@@ -100,7 +100,7 @@ export const AssetBulkStatusModal: React.FC<AssetBulkStatusModalProps> = ({
               options={statusOptions}
               value={targetStatus}
               onChange={(val) => setTargetStatus(val as AssetStatus)}
-              placeholder="Select target status..."
+              placeholder={t('common.selectOption')}
             />
           </div>
 

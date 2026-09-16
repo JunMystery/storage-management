@@ -132,7 +132,7 @@ export const StagingUniversalFilter: React.FC<StagingUniversalFilterProps> = ({
                 label: loc.name_path || loc.name,
                 sublabel: loc.code ? `Code: ${loc.code}` : undefined,
               }))}
-              placeholder={`-- ${t('procurement.applyToAllLines')} --`}
+              placeholder={t('procurement.applyToAllLines')}
               className="w-full"
             />
           </div>

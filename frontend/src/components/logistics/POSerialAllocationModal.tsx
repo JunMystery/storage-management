@@ -88,7 +88,7 @@ export const POSerialAllocationModal: React.FC<POSerialAllocationModalProps> = (
                 type="text"
                 value={sn}
                 onChange={(e) => handleSerialChange(idx, e.target.value)}
-                placeholder={`Enter Serial Number (e.g. SN-${idx + 1001})`}
+                placeholder={`SN-${idx + 1001}`}
                 className="flex-1 bg-surface border border-border focus:border-emerald-500 rounded-lg px-3 py-1.5 text-xs font-mono text-foreground focus:outline-none"
               />
               <button

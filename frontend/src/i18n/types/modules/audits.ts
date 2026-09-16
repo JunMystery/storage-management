@@ -75,5 +75,6 @@ export interface AuditsTranslations {
   assignSuccess: string;
   onlyAssignedCanAudit: string;
   auditorsCount: string;
+  auditNamePlaceholder: string;
 }
 

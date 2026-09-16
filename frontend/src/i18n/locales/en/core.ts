@@ -1,5 +1,6 @@
 import { CoreTranslations } from '../../types/core';
 import { enLocation } from './location';
+import { enPhotos } from './photos';
 
 export const enCore: CoreTranslations = {
   common: {
@@ -99,6 +100,8 @@ export const enCore: CoreTranslations = {
     partiallyPaid: 'Partially Paid',
     unpaid: 'Unpaid',
     void: 'Void',
+    required: 'Required',
+    reset: 'Reset',
   },
   auth: {
     title: 'STORAGE ENGINE',
@@ -144,15 +147,15 @@ export const enCore: CoreTranslations = {
     expandSidebar: 'Expand sidebar',
     dispatch: 'Relocation & Transfer',
     poStaging: 'PO Inbound Intake',
-    stagingPutaway: 'Putaway & Allocation',
+    stagingPutaway: 'Putaway & Allocation Dock',
     overview: 'Overview',
     spatial: 'Spatial & Racks',
     assetsAndStock: 'Assets & Inventory',
     taxonomyAndCatalog: 'Catalog & Taxonomy',
-    supplyChain: 'Supply Chain & Inbound',
+    supplyChain: 'Procurement & Vendors',
     operationsAndAudit: 'Operations & Audit',
-    infrastructure: 'Infrastructure',
-    logistics: 'Logistics & Movements',
+    infrastructure: 'Infrastructure & Catalog',
+    logistics: 'Warehouse & Logistics',
     operations: 'Operations',
     administration: 'Administration',
     sections: {
@@ -160,10 +163,10 @@ export const enCore: CoreTranslations = {
       spatial: 'Spatial & Racks',
       assetsAndStock: 'Assets & Inventory',
       taxonomyAndCatalog: 'Catalog & Taxonomy',
-      supplyChain: 'Supply Chain & Inbound',
+      supplyChain: 'Procurement & Vendors',
       operationsAndAudit: 'Operations & Audit',
-      infrastructure: 'Infrastructure',
-      logistics: 'Logistics & Movements',
+      infrastructure: 'Infrastructure & Catalog',
+      logistics: 'Warehouse & Logistics',
       operations: 'Operations',
       administration: 'Administration',
     },
@@ -241,8 +244,11 @@ export const enCore: CoreTranslations = {
     filterLifecycle: 'Filter Details',
     viewFullLedger: 'View Full Movement Ledger',
     recentCodes: '5 Recent Codes',
+    activeAuditsCount: '{count} active audits',
+    pendingOrdersCount: '{count} pending orders',
   },
   locations: enLocation,
+  photos: enPhotos,
   lifecycle: {
     draft: 'Draft',
     approval: 'Pending Approval',

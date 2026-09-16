@@ -5,6 +5,7 @@ import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/TableSkeleton';
 import { TableEmptyState } from '../common/TableEmptyState';
+import { ItemThumbnail } from '../common/ItemThumbnail';
 import { AssetRowActionMenu } from './AssetRowActionMenu';
 import { useI18n } from '../../i18n/useI18n';
 import { useContextMenu, ContextMenuAction } from '../../context/ContextMenuContext';
@@ -191,7 +192,17 @@ export const AssetSerializedTable: React.FC<AssetSerializedTableProps> = ({
                       </td>
                     )}
                     <td className="py-2.5 px-3 font-mono font-bold text-emerald-400 group-hover:underline truncate">
-                      {asset.asset_tag}
+                      <div className="flex items-center gap-2.5">
+                        <ItemThumbnail imageUrl={asset.image_url} alt={asset.asset_tag} deviceType={asset.device_type} />
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{asset.asset_tag}</span>
+                          {asset.department_code && (
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-sans font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                              {asset.department_code}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 min-w-0">
                       <span className="font-semibold text-foreground block truncate">{asset.manufacturer} {asset.model_name}</span>

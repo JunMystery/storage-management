@@ -107,4 +107,8 @@ export const viTransactions: TransactionsTranslations = {
   allSessions: 'Tất Cả Phiên',
   itemsMovedInTransaction: 'Danh Sách Thiết Bị / Vật Tư Trong Giao Dịch',
   totalItemsInTransaction: 'Tổng Số Thiết Bị / Vật Tư',
+  decommissionDepot: 'Kho thu hồi / thanh lý',
+  destinationNode: 'Nút đích',
+  entitiesTracked: 'Thực thể theo dõi',
+  externalIntakeOrigin: 'Nguồn gốc nhập ngoài',
 };

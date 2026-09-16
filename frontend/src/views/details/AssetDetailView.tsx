@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Location, Asset } from '../../types';
 import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
 import { LocationBreadcrumbDisplay } from '../../components/common/LocationBreadcrumbDisplay';
+import { AssetIdentityCard } from './asset/AssetIdentityCard';
 import { PropertyRow, PropertyGroup } from '../../components/common/PropertyRow';
 import { AssetMovementHistory } from './AssetMovementHistory';
 import {
@@ -142,38 +143,7 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left 35% Column: Sticky Master Identity & Quick Facts */}
         <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-4">
-          <div className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-4">
-            {/* Hero Hardware Identity */}
-            <div className="flex items-start space-x-3.5">
-              <div className="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-                <Server className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                  {asset.device_type}
-                </span>
-                <h2 className="text-base font-bold text-foreground font-mono truncate">{asset.asset_tag}</h2>
-                <p className="text-xs text-slate-400 truncate mt-0.5">{asset.manufacturer} {asset.model_name}</p>
-              </div>
-            </div>
-
-            <div className="pt-2 border-t border-border/60 space-y-2.5">
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('assets.serialNumber')}</span>
-                <span className="text-xs font-mono font-bold text-foreground">{asset.serial_number || '—'}</span>
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('assets.placement')}</span>
-                <LocationBreadcrumbDisplay locationId={asset.location_id} locations={locations} />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-semibold text-slate-400 block">{t('details.coordinates')}</span>
-                <span className="text-xs font-mono text-emerald-300">
-                  {asset.rack_unit_start ? `U${asset.rack_unit_start} (${asset.rack_unit_height}U - ${asset.rack_face})` : t('details.unmountedNotice')}
-                </span>
-              </div>
-            </div>
-          </div>
+          <AssetIdentityCard asset={asset} locations={locations} />
 
           {/* Power & Warranty Mini Panel */}
           <div className="bg-surface border border-border rounded-2xl p-4 shadow-sm space-y-3">

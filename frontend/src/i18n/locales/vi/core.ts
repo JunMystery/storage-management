@@ -1,5 +1,6 @@
 import { CoreTranslations } from '../../types/core';
 import { viLocation } from './location';
+import { viPhotos } from './photos';
 
 export const viCore: CoreTranslations = {
   common: {
@@ -99,6 +100,8 @@ export const viCore: CoreTranslations = {
     partiallyPaid: 'Thanh toán một phần',
     unpaid: 'Chưa thanh toán',
     void: 'Vô hiệu',
+    required: 'Bắt buộc',
+    reset: 'Đặt lại',
   },
   auth: {
     title: 'STORAGE ENGINE',
@@ -144,26 +147,26 @@ export const viCore: CoreTranslations = {
     expandSidebar: 'Mở rộng thanh bên',
     dispatch: 'Điều Chuyển Vị Trí',
     poStaging: 'Tiếp Nhận PO (Inbound)',
-    stagingPutaway: 'Xếp Kho & Phân Bổ (Putaway)',
+    stagingPutaway: 'Xếp Kho & Phân Bổ (Putaway Dock)',
     overview: 'Tổng Quan',
     spatial: 'Không Gian & Tủ Rack',
-    assetsAndStock: 'Kho & Thiết Bị',
+    assetsAndStock: 'Tài Sản & Tồn Kho',
     taxonomyAndCatalog: 'Danh Mục & Phân Loại',
-    supplyChain: 'Mua Sắm & Nhập Kho',
+    supplyChain: 'Mua Sắm & Nhà Cung Cấp',
     operationsAndAudit: 'Vận Hành & Kiểm Kê',
-    infrastructure: 'Hạ Tầng',
-    logistics: 'Vận Chuyển & Luân Chuyển',
+    infrastructure: 'Hạ Tầng & Danh Mục',
+    logistics: 'Kho Vận & Hậu Cần',
     operations: 'Vận Hành',
     administration: 'Quản Trị Hệ Thống',
     sections: {
       overview: 'Tổng Quan',
       spatial: 'Không Gian & Tủ Rack',
-      assetsAndStock: 'Kho & Thiết Bị',
+      assetsAndStock: 'Tài Sản & Tồn Kho',
       taxonomyAndCatalog: 'Danh Mục & Phân Loại',
-      supplyChain: 'Mua Sắm & Nhập Kho',
+      supplyChain: 'Mua Sắm & Nhà Cung Cấp',
       operationsAndAudit: 'Vận Hành & Kiểm Kê',
-      infrastructure: 'Hạ Tầng',
-      logistics: 'Vận Chuyển & Luân Chuyển',
+      infrastructure: 'Hạ Tầng & Danh Mục',
+      logistics: 'Kho Vận & Hậu Cần',
       operations: 'Vận Hành',
       administration: 'Quản Trị Hệ Thống',
     },
@@ -241,8 +244,11 @@ export const viCore: CoreTranslations = {
     filterLifecycle: 'Lọc Chi Tiết',
     viewFullLedger: 'Xem Sổ Nhật Ký Luân Chuyển Đầy Đủ',
     recentCodes: '5 Mã Gần Nhất',
+    activeAuditsCount: '{count} phiên kiểm kê',
+    pendingOrdersCount: '{count} đơn hàng chờ xử lý',
   },
   locations: viLocation,
+  photos: viPhotos,
   lifecycle: {
     draft: 'Bản Thảo',
     approval: 'Chờ Duyệt',

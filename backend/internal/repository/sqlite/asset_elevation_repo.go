@@ -9,7 +9,7 @@ import (
 func (r *AssetRepo) ListByRack(ctx context.Context, rackLocationID string) ([]domain.Asset, error) {
 	query := `
 		SELECT ` + assetSelectFields + `
-		FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+		FROM assets a LEFT JOIN categories c ON a.category_id = c.id LEFT JOIN departments dept ON a.department_id = dept.id
 		WHERE a.location_id = ? AND a.status IN ('deployed', 'reserved')
 		ORDER BY COALESCE(a.rack_unit_start, 0) ASC, a.created_at ASC
 	`
@@ -34,7 +34,7 @@ func (r *AssetRepo) GetRackCollisions(ctx context.Context, rackLocationID string
 	if face == domain.RackFaceZeroULeft || face == domain.RackFaceZeroURight {
 		query := `
 			SELECT ` + assetSelectFields + `
-			FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+			FROM assets a LEFT JOIN categories c ON a.category_id = c.id LEFT JOIN departments dept ON a.department_id = dept.id
 			WHERE a.location_id = ?
 			  AND a.status IN ('deployed', 'reserved')
 			  AND a.id != ?
@@ -66,7 +66,7 @@ func (r *AssetRepo) GetRackCollisions(ctx context.Context, rackLocationID string
 
 	query := `
 		SELECT ` + assetSelectFields + `
-		FROM assets a LEFT JOIN categories c ON a.category_id = c.id
+		FROM assets a LEFT JOIN categories c ON a.category_id = c.id LEFT JOIN departments dept ON a.department_id = dept.id
 		WHERE a.location_id = ?
 		  AND a.status IN ('deployed', 'reserved')
 		  AND a.id != ?

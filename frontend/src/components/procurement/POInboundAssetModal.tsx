@@ -4,6 +4,7 @@ import { api, request } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { ShieldCheck, AlertCircle, Zap, Box } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 interface POInboundAssetModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
   onSuccess,
   initialLocationId,
 }) => {
+  const { t } = useI18n();
   const [orders, setOrders] = useState<Order[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -213,14 +215,14 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
               {isGeneratingAdhoc ? 'Generating...' : '1-Click Ad-Hoc PO'}
             </button>
           </div>
-          <ComboBox options={poOptions} value={selectedOrderId} onChange={setSelectedOrderId} placeholder="Select an approved PO..." searchPlaceholder="Search PO #..." />
+          <ComboBox options={poOptions} value={selectedOrderId} onChange={setSelectedOrderId} placeholder={t('procurement.selectApprovedPo')} searchPlaceholder={t('procurement.searchPoNumber')} />
         </div>
         <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-2.5">
           <label className="font-semibold text-foreground block">2. Shared Device Catalog Specs</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div>
               <span className="text-slate-400 block mb-0.5">Catalog Blueprint SKU</span>
-              <ComboBox options={itemOptions} value={selectedSKU} onChange={handleSelectSKU} placeholder="Choose Blueprint SKU..." searchPlaceholder="Search SKU..." />
+              <ComboBox options={itemOptions} value={selectedSKU} onChange={handleSelectSKU} placeholder={t('procurement.chooseBlueprintSku')} searchPlaceholder={t('procurement.searchSku')} />
             </div>
             <div>
               <span className="text-slate-400 block mb-0.5">Manufacturer *</span>
@@ -262,7 +264,7 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           <div>
             <label className="font-semibold text-foreground block mb-0.5">Target Location *</label>
-            <ComboBox options={locOptions} value={targetLocationId} onChange={setTargetLocationId} placeholder="Select Target..." searchPlaceholder="Search location..." />
+            <ComboBox options={locOptions} value={targetLocationId} onChange={setTargetLocationId} placeholder={t('procurement.selectTargetLocation')} searchPlaceholder={t('locations.searchLocations')} />
           </div>
           <div>
             <label className="font-semibold text-foreground block mb-0.5">Asset Tag Prefix</label>
@@ -275,7 +277,7 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
         </div>
         <div>
           <label className="font-semibold text-foreground block mb-0.5">PO Receipt Notes</label>
-          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Received at Dock B, inspected by shift supervisor" className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
+          <input type="text" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('procurement.intakeNotesPlaceholder')} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
         </div>
       </form>
     </Modal>

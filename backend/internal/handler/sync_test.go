@@ -23,23 +23,8 @@ func setupSyncTestServer(t *testing.T) (http.Handler, string, *sqlite.AssetRepo,
 
 	schemaFiles := []string{
 		"001_initial_schema.sql",
-		"003_add_asset_statuses.sql",
-		"004_continuous_uom_and_spools.sql",
-		"005_catalog_hardware_models.sql",
-		"006_categories_taxonomy.sql",
-		"007_add_asset_category_id.sql",
-		"008_order_drafts_and_activities.sql",
-		"009_po_assets_serials.sql",
-		"010_order_currency.sql",
-		"011_system_virtual_staging.sql",
-		"012_upgrade_audit_system.sql",
-		"013_vendor_management.sql",
-		"014_audit_assignees.sql",
-		"015_deep_access_control.sql",
-		"016_procurement_vendor_invoices_many_to_many.sql",
-		"017_add_order_invoices_index.sql",
-		"018_rack_capabilities_and_aisles.sql",
-		"019_relax_rack_face_check.sql",
+		"003_add_photos.sql",
+		"004_add_departments.sql",
 	}
 	for _, sf := range schemaFiles {
 		mPath := "../../migrations/" + sf

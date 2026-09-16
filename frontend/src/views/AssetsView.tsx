@@ -7,6 +7,7 @@ import { useAppNavigation } from '../context/NavigationContext';
 import { useEntityDetail } from '../components/details/useEntityDetail';
 import { useAssetSelection } from '../hooks/useAssetSelection';
 import { useI18n } from '../i18n/useI18n';
+import { useDepartment } from '../context/DepartmentContext';
 import { AssetModalsHost } from '../components/asset/AssetModalsHost';
 import { AssetsViewHeader } from '../components/asset/AssetsViewHeader';
 import { AssetBulkActionBar } from '../components/asset/AssetBulkActionBar';
@@ -25,6 +26,7 @@ const ASSET_EXTRACTORS = [
 
 export const AssetsView: React.FC = () => {
   const { t } = useI18n();
+  const { currentDepartmentId } = useDepartment();
   const { consumePendingFilters } = useAppNavigation();
   const { registerNavigationHandlers } = useEntityDetail();
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -60,9 +62,10 @@ export const AssetsView: React.FC = () => {
   const loadData = async () => {
     try {
       setIsLoading(true);
+      const assetUrl = currentDepartmentId ? `/api/v1/assets?department_id=${currentDepartmentId}` : '/api/v1/assets';
       const [locRes, assetsRes, catsRes] = await Promise.all([
         request<Location[]>('/api/v1/locations/tree'),
-        request<Asset[]>('/api/v1/assets'),
+        request<Asset[]>(assetUrl),
         categoryApi.listFlat().catch(() => []),
       ]);
       const assetList = assetsRes || [];
@@ -83,7 +86,7 @@ export const AssetsView: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentDepartmentId]);
 
   useEffect(() => {
     registerNavigationHandlers({

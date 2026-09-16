@@ -113,7 +113,7 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
               options={itemOptions}
               value={selectedItemId}
               onChange={setSelectedItemId}
-              placeholder="Select part or consumable..."
+              placeholder={t('inventory.selectPartOrConsumable')}
               className="w-full"
             />
           </div>
@@ -127,7 +127,7 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
                 options={locationOptions}
                 value={locationId}
                 onChange={setLocationId}
-                placeholder="Target storage bin..."
+                placeholder={t('inventory.targetStorageBin')}
                 className="w-full"
               />
             </div>
@@ -186,7 +186,7 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
               type="text"
               value={poNumber}
               onChange={(e) => setPoNumber(e.target.value)}
-              placeholder="e.g. PO-2026-0801"
+              placeholder={t('inventory.ticketPlaceholder')}
               className="w-full bg-surface-elevated border border-border rounded-xl px-3.5 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
             />
           </div>
@@ -199,7 +199,7 @@ export const IntakeConsumableModal: React.FC<IntakeConsumableModalProps> = ({
               type="text"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Inbound shipment arrival"
+              placeholder={t('inventory.intakeReasonPlaceholder')}
               className="w-full bg-surface-elevated border border-border rounded-xl px-3.5 py-2 text-xs text-foreground placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition"
               required
             />

@@ -4,6 +4,7 @@ import { usePagination } from '../../hooks/usePagination';
 import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/TableSkeleton';
 import { TableEmptyState } from '../common/TableEmptyState';
+import { ItemThumbnail } from '../common/ItemThumbnail';
 import { Package, ArrowUpDown, PackageMinus, PackagePlus, Info, Copy } from 'lucide-react';
 import { formatStockQty, formatSpoolBreakdown } from '../../lib/formatUom';
 import { useI18n } from '../../i18n/useI18n';
@@ -118,8 +119,13 @@ export const InventoryTable: React.FC<InventoryTableProps> = ({
                     className="hover:bg-surface-elevated/70 transition-colors cursor-pointer group select-none animate-row-enter"
                   >
                     <td className="px-4 py-3.5">
-                      <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline">{item.sku}</div>
-                      <div className="text-foreground font-medium mt-0.5">{item.name}</div>
+                      <div className="flex items-center gap-3">
+                        <ItemThumbnail imageUrl={item.image_url} alt={item.name} />
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-emerald-400 text-sm group-hover:underline truncate">{item.sku}</div>
+                          <div className="text-foreground font-medium mt-0.5 truncate max-w-[200px]">{item.name}</div>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-slate-300 font-medium">
                       <span title={getLeafCategory(item.category_path || item.category)} className="truncate block max-w-[160px]">

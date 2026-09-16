@@ -160,13 +160,13 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1">Role Hierarchy</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
           <ComboBox
             options={ROLE_OPTIONS}
             value={role}
             onChange={(v) => setRole(v as Role)}
-            placeholder="Select access role"
-            searchPlaceholder="Search role..."
+            placeholder={t('users.selectRole')}
+            searchPlaceholder={t('users.searchRole')}
           />
         </div>
 

@@ -163,4 +163,13 @@ export const viLocation: LocationTranslations = {
   assignedProject: 'Dự án / PO Dự Kiến',
   assignedProjectPlaceholder: 'VD: Mở rộng Cụm Máy Chủ AI 2026',
   reserveSuccess: 'Đặt chỗ không gian rack thành công',
+  rackTitle: 'Chi tiết tủ rack',
+  selectType: 'Chọn loại',
+  searchType: 'Tìm loại...',
+  noParentSite: '(Không - Cụm địa điểm gốc)',
+  searchParentLocation: 'Tìm vị trí cha...',
+  namePlaceholder: 'VD: Rack A-01 hoặc Phòng máy 102',
+  codePlaceholder: 'VD: RCK-A01',
+  tierPrefix: 'Tầng ',
+  slotPrefix: 'Ngăn ',
 };

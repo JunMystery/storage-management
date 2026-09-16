@@ -1,4 +1,5 @@
 import { LocationTranslations } from './location';
+import { PhotoTranslations } from './photos';
 
 export type SupportedLanguage =
   | 'en'
@@ -114,6 +115,8 @@ export interface CoreTranslations {
     partiallyPaid: string;
     unpaid: string;
     void: string;
+    required: string;
+    reset: string;
   };
   auth: {
     title: string;
@@ -256,8 +259,11 @@ export interface CoreTranslations {
     filterLifecycle: string;
     viewFullLedger: string;
     recentCodes: string;
+    activeAuditsCount: string;
+    pendingOrdersCount: string;
   };
   locations: LocationTranslations;
+  photos: PhotoTranslations;
   lifecycle: {
     draft: string;
     approval: string;

@@ -189,13 +189,13 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
         {/* Destination Location Selector */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider text-[10px]">
-            Destination Location (Facility, Room, Shelf, Bin)
+            {t('assets.currentLocation')}
           </label>
           <ComboBox
             options={locationOptions}
             value={destLocationId}
             onChange={(val) => setDestLocationId(val)}
-            placeholder="Search & choose destination location..."
+            placeholder={t('locations.searchLocations')}
           />
         </div>
 
@@ -230,7 +230,7 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
               type="text"
               value={assetSearch}
               onChange={(e) => setAssetSearch(e.target.value)}
-              placeholder="Search by tag, model, serial..."
+              placeholder={t('assets.searchDevicePlaceholder')}
               className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-sky-500 transition"
             />
           </div>
@@ -276,13 +276,13 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
         {/* Reason / Notes */}
         <div>
           <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider text-[10px]">
-            Placement Reason / Audit Ledger Note
+            {t('common.notes')}
           </label>
           <input
             type="text"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Reason for movement or location assignment..."
+            placeholder={t('assets.relocateReasonPlaceholder')}
             className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-sky-500 transition"
           />
         </div>

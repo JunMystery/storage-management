@@ -22,8 +22,8 @@ func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 		INSERT INTO items (
 			id, category_id, sku, name, description, category, is_serialized, unit_of_measure,
 			package_unit, package_size, manufacturer, model_name, device_type, form_factor_u,
-			power_watts, is_full_depth, specs_template, custom_attributes_json, min_stock_alert, max_stock_level, created_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			power_watts, is_full_depth, specs_template, custom_attributes_json, min_stock_alert, max_stock_level, image_url, created_at
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	item.CreatedAt = time.Now().UTC()
 	if item.FormFactorU <= 0 {
@@ -43,7 +43,7 @@ func (r *ItemRepo) Create(ctx context.Context, item *domain.Item) error {
 		item.IsSerialized, item.UnitOfMeasure, item.PackageUnit, item.PackageSize,
 		item.Manufacturer, item.ModelName, item.DeviceType, item.FormFactorU,
 		item.PowerWatts, item.IsFullDepth, item.SpecsTemplate, item.CustomAttributesJSON,
-		item.MinStockAlert, item.MaxStockLevel, item.CreatedAt,
+		item.MinStockAlert, item.MaxStockLevel, item.ImageURL, item.CreatedAt,
 	)
 	return err
 }
@@ -57,6 +57,7 @@ func (r *ItemRepo) GetByID(ctx context.Context, id string) (*domain.Item, error)
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
+		       i.image_url,
 		       i.created_at
 		FROM items i
 		LEFT JOIN categories c ON i.category_id = c.id
@@ -76,6 +77,7 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
+		       i.image_url,
 		       i.created_at
 		FROM items i
 		LEFT JOIN categories c ON i.category_id = c.id
@@ -95,7 +97,7 @@ func (r *ItemRepo) scanSingle(row *sql.Row) (*domain.Item, error) {
 		&item.PackageUnit, &item.PackageSize,
 		&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
 		&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
-		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
+		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.ImageURL, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -124,6 +126,7 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 		       i.min_stock_alert, i.max_stock_level,
 		       COALESCE(SUM(b.quantity_on_hand), 0) as total_on_hand,
 		       COALESCE(SUM(b.quantity_reserved), 0) as total_reserved,
+		       i.image_url,
 		       i.created_at
 		FROM items i
 		LEFT JOIN categories c ON i.category_id = c.id
@@ -173,7 +176,7 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 			&item.PackageUnit, &item.PackageSize,
 			&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
 			&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
-			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.CreatedAt,
+			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.ImageURL, &item.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -210,7 +213,8 @@ func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
 			specs_template = ?,
 			custom_attributes_json = ?,
 			min_stock_alert = ?,
-			max_stock_level = ?
+			max_stock_level = ?,
+			image_url = ?
 		WHERE id = ?
 	`
 	_, err := r.db.ExecContext(ctx, query,
@@ -231,7 +235,13 @@ func (r *ItemRepo) Update(ctx context.Context, item *domain.Item) error {
 		item.CustomAttributesJSON,
 		item.MinStockAlert,
 		item.MaxStockLevel,
+		item.ImageURL,
 		item.ID,
 	)
+	return err
+}
+
+func (r *ItemRepo) UpdatePhoto(ctx context.Context, id string, imageURL *string) error {
+	_, err := r.db.ExecContext(ctx, "UPDATE items SET image_url = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", imageURL, id)
 	return err
 }

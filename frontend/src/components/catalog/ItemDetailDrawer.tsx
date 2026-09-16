@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Item, Asset, MovementLedgerEntry } from '../../types';
 import { request } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
+import { Modal } from '../common/Modal';
+import { JsonAttributeGrid } from '../common/JsonAttributeGrid';
 import { X, Server, Package, Edit3, Cpu, MapPin, History, Sliders, ChevronRight } from 'lucide-react';
 
 interface ItemDetailDrawerProps {
@@ -29,36 +31,17 @@ export const ItemDetailDrawer: React.FC<ItemDetailDrawerProps> = ({
     setActiveTab('overview');
     setLoadingDetails(true);
 
-    const fetches = [];
-    if (item.is_serialized) {
-      fetches.push(
-        request<Asset[]>('/api/v1/assets').then((res) => {
-          const matched = (res || []).filter((a) => a.item_id === item.id || (item.model_name && a.model_name === item.model_name));
-          setAssets(matched);
-        }).catch(() => setAssets([]))
-      );
-    } else {
-      setAssets([]);
-    }
-
-    fetches.push(
-      request<MovementLedgerEntry[]>('/api/v1/ledger?limit=30').then((res) => {
-        const matched = (res || []).filter((m) => m.item_id === item.id || m.item_sku === item.sku);
-        setMovements(matched);
-      }).catch(() => setMovements([]))
-    );
-
-    fetches.push(
-      request<any[]>(`/api/v1/items/${item.id}`).then((res: any) => {
-        if (res && res.balances) {
-          setBalances(res.balances);
-        } else {
-          setBalances([{ location_name: 'Main Storage Depot', on_hand: item.total_on_hand, reserved: item.total_reserved }]);
-        }
-      }).catch(() => {
-        setBalances([{ location_name: 'Main Storage Depot', on_hand: item.total_on_hand, reserved: item.total_reserved }]);
-      })
-    );
+    const fetches = [
+      item.is_serialized
+        ? request<Asset[]>('/api/v1/assets').then((res) => setAssets((res || []).filter((a) => a.item_id === item.id || (item.model_name && a.model_name === item.model_name)))).catch(() => setAssets([]))
+        : (setAssets([]), Promise.resolve()),
+      request<MovementLedgerEntry[]>('/api/v1/ledger?limit=30')
+        .then((res) => setMovements((res || []).filter((m) => m.item_id === item.id || m.item_sku === item.sku)))
+        .catch(() => setMovements([])),
+      request<any>(`/api/v1/items/${item.id}`)
+        .then((res) => setBalances(res?.balances || [{ location_name: 'Main Storage Depot', on_hand: item.total_on_hand, reserved: item.total_reserved }]))
+        .catch(() => setBalances([{ location_name: 'Main Storage Depot', on_hand: item.total_on_hand, reserved: item.total_reserved }])),
+    ];
 
     Promise.all(fetches).finally(() => setLoadingDetails(false));
   }, [item, isOpen]);
@@ -67,18 +50,31 @@ export const ItemDetailDrawer: React.FC<ItemDetailDrawerProps> = ({
 
   let parsedCustomAttributes: Record<string, any> = {};
   try {
-    if (item.custom_attributes_json) {
-      parsedCustomAttributes = JSON.parse(item.custom_attributes_json);
-    }
+    if (item.custom_attributes_json) parsedCustomAttributes = JSON.parse(item.custom_attributes_json);
   } catch {
     parsedCustomAttributes = {};
   }
 
+  let parsedSpecs: Record<string, any> | string | null = null;
+  try {
+    if (item.specs_template) {
+      const s = item.specs_template.trim();
+      parsedSpecs = (s.startsWith('{') || s.startsWith('[')) ? JSON.parse(s) : s;
+    }
+  } catch {
+    parsedSpecs = item.specs_template || null;
+  }
+
+  const existingKeys = new Set(Object.keys(parsedCustomAttributes).map((k) => k.trim().toLowerCase()));
+  const hasUniqueSpecs = Boolean(
+    parsedSpecs && (typeof parsedSpecs === 'string' || Object.keys(parsedSpecs).some((k) => !existingKeys.has(k.trim().toLowerCase())))
+  );
+
   const categoryPathNodes = (item.category_path || item.category || '').split('>').map((s) => s.trim());
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-surface border-l border-border w-full max-w-2xl h-full shadow-2xl flex flex-col animate-slide-left">
+    <Modal isOpen={isOpen} onClose={onClose} maxWidth="4xl" hideHeader contentClassName="p-0 flex flex-col flex-1 min-h-0 overflow-hidden">
+      <div className="bg-surface w-full h-full flex flex-col">
         {/* Drawer Header with Taxonomy Breadcrumb */}
         <div className="p-4 border-b border-border bg-surface-elevated/40 space-y-2.5">
           <div className="flex items-center justify-between">
@@ -218,10 +214,10 @@ export const ItemDetailDrawer: React.FC<ItemDetailDrawerProps> = ({
                 )}
               </div>
 
-              {item.specs_template && (
-                <div className="bg-surface-elevated/40 p-3 rounded-xl border border-border space-y-1">
+              {hasUniqueSpecs && (
+                <div className="bg-surface-elevated/40 p-3.5 rounded-xl border border-border space-y-2">
                   <span className="text-[10px] text-slate-400 uppercase font-semibold block">{t('catalog.tableSpecs')}</span>
-                  <p className="text-xs text-slate-300 whitespace-pre-wrap">{item.specs_template}</p>
+                  <JsonAttributeGrid data={item.specs_template} excludeKeys={Object.keys(parsedCustomAttributes)} />
                 </div>
               )}
             </div>
@@ -286,6 +282,6 @@ export const ItemDetailDrawer: React.FC<ItemDetailDrawerProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };

@@ -66,9 +66,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
-      title: t('nav.spatial'),
+      title: t('nav.logistics'),
       items: [
-        { id: 'locations', label: t('nav.locations'), icon: MapPin },
+        { id: 'staging-intake', label: t('nav.stagingPutaway'), icon: Inbox },
+        { id: 'po-staging', label: t('nav.poStaging'), icon: PackageCheck },
+        { id: 'dispatch', label: t('nav.dispatch'), icon: ArrowRightLeft },
+        { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
+        { id: 'transactions', label: t('nav.transactions'), icon: History },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
@@ -76,13 +80,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'assets', label: t('nav.assets'), icon: Server },
         { id: 'inventory', label: t('nav.inventory'), icon: Boxes },
+        { id: 'audits', label: t('nav.audits'), icon: ClipboardCheck },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
-      title: t('nav.taxonomyAndCatalog'),
+      title: t('nav.infrastructure'),
       items: [
-        { id: 'categories', label: t('nav.categories'), icon: Network },
+        { id: 'locations', label: t('nav.locations'), icon: MapPin },
         { id: 'catalog', label: t('nav.catalog'), icon: Library },
+        { id: 'categories', label: t('nav.categories'), icon: Network },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
@@ -90,24 +96,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
         { id: 'vendors', label: t('nav.vendors'), icon: Building2 },
-        { id: 'po-staging', label: t('nav.poStaging'), icon: PackageCheck },
-        { id: 'staging-intake', label: t('nav.stagingPutaway'), icon: Inbox },
-      ].filter((item) => isViewAllowed(item.id)),
-    },
-    {
-      title: t('nav.operationsAndAudit'),
-      items: [
-        { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
-        { id: 'audits', label: t('nav.audits'), icon: ClipboardCheck },
-        { id: 'dispatch', label: t('nav.dispatch'), icon: ArrowRightLeft },
-        { id: 'transactions', label: t('nav.transactions'), icon: History },
       ].filter((item) => isViewAllowed(item.id)),
     },
     ...(user?.role === 'admin'
       ? [
           {
             title: t('nav.administration'),
-            items: [{ id: 'users', label: t('nav.users'), icon: Users }],
+            items: [
+              { id: 'users', label: t('nav.users'), icon: Users },
+              { id: 'departments', label: t('department.title'), icon: Building2 },
+            ],
           },
         ]
       : []),
