@@ -231,6 +231,7 @@ export interface BatchTransferItemInput {
   source_location_id?: string;
   dest_location_id: string;
   quantity: number;
+  serial_numbers?: string[];
 }
 
 export interface BatchTransferRequest {

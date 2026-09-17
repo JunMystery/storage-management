@@ -66,7 +66,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	userH := NewUserHandler(deps.UserService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
-	itemH := NewItemHandler(deps.ConsumableService, deps.ItemCascadeService)
+	itemH := NewItemHandler(deps.ConsumableService, deps.ItemCascadeService, deps.AssetService)
 	ledgerH := NewLedgerHandler(deps.LedgerService)
 	orderH := NewOrderHandler(deps.ProcurementService)
 	auditH := NewAuditHandler(deps.AuditService)
@@ -158,6 +158,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 			protected.Route("/items", func(itm chi.Router) {
 				itm.Get("/", itemH.List)
 				itm.Get("/{id}", itemH.GetByID)
+				itm.Get("/{id}/serials", itemH.GetSerials)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", itemH.Create)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/bulk", itemH.BulkCreate)
 				itm.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Put("/{id}", itemH.Update)

@@ -109,4 +109,6 @@ export interface TransactionsTranslations {
   destinationNode: string;
   entitiesTracked: string;
   externalIntakeOrigin: string;
+  selectSerialsOptional: string;
+  serialsPickedCount: string;
 }

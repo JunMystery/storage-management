@@ -79,4 +79,11 @@ export const viDetails: DetailsTranslations = {
   unassignedLocation: 'Chưa gán vị trí kho',
   assetEntity: 'Thiết Bị Phần Cứng',
   consumableEntity: 'Vật Tư Tiêu Hao',
+  tabSerials: 'Serial / License Key',
+  serialsListTitle: 'Danh Sách Serial / License Key Đang Tồn Kho',
+  noSerialsAssigned: 'Chưa có Serial hoặc License Key nào được gán cho mặt hàng này.',
+  serialCol: 'Số Serial / License Key',
+  assetTagCol: 'Mã Tài Sản',
+  statusCol: 'Trạng Thái',
+  intakeDateCol: 'Ngày Nhập',
 };

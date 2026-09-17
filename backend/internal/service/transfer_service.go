@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
@@ -120,12 +121,68 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 
 			sourceLoc := it.SourceLocationID
 			if sourceLoc == nil || *sourceLoc == "" {
-				// Auto-resolve source location with highest stock balance (Option A)
+				// Auto-resolve source location with highest stock balance
 				topBal, err := s.itemRepo.GetTopStockBalance(ctx, it.EntityID)
 				if err != nil {
 					return nil, fmt.Errorf("no stock available for consumable item %s: %w", it.EntityID, err)
 				}
 				sourceLoc = &topBal.LocationID
+			}
+
+			// Fetch current balance at source
+			bal, err := s.itemRepo.GetBalance(ctx, it.EntityID, *sourceLoc)
+			if err != nil || bal == nil || bal.QuantityOnHand < it.Quantity {
+				currQty := 0.0
+				if bal != nil {
+					currQty = bal.QuantityOnHand
+				}
+				return nil, fmt.Errorf("insufficient stock for item %s at source location (requested %.0f, available %.0f)", it.EntityID, it.Quantity, currQty)
+			}
+
+			// Query existing serialized assets for this item at sourceLoc
+			existingSerials, _ := s.assetRepo.GetItemSerials(ctx, it.EntityID, sourceLoc)
+			serializedCount := len(existingSerials)
+			unserializedCount := int(bal.QuantityOnHand) - serializedCount
+			if unserializedCount < 0 {
+				unserializedCount = 0
+			}
+
+			serialAssetMap := make(map[string]*domain.Asset)
+			for idx := range existingSerials {
+				serialAssetMap[existingSerials[idx].SerialNumber] = &existingSerials[idx]
+			}
+
+			// Validate provided serial numbers
+			providedSNsCount := len(it.SerialNumbers)
+			if providedSNsCount > int(it.Quantity) {
+				return nil, fmt.Errorf("số lượng Serial (%d) không được vượt quá số lượng điều chuyển (%.0f)", providedSNsCount, it.Quantity)
+			}
+
+			assetsToRelocate := make([]*domain.Asset, 0, providedSNsCount)
+			for _, sn := range it.SerialNumbers {
+				cleanSN := strings.TrimSpace(sn)
+				ast, exists := serialAssetMap[cleanSN]
+				if !exists {
+					return nil, fmt.Errorf("mã Serial '%s' không tồn tại tại vị trí nguồn", cleanSN)
+				}
+				assetsToRelocate = append(assetsToRelocate, ast)
+			}
+
+			// Enforce rule: prioritize non-SN stock; if non-SN insufficient, require SNs
+			neededUnserialized := int(it.Quantity) - providedSNsCount
+			if neededUnserialized > unserializedCount {
+				deficit := neededUnserialized - unserializedCount
+				return nil, fmt.Errorf("tồn kho không có Serial chỉ còn %d đơn vị (thiếu %d). Bắt buộc phải chỉ định hoặc quét thêm %d mã Serial để điều chuyển %.0f đơn vị", unserializedCount, deficit, deficit, it.Quantity)
+			}
+
+			// Relocate the specified serialized units
+			destLocID := it.DestLocationID
+			for _, ast := range assetsToRelocate {
+				ast.LocationID = &destLocID
+				ast.UpdatedAt = now
+				if err := s.assetRepo.Update(ctx, ast); err != nil {
+					return nil, fmt.Errorf("failed to relocate serialized unit %s: %w", ast.SerialNumber, err)
+				}
 			}
 
 			// Decrease source balance

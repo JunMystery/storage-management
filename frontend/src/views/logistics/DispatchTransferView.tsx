@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Asset, Item, Location } from '../../types';
 import { api, request } from '../../lib/api';
 import { useAppNavigation } from '../../context/NavigationContext';
-import { ArrowRightLeft, CheckCircle2, RefreshCw, AlertCircle, Volume2, VolumeX, Trash2 } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { DispatchItemInputBar } from '../../components/logistics/DispatchItemInputBar';
 import { DispatchTransferTable, TransferRow } from '../../components/logistics/DispatchTransferTable';
+import { DispatchTransferHeader } from '../../components/logistics/DispatchTransferHeader';
 import { ItemDisambiguationModal } from '../../components/logistics/ItemDisambiguationModal';
 import { ScanNotFoundModal } from '../../components/logistics/ScanNotFoundModal';
 import { audioAlert } from '../../lib/audioAlert';
@@ -174,6 +175,12 @@ export const DispatchTransferView: React.FC = () => {
     setStagedItems((prev) => prev.filter((r) => r.id !== id));
   };
 
+  const updateSerials = (id: string, serials: string[]) => {
+    setStagedItems((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, serial_numbers: serials } : row))
+    );
+  };
+
   const handleClearStaged = () => {
     setStagedItems([]);
   };
@@ -196,6 +203,7 @@ export const DispatchTransferView: React.FC = () => {
           entity_id: r.entityId || r.id,
           dest_location_id: r.destinationLocationId || locations[0]?.id || '',
           quantity: r.type === 'asset' ? 1 : r.transferQty,
+          serial_numbers: r.type === 'consumable' && r.serial_numbers && r.serial_numbers.length > 0 ? r.serial_numbers : undefined,
         })),
         reason: t('transactions.relocation'),
       });
@@ -225,52 +233,15 @@ export const DispatchTransferView: React.FC = () => {
 
   return (
     <div className={`space-y-4 animate-view-fade transition-all duration-300 rounded-2xl ${isRedFlashing ? 'ring-4 ring-rose-500 shadow-2xl shadow-rose-950/60' : ''}`}>
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-4 shadow-lg">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
-            <ArrowRightLeft className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold text-foreground">{t('transactions.relocationCenter')}</h1>
-            <p className="text-xs text-slate-400">
-              {t('transactions.relocationSubtitle')}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {/* Sound Mute/Unmute Toggle */}
-          <button
-            type="button"
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className={`p-2 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition ${soundEnabled ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-surface-elevated border-border text-slate-500'}`}
-            title={soundEnabled ? t('transactions.soundAlertEnabled') : t('transactions.soundAlertDisabled')}
-          >
-            {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </button>
-
-          {stagedItems.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClearStaged}
-              className="p-2 rounded-xl border border-border bg-surface-elevated text-slate-400 hover:text-rose-400 hover:border-rose-500/30 transition text-xs flex items-center gap-1"
-              title={t('transactions.clearStaged')}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-
-          <button
-            onClick={handleExecuteTransfer}
-            disabled={selectedCount === 0 || isSubmitting}
-            className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-900/30 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{t('transactions.commitRelocation')} ({selectedCount})</span>
-          </button>
-        </div>
-      </div>
+      <DispatchTransferHeader
+        soundEnabled={soundEnabled}
+        onToggleSound={() => setSoundEnabled(!soundEnabled)}
+        stagedCount={stagedItems.length}
+        selectedCount={selectedCount}
+        isSubmitting={isSubmitting}
+        onClearStaged={handleClearStaged}
+        onExecuteTransfer={handleExecuteTransfer}
+      />
 
       {successMessage && (
         <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-400 flex items-center gap-2 animate-modal-pop">
@@ -305,6 +276,7 @@ export const DispatchTransferView: React.FC = () => {
         onApplyBulkDestination={handleApplyBulkDestination}
         onUpdateDestination={updateDestination}
         onUpdateQty={updateQty}
+        onUpdateSerials={updateSerials}
         onRemoveRow={handleRemoveRow}
       />
 

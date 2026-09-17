@@ -111,4 +111,6 @@ export const enTransactions: TransactionsTranslations = {
   destinationNode: 'Destination Node',
   entitiesTracked: 'Entities Tracked',
   externalIntakeOrigin: 'External Intake Origin',
+  selectSerialsOptional: 'Select Serials (Optional)',
+  serialsPickedCount: '{count} SN selected',
 };

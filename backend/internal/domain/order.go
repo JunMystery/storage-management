@@ -137,11 +137,12 @@ type TransferItem struct {
 }
 
 type BatchTransferItemInput struct {
-	EntityType       string  `json:"entity_type"` // "asset" or "consumable"
-	EntityID         string  `json:"entity_id"`   // Asset ID or Item ID
-	SourceLocationID *string `json:"source_location_id,omitempty"`
-	DestLocationID   string  `json:"dest_location_id"`
-	Quantity         float64 `json:"quantity"`
+	EntityType       string   `json:"entity_type"` // "asset" or "consumable"
+	EntityID         string   `json:"entity_id"`   // Asset ID or Item ID
+	SourceLocationID *string  `json:"source_location_id,omitempty"`
+	DestLocationID   string   `json:"dest_location_id"`
+	Quantity         float64  `json:"quantity"`
+	SerialNumbers    []string `json:"serial_numbers,omitempty"`
 }
 
 type BatchTransferRequest struct {

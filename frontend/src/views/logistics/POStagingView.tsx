@@ -114,6 +114,12 @@ export const POStagingView: React.FC = () => {
     }
   };
 
+  const handleUpdateLineSerials = (idx: number, serials: string[]) => {
+    setStagedLines((prev) =>
+      prev.map((l, i) => (i === idx ? { ...l, serials } : l))
+    );
+  };
+
   const linesToReceive = useMemo(() => stagedLines.filter((l) => l.receivingQty > 0), [stagedLines]);
   const totalReceivingCount = linesToReceive.reduce((acc, l) => acc + l.receivingQty, 0);
   const totalReceivingValue = linesToReceive.reduce((acc, l) => acc + l.receivingQty * l.unitPrice, 0);
@@ -123,6 +129,9 @@ export const POStagingView: React.FC = () => {
     for (const l of linesToReceive) {
       if (l.isSerialized && l.serials.length !== l.receivingQty) {
         return `${l.sku}: ${t('procurement.configureSerials')} (${l.serials.length}/${l.receivingQty})`;
+      }
+      if (!l.isSerialized && l.serials.length > l.receivingQty) {
+        return `${l.sku}: Số lượng Serial (${l.serials.length}) vượt quá số lượng nhập (${l.receivingQty})`;
       }
     }
     return null;
@@ -140,7 +149,7 @@ export const POStagingView: React.FC = () => {
           item_sku: l.sku,
           quantity: l.receivingQty,
           target_location_id: SYSTEM_STAGING_LOCATION_ID,
-          serial_numbers: l.isSerialized ? l.serials.map((s) => s.trim()).filter(Boolean) : undefined,
+          serial_numbers: l.serials.length > 0 ? l.serials.map((s) => s.trim()).filter(Boolean) : undefined,
           asset_tag_prefix: 'AST',
         })),
       };
@@ -183,6 +192,7 @@ export const POStagingView: React.FC = () => {
         currency={selectedOrder?.currency}
         onUpdateQuantity={handleUpdateQuantity}
         onOpenSerialModal={(idx) => setActiveSerialIndex(idx)}
+        onUpdateLineSerials={handleUpdateLineSerials}
       />
 
       {/* Action Footer */}

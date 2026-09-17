@@ -79,4 +79,11 @@ export const enDetails: DetailsTranslations = {
   unassignedLocation: 'Unassigned Depot Location',
   assetEntity: 'Hardware Asset',
   consumableEntity: 'Consumable Part',
+  tabSerials: 'Serial / License Keys',
+  serialsListTitle: 'On-Hand Serial Numbers / License Keys',
+  noSerialsAssigned: 'No serial numbers or license keys assigned to this item.',
+  serialCol: 'Serial / License Key',
+  assetTagCol: 'Asset Tag',
+  statusCol: 'Status',
+  intakeDateCol: 'Intake Date',
 };

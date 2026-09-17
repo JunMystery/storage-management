@@ -111,4 +111,6 @@ export const viTransactions: TransactionsTranslations = {
   destinationNode: 'Nút đích',
   entitiesTracked: 'Thực thể theo dõi',
   externalIntakeOrigin: 'Nguồn gốc nhập ngoài',
+  selectSerialsOptional: 'Chọn Serial (Tùy chọn)',
+  serialsPickedCount: '{count} SN đã chọn',
 };

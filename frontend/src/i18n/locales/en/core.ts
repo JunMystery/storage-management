@@ -136,6 +136,7 @@ export const enCore: CoreTranslations = {
     categories: 'Product Taxonomy',
     assets: 'Hardware Assets',
     inventory: 'Parts & Consumables',
+    inventoryAndAssets: 'Inventory & Assets',
     catalog: 'Master Hardware Catalog',
     transactions: 'Movement Ledger',
     procurement: 'Procurement & Orders',

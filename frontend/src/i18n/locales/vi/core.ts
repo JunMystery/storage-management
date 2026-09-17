@@ -136,6 +136,7 @@ export const viCore: CoreTranslations = {
     categories: 'Cây Phân Tầng Thiết Bị',
     assets: 'Thiết Bị Phần Cứng',
     inventory: 'Linh Kiện & Vật Tư',
+    inventoryAndAssets: 'Kho & Thiết Bị',
     catalog: 'Danh Mục Mẫu Chuẩn',
     transactions: 'Nhật Ký Luân Chuyển',
     procurement: 'Đơn Hàng Mua Sắm',

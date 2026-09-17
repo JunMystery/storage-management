@@ -8,7 +8,6 @@ import {
   PanelLeft,
   LayoutDashboard,
   MapPin,
-  Server,
   Boxes,
   History,
   ShoppingCart,
@@ -55,6 +54,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const isViewAllowed = (id: string) => {
     if (!allowed || allowed.length === 0 || user?.role === 'admin') return true;
+    if (id === 'inventory-assets') {
+      return allowed.includes('inventory-assets') || allowed.includes('assets') || allowed.includes('inventory');
+    }
     return allowed.includes(id);
   };
 
@@ -78,8 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       title: t('nav.assetsAndStock'),
       items: [
-        { id: 'assets', label: t('nav.assets'), icon: Server },
-        { id: 'inventory', label: t('nav.inventory'), icon: Boxes },
+        { id: 'inventory-assets', label: t('nav.inventoryAndAssets'), icon: Boxes },
         { id: 'audits', label: t('nav.audits'), icon: ClipboardCheck },
       ].filter((item) => isViewAllowed(item.id)),
     },
@@ -176,7 +177,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const isActive = currentView === item.id;
+                const isActive =
+                  currentView === item.id ||
+                  (item.id === 'inventory-assets' && (currentView === 'assets' || currentView === 'inventory'));
                 return (
                   <div key={item.id} className="relative group">
                     <button

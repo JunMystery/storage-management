@@ -12,12 +12,14 @@ import (
 type ItemHandler struct {
 	itemService    *service.ConsumableService
 	cascadeService *service.ItemCascadeService
+	assetService   *service.AssetService
 }
 
-func NewItemHandler(itemService *service.ConsumableService, cascadeService *service.ItemCascadeService) *ItemHandler {
+func NewItemHandler(itemService *service.ConsumableService, cascadeService *service.ItemCascadeService, assetService *service.AssetService) *ItemHandler {
 	return &ItemHandler{
 		itemService:    itemService,
 		cascadeService: cascadeService,
+		assetService:   assetService,
 	}
 }
 
@@ -217,4 +219,25 @@ func (h *ItemHandler) Intake(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	JSON(w, http.StatusOK, map[string]string{"message": "stock intake confirmed"})
+}
+
+func (h *ItemHandler) GetSerials(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	var locID *string
+	if l := r.URL.Query().Get("location_id"); l != "" {
+		locID = &l
+	}
+	if h.assetService == nil {
+		JSON(w, http.StatusOK, []any{})
+		return
+	}
+	serials, err := h.assetService.GetItemSerials(r.Context(), id, locID)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	if serials == nil {
+		serials = []domain.Asset{}
+	}
+	JSON(w, http.StatusOK, serials)
 }

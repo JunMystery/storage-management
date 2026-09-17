@@ -5,6 +5,7 @@ import { ItemIdentityCard } from './item/ItemIdentityCard';
 import { PropertyRow, PropertyGroup } from '../../components/common/PropertyRow';
 import { ItemMovementHistory } from './ItemMovementHistory';
 import { ItemLocationBalancesTable } from './item/ItemLocationBalancesTable';
+import { ItemSerialsTab } from './item/ItemSerialsTab';
 import {
   Boxes,
   ShieldAlert,
@@ -18,6 +19,7 @@ import {
   MapPin,
   History,
   Cpu,
+  Key,
 } from 'lucide-react';
 import { formatSpoolBreakdown } from '../../lib/formatUom';
 import { useI18n } from '../../i18n/useI18n';
@@ -38,7 +40,7 @@ export const ItemDetailView: React.FC<ItemDetailViewProps> = ({
   onIntakeStock,
 }) => {
   const { t, formatDate } = useI18n();
-  const [activeTab, setActiveTab] = useState<'specs' | 'locations' | 'history'>('specs');
+  const [activeTab, setActiveTab] = useState<'specs' | 'locations' | 'serials' | 'history'>('specs');
 
   const isLowStock = item.total_on_hand <= item.min_stock_alert && item.total_on_hand > 0;
   const isOutOfStock = item.total_on_hand <= 0;
@@ -75,6 +77,7 @@ export const ItemDetailView: React.FC<ItemDetailViewProps> = ({
   const tabs = [
     { id: 'specs', label: t('details.tabSpecs'), icon: Cpu },
     { id: 'locations', label: t('details.tabLocations'), icon: MapPin },
+    { id: 'serials', label: t('details.tabSerials'), icon: Key },
     { id: 'history', label: t('details.tabAuditTrail'), icon: History },
   ];
 
@@ -175,7 +178,12 @@ export const ItemDetailView: React.FC<ItemDetailViewProps> = ({
             <ItemLocationBalancesTable item={item} />
           )}
 
-          {/* Tab 3: History */}
+          {/* Tab 3: Serials & Keys */}
+          {activeTab === 'serials' && (
+            <ItemSerialsTab item={item} />
+          )}
+
+          {/* Tab 4: History */}
           {activeTab === 'history' && (
             <ItemMovementHistory itemId={item.id} itemSku={item.sku} />
           )}

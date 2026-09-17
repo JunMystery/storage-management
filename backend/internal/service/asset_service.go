@@ -180,3 +180,7 @@ func (s *AssetService) BulkRegisterAssets(ctx context.Context, inputs []Register
 	}
 	return created, nil
 }
+
+func (s *AssetService) GetItemSerials(ctx context.Context, itemID string, locationID *string) ([]domain.Asset, error) {
+	return s.assetRepo.GetItemSerials(ctx, itemID, locationID)
+}

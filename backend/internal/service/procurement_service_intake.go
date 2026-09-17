@@ -117,10 +117,50 @@ func (s *ProcurementService) BatchIntakePO(
 				_ = s.ledgerRepo.Record(ctx, ledger)
 			}
 		} else {
-			// Consumable / Bulk item
+			// Consumable / Software item: Dual tracking (Quantity primary, Serials optional)
+			if len(line.SerialNumbers) > line.Quantity {
+				return nil, fmt.Errorf("%w: serial numbers count (%d) cannot exceed receiving quantity (%d) for %s", domain.ErrInvalidInput, len(line.SerialNumbers), line.Quantity, item.ItemSKU)
+			}
+
 			if err := s.itemRepo.AdjustBalance(ctx, item.ItemID, line.TargetLocationID, float64(line.Quantity)); err != nil {
 				return nil, err
 			}
+
+			// Register any provided optional serial numbers as consumable units
+			for _, sn := range line.SerialNumbers {
+				cleanSN := strings.TrimSpace(sn)
+				if cleanSN == "" {
+					continue
+				}
+				existingDupes, _ := s.assetRepo.FindExistingItemSerials(ctx, item.ItemID, []string{cleanSN})
+				if len(existingDupes) > 0 {
+					return nil, fmt.Errorf("serial number %s already exists in inventory for item %s", cleanSN, item.ItemSKU)
+				}
+
+				assetID := uuid.New().String()
+				assetTag := fmt.Sprintf("CSN-%d-%s", time.Now().Unix()%100000, assetID[:4])
+				now := time.Now()
+				asset := &domain.Asset{
+					ID:           assetID,
+					ItemID:       &item.ItemID,
+					AssetTag:     assetTag,
+					SerialNumber: cleanSN,
+					Barcode:      assetTag,
+					ModelName:    item.ItemName,
+					DeviceType:   "consumable_unit",
+					RackFace:     "front",
+					Status:       domain.AssetStatusInStock,
+					LocationID:   &line.TargetLocationID,
+					Notes:        line.Notes,
+					CreatedAt:    now,
+					UpdatedAt:    now,
+				}
+				if err := s.assetRepo.Create(ctx, asset); err != nil {
+					return nil, err
+				}
+				createdAssetIDs = append(createdAssetIDs, assetID)
+			}
+
 			qtyFloat := float64(line.Quantity)
 			ledger := &domain.MovementLedgerEntry{
 				ID:             uuid.New().String(),
@@ -130,7 +170,7 @@ func (s *ProcurementService) BatchIntakePO(
 				Quantity:       qtyFloat,
 				OrderID:        &req.OrderID,
 				PerformedBy:    performedBy,
-				Notes:          fmt.Sprintf("PO Intake Stock (%s, SKU: %s)", order.OrderNumber, item.ItemSKU),
+				Notes:          fmt.Sprintf("PO Intake Stock (%s, SKU: %s, Serials: %d)", order.OrderNumber, item.ItemSKU, len(line.SerialNumbers)),
 				Timestamp:      time.Now(),
 			}
 			_ = s.ledgerRepo.Record(ctx, ledger)

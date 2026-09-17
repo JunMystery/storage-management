@@ -7,8 +7,7 @@ import { DashboardView } from './views/DashboardView';
 import { LocationsView } from './views/LocationsView';
 import { CategoriesView } from './views/CategoriesView';
 import { CatalogView } from './views/CatalogView';
-import { AssetsView } from './views/AssetsView';
-import { InventoryView } from './views/InventoryView';
+import { InventoryAssetsView } from './views/InventoryAssetsView';
 import { TransactionsView } from './views/TransactionsView';
 import { ScannerView } from './views/ScannerView';
 import { ProcurementView } from './views/ProcurementView';
@@ -66,8 +65,9 @@ export const AppContent: React.FC = () => {
           {currentView === 'locations' && <LocationsView />}
           {currentView === 'categories' && <CategoriesView />}
           {currentView === 'catalog' && <CatalogView />}
-          {currentView === 'assets' && <AssetsView />}
-          {currentView === 'inventory' && <InventoryView />}
+          {(currentView === 'inventory-assets' || currentView === 'assets' || currentView === 'inventory') && (
+            <InventoryAssetsView />
+          )}
           {currentView === 'dispatch' && <DispatchTransferView />}
           {currentView === 'staging-intake' && <StagingIntakeView />}
           {currentView === 'po-staging' && <POStagingView />}

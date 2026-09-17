@@ -278,5 +278,7 @@ export const api = {
     request<{ message: string }>(`/api/v1/transfers/dept/${id}/accept`, { method: 'POST' }),
   rejectDeptTransfer: (id: string, reason?: string) =>
     request<{ message: string }>(`/api/v1/transfers/dept/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  getItemSerials: (itemId: string, locationId?: string) =>
+    request<import('../types').Asset[]>(`/api/v1/items/${itemId}/serials${locationId ? `?location_id=${locationId}` : ''}`),
 };
 

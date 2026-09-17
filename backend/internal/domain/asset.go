@@ -68,6 +68,7 @@ type Asset struct {
 
 type AssetFilter struct {
 	Status       *AssetStatus
+	ItemID       *string
 	LocationID   *string
 	DepartmentID *string
 	Manufacturer *string
@@ -84,6 +85,7 @@ type AssetRepository interface {
 	GetByAssetTag(ctx context.Context, tag string) (*Asset, error)
 	GetBySerialNumber(ctx context.Context, serial string) (*Asset, error)
 	FindExistingItemSerials(ctx context.Context, itemID string, serials []string) ([]string, error)
+	GetItemSerials(ctx context.Context, itemID string, locationID *string) ([]Asset, error)
 	GetByBarcode(ctx context.Context, barcode string) (*Asset, error)
 	List(ctx context.Context, filter AssetFilter) ([]Asset, int64, error)
 	ListByRack(ctx context.Context, rackLocationID string) ([]Asset, error)

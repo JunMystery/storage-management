@@ -77,4 +77,11 @@ export interface DetailsTranslations {
   unassignedLocation: string;
   assetEntity: string;
   consumableEntity: string;
+  tabSerials: string;
+  serialsListTitle: string;
+  noSerialsAssigned: string;
+  serialCol: string;
+  assetTagCol: string;
+  statusCol: string;
+  intakeDateCol: string;
 }
