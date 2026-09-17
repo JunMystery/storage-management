@@ -44,7 +44,7 @@ export const UnifiedInventoryKpi: React.FC<UnifiedInventoryKpiProps> = ({
         </div>
         <div className="min-w-0">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block truncate">
-            Đang Vận Hành
+            {t('dashboard.operatingAssets')}
           </span>
           <span className="text-base font-bold text-emerald-400 block font-mono">
             {deployedAssets}
@@ -80,7 +80,7 @@ export const UnifiedInventoryKpi: React.FC<UnifiedInventoryKpiProps> = ({
         </div>
         <div className="min-w-0">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block truncate">
-            Cảnh Báo Tồn Kho
+            {t('dashboard.stockAlerts')}
           </span>
           <span
             className={`text-base font-bold block font-mono ${

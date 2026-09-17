@@ -9,8 +9,8 @@ interface CatalogTableProps {
   items: Item[];
   isLoading: boolean;
   onSelectItem: (item: Item) => void;
-  onEditItem: (item: Item) => void;
-  onOpenCreate: () => void;
+  onEditItem?: (item: Item) => void;
+  onOpenCreate?: () => void;
 }
 
 export const CatalogTable: React.FC<CatalogTableProps> = ({
@@ -139,16 +139,18 @@ export const CatalogTable: React.FC<CatalogTableProps> = ({
                   </td>
                   <td className="py-3 px-3.5 whitespace-nowrap text-right">
                     <div className="flex items-center justify-end space-x-1.5">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEditItem(item);
-                        }}
-                        className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-400 hover:text-indigo-400 border border-border transition inline-flex items-center"
-                        title={t('catalog.editItem')}
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                      {onEditItem && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditItem(item);
+                          }}
+                          className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-400 hover:text-indigo-400 border border-border transition inline-flex items-center"
+                          title={t('catalog.editItem')}
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                       <button
                         onClick={(e) => {
                           e.stopPropagation();

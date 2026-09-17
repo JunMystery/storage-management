@@ -89,6 +89,7 @@ export function useUnifiedInventoryData() {
         categoryName: a.category_path || a.device_type || 'Thiết Bị',
         categoryId: a.category_id || '',
         categoryPath: a.category_path,
+        imageUrl: a.image_url,
         identifierOrQuantity: {
           serialNumber: a.serial_number,
         },
@@ -112,6 +113,7 @@ export function useUnifiedInventoryData() {
         categoryName: i.category_path || i.category || 'Vật Tư',
         categoryId: i.category_id || '',
         categoryPath: i.category_path,
+        imageUrl: i.image_url,
         identifierOrQuantity: {
           quantity: i.total_on_hand,
           unitOfMeasure: i.unit_of_measure,

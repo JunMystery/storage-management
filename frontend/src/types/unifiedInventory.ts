@@ -11,6 +11,7 @@ export interface UnifiedInventoryRecord {
   categoryName: string;
   categoryId: string;
   categoryPath?: string;
+  imageUrl?: string;
 
   // Polymorphic identifier / quantity
   identifierOrQuantity: {

@@ -25,7 +25,7 @@ export const UnifiedInventoryFilterBar: React.FC<UnifiedInventoryFilterBarProps>
   // Category options for ComboBox
   const categoryOptions: ComboBoxOption[] = useMemo(() => {
     const opts: ComboBoxOption[] = [
-      { value: 'all', label: t('assets.allCategories') || 'Tất cả danh mục' },
+      { value: 'all', label: t('assets.allCategories') },
     ];
     for (const cat of categories) {
       opts.push({
@@ -39,7 +39,7 @@ export const UnifiedInventoryFilterBar: React.FC<UnifiedInventoryFilterBarProps>
   // Location options for ComboBox
   const locationOptions: ComboBoxOption[] = useMemo(() => {
     const opts: ComboBoxOption[] = [
-      { value: 'all', label: t('common.all') + ' ' + (t('nav.locations') || 'vị trí') },
+      { value: 'all', label: `${t('common.all')} ${t('nav.locations')}` },
     ];
     const traverse = (locs: Location[]) => {
       for (const loc of locs) {
@@ -56,12 +56,12 @@ export const UnifiedInventoryFilterBar: React.FC<UnifiedInventoryFilterBarProps>
 
   // Status options for ComboBox
   const statusOptions: ComboBoxOption[] = useMemo(() => [
-    { value: 'all', label: t('common.all') + ' ' + t('common.status') },
-    { value: 'in_stock', label: t('assets.statusInStock') || 'Trong kho (In Stock)' },
-    { value: 'deployed', label: t('assets.statusDeployed') || 'Đang sử dụng (Deployed)' },
-    { value: 'maintenance', label: t('assets.statusMaintenance') || 'Bảo trì (Maintenance)' },
-    { value: 'low_stock', label: 'Sắp hết hàng (Low Stock)' },
-    { value: 'out_of_stock', label: 'Hết hàng (Out of Stock)' },
+    { value: 'all', label: `${t('common.all')} ${t('common.status')}` },
+    { value: 'in_stock', label: t('assets.inStock') },
+    { value: 'deployed', label: t('assets.deployed') },
+    { value: 'maintenance', label: t('assets.onMaintenance') },
+    { value: 'low_stock', label: t('inventory.lowStock') },
+    { value: 'out_of_stock', label: t('inventory.outOfStock') },
   ], [t]);
 
   const hasActiveFilters =
@@ -121,7 +121,7 @@ export const UnifiedInventoryFilterBar: React.FC<UnifiedInventoryFilterBarProps>
             value={filters.categoryId}
             onChange={(val) => setFilters((prev) => ({ ...prev, categoryId: val }))}
             size="sm"
-            placeholder={t('assets.allCategories') || 'Danh mục'}
+            placeholder={t('assets.category')}
           />
         </div>
 
@@ -131,7 +131,7 @@ export const UnifiedInventoryFilterBar: React.FC<UnifiedInventoryFilterBarProps>
             value={filters.locationId}
             onChange={(val) => setFilters((prev) => ({ ...prev, locationId: val }))}
             size="sm"
-            placeholder={t('nav.locations') || 'Vị trí'}
+            placeholder={t('assets.location')}
           />
         </div>
 

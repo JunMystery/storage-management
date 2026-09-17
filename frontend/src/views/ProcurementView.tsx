@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Loader2, AlertCircle, Search } from 'lucide-react';
+import { Loader2, AlertCircle, Search, ShoppingCart, Building2 } from 'lucide-react';
 import { Order } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
 import { useAppNavigation } from '../context/NavigationContext';
+import { SubTabBar, TabItem } from '../components/common/SubTabBar';
+import { VendorView } from './VendorView';
 import { ProcurementHeader } from '../components/procurement/ProcurementHeader';
 import { ProcurementOrdersTable } from '../components/procurement/ProcurementOrdersTable';
 import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
@@ -19,11 +21,35 @@ import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
 import { OrderDetailView } from './details/OrderDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
 import { useDepartment } from '../context/DepartmentContext';
+import { useAuth } from '../context/AuthContext';
 
 export const ProcurementView: React.FC = () => {
   const { t } = useI18n();
-  const { navigateToView } = useAppNavigation();
+  const { navigateToView, setSubBreadcrumb, getViewActiveTab, setViewActiveTab } = useAppNavigation();
+  const activeTab = getViewActiveTab('procurement', 'orders');
+
+  const procurementTabs: TabItem[] = [
+    { id: 'orders', label: t('nav.tabOrders'), icon: ShoppingCart },
+    { id: 'vendors', label: t('nav.tabVendors'), icon: Building2 },
+  ];
+
+  const handleTabChange = (tabId: string) => {
+    setViewActiveTab('procurement', tabId);
+    if (tabId === 'vendors') {
+      setSubBreadcrumb({
+        label: t('nav.tabVendors'),
+        labelKey: 'nav.tabVendors',
+        onBack: () => handleTabChange('orders'),
+      });
+    } else {
+      setSubBreadcrumb(null);
+    }
+  };
+
   const { currentDepartmentId } = useDepartment();
+  const { user } = useAuth();
+  const isViewer = user?.role === 'viewer';
+  const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager';
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +59,20 @@ export const ProcurementView: React.FC = () => {
   const [filters, setFilters] = useState<ProcurementFilterState>(DEFAULT_PROCUREMENT_FILTERS);
   const [isFilterDialogOpen, setIsFilterDialogOpen] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (selectedOrder) {
+      setSubBreadcrumb({
+        label: selectedOrder.order_number,
+        onBack: () => setSelectedOrder(null),
+      });
+    } else {
+      setSubBreadcrumb(null);
+    }
+    return () => {
+      setSubBreadcrumb(null);
+    };
+  }, [selectedOrder, setSubBreadcrumb]);
+
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
@@ -40,11 +80,11 @@ export const ProcurementView: React.FC = () => {
       setOrders(ordersRes || []);
       setError(null);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load procurement data');
+      setError(err?.message || t('procurement.loadError'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const lifecycle = useOrderLifecycle({
     onRefresh: fetchData,
@@ -78,12 +118,12 @@ export const ProcurementView: React.FC = () => {
         order_type: 'inbound_po',
         status: 'draft',
         department_id: currentDepartmentId || undefined,
-        notes: 'Direct Procurement Inbound Requisition',
+        notes: t('procurement.directRequisitionNotes'),
       });
       setSelectedOrder(newPO);
       setError(null);
     } catch (err: any) {
-      setError(err?.message || 'Failed to create PO');
+      setError(err?.message || t('procurement.createError'));
     } finally {
       setLoading(false);
     }
@@ -131,10 +171,23 @@ export const ProcurementView: React.FC = () => {
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
-      <ProcurementHeader
-        onOpenStagingDock={() => navigateToView('staging-intake')}
-        onCreatePO={handleCreatePO}
+      <SubTabBar
+        tabs={procurementTabs}
+        activeTab={activeTab}
+        onChange={handleTabChange}
       />
+
+      {activeTab === 'vendors' ? (
+        <VendorView onSelectVendorOrders={(vName) => {
+          handleTabChange('orders');
+          setSearchQuery(vName);
+        }} />
+      ) : (
+        <>
+          <ProcurementHeader
+            onOpenStagingDock={!isViewer ? () => navigateToView('staging-intake') : undefined}
+            onCreatePO={!isViewer ? handleCreatePO : undefined}
+          />
 
       <ProcurementMetricStrip
         orders={orders}
@@ -176,18 +229,18 @@ export const ProcurementView: React.FC = () => {
         <ProcurementOrdersTable
           orders={filteredOrders}
           isLoading={loading}
-          onApprove={lifecycle.handleApprove}
-          onReject={lifecycle.handleReject}
-          onDiscard={lifecycle.handleDiscard}
-          onReceive={(ord) => navigateToView('po-staging', { orderId: ord.id })}
+          onApprove={isAdminOrManager ? lifecycle.handleApprove : undefined}
+          onReject={isAdminOrManager ? lifecycle.handleReject : undefined}
+          onDiscard={!isViewer ? lifecycle.handleDiscard : undefined}
+          onReceive={!isViewer ? (ord) => navigateToView('po-staging', { orderId: ord.id }) : undefined}
           onSelectOrder={(ord) => setSelectedOrder(ord)}
-          onConfirmDelivery={(ord) => lifecycle.setDeliveryModalOrder(ord)}
-          onCancelOrder={lifecycle.handleCancel}
-          onBulkApprove={lifecycle.handleBulkApprove}
-          onBulkReject={lifecycle.handleBulkReject}
-          onBulkConfirmDelivery={lifecycle.handleBulkConfirmDelivery}
-          onBulkCancel={lifecycle.handleBulkCancel}
-          onBulkDiscard={lifecycle.handleBulkDiscard}
+          onConfirmDelivery={!isViewer ? (ord) => lifecycle.setDeliveryModalOrder(ord) : undefined}
+          onCancelOrder={isAdminOrManager ? lifecycle.handleCancel : undefined}
+          onBulkApprove={isAdminOrManager ? lifecycle.handleBulkApprove : undefined}
+          onBulkReject={isAdminOrManager ? lifecycle.handleBulkReject : undefined}
+          onBulkConfirmDelivery={!isViewer ? lifecycle.handleBulkConfirmDelivery : undefined}
+          onBulkCancel={isAdminOrManager ? lifecycle.handleBulkCancel : undefined}
+          onBulkDiscard={!isViewer ? lifecycle.handleBulkDiscard : undefined}
         />
       )}
 
@@ -208,6 +261,8 @@ export const ProcurementView: React.FC = () => {
         onConfirm={lifecycle.handleConfirmDelivery}
         isSubmitting={lifecycle.isDelivering}
       />
+        </>
+      )}
     </div>
   );
 };

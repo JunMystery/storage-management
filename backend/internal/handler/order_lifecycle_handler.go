@@ -96,6 +96,7 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Notes            *string `json:"notes"`
 		ReferenceTicket  *string `json:"reference_ticket"`
+		VendorPONumber   *string `json:"vendor_po_number"`
 		InvoiceID        *string `json:"invoice_id"`
 		TargetLocationID *string `json:"target_location_id"`
 		Currency         *string `json:"currency"`
@@ -110,6 +111,7 @@ func (h *OrderHandler) UpdateOrder(w http.ResponseWriter, r *http.Request) {
 		orderID,
 		req.Notes,
 		req.ReferenceTicket,
+		req.VendorPONumber,
 		req.InvoiceID,
 		req.TargetLocationID,
 		req.Currency,

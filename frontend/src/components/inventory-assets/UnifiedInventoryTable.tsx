@@ -1,20 +1,11 @@
 import React, { useState } from 'react';
-import {
-  Server,
-  Boxes,
-  Eye,
-  ArrowRightLeft,
-  Edit2,
-  Trash2,
-  AlertTriangle,
-  Sliders,
-  ChevronLeft,
-  ChevronRight,
-  Inbox,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 import { UnifiedInventoryRecord } from '../../types/unifiedInventory';
 import { Asset, Item } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { UnifiedInventoryTableRow } from './UnifiedInventoryTableRow';
+import { UnifiedInventoryMobileCard } from './UnifiedInventoryMobileCard';
+import { PhotoLightboxModal } from '../common/PhotoLightboxModal';
 
 interface UnifiedInventoryTableProps {
   records: UnifiedInventoryRecord[];
@@ -32,6 +23,13 @@ interface UnifiedInventoryTableProps {
 
 const PAGE_SIZE = 25;
 
+interface LightboxState {
+  isOpen: boolean;
+  imageUrl: string;
+  title: string;
+  subtitle?: string;
+}
+
 export const UnifiedInventoryTable: React.FC<UnifiedInventoryTableProps> = ({
   records,
   isLoading,
@@ -47,6 +45,20 @@ export const UnifiedInventoryTable: React.FC<UnifiedInventoryTableProps> = ({
 }) => {
   const { t } = useI18n();
   const [currentPage, setCurrentPage] = useState(1);
+  const [lightbox, setLightbox] = useState<LightboxState>({
+    isOpen: false,
+    imageUrl: '',
+    title: '',
+  });
+
+  const handlePreviewImage = (imageUrl: string, title: string, subtitle?: string) => {
+    setLightbox({
+      isOpen: true,
+      imageUrl,
+      title,
+      subtitle,
+    });
+  };
 
   const totalPages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
   const displayedRecords = records.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -76,7 +88,8 @@ export const UnifiedInventoryTable: React.FC<UnifiedInventoryTableProps> = ({
 
   return (
     <div className="bg-surface border border-border rounded-2xl overflow-hidden shadow-xs">
-      <div className="overflow-x-auto">
+      {/* Desktop Table View */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-border bg-surface-elevated/40 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
@@ -91,8 +104,8 @@ export const UnifiedInventoryTable: React.FC<UnifiedInventoryTableProps> = ({
                 </th>
               )}
               <th className="py-3 px-4">{t('common.name')} / {t('common.code')}</th>
-              <th className="py-3 px-3 w-28">Phân Loại</th>
-              <th className="py-3 px-3 w-48">Định Danh / Tồn Kho</th>
+              <th className="py-3 px-3 w-28">{t('catalog.tableType')}</th>
+              <th className="py-3 px-3 w-48">{t('assets.serialNumber')} / {t('inventory.onHand')}</th>
               <th className="py-3 px-3 w-48">{t('nav.locations')}</th>
               <th className="py-3 px-3 w-32">{t('common.status')}</th>
               <th className="py-3 px-4 text-right w-28">{t('common.actions')}</th>
@@ -100,183 +113,76 @@ export const UnifiedInventoryTable: React.FC<UnifiedInventoryTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border/60">
             {displayedRecords.map((record) => {
-              const isAsset = record.type === 'asset';
               const rowKey = `${record.type}-${record.id}`;
-              const isSelected = selectedKeys?.has(rowKey);
-
               return (
-                <tr
+                <UnifiedInventoryTableRow
                   key={rowKey}
-                  onClick={() => onInspectRecord(record)}
-                  className={`hover:bg-surface-elevated/60 transition-colors group cursor-pointer ${
-                    isSelected ? 'bg-emerald-500/5' : ''
-                  }`}
-                >
-                  {onToggleSelect && (
-                    <td
-                      className="py-3 px-3 text-center"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onToggleSelect(rowKey);
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isSelected || false}
-                        onChange={() => {}}
-                        className="w-3.5 h-3.5 rounded border-border text-emerald-500 focus:ring-emerald-500/20 cursor-pointer accent-emerald-500"
-                      />
-                    </td>
-                  )}
-                  {/* Name & Code */}
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-foreground group-hover:text-emerald-400 transition-colors">
-                      {record.name}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono mt-0.5">
-                      <span>{record.code}</span>
-                      {record.modelOrSubtext && (
-                        <>
-                          <span className="text-slate-600">•</span>
-                          <span className="font-sans truncate max-w-[200px]">{record.modelOrSubtext}</span>
-                        </>
-                      )}
-                    </div>
-                  </td>
-
-                  {/* Type Badge */}
-                  <td className="py-3 px-3">
-                    {isAsset ? (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                        <Server className="w-3 h-3" />
-                        <span>Thiết Bị</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                        <Boxes className="w-3 h-3" />
-                        <span>Vật Tư</span>
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Identifier / Qty */}
-                  <td className="py-3 px-3">
-                    {isAsset ? (
-                      <div>
-                        {record.identifierOrQuantity.serialNumber ? (
-                          <span className="font-mono text-[11px] px-1.5 py-0.5 bg-surface-elevated rounded border border-border text-slate-200">
-                            {record.identifierOrQuantity.serialNumber}
-                          </span>
-                        ) : (
-                          <span className="text-slate-500 italic text-[11px]">Không có Serial</span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-foreground text-xs">
-                          {record.identifierOrQuantity.quantity ?? 0}
-                        </span>
-                        <span className="text-slate-400 text-[11px]">
-                          {record.identifierOrQuantity.unitOfMeasure || 'Đơn vị'}
-                        </span>
-                        {record.identifierOrQuantity.isOutOfStock ? (
-                          <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                            Hết hàng
-                          </span>
-                        ) : record.identifierOrQuantity.isLowStock ? (
-                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            <span>Sắp hết</span>
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Location & Rack */}
-                  <td className="py-3 px-3">
-                    <div className="text-slate-200 truncate max-w-[180px]">{record.locationName}</div>
-                    {record.rackPlacement && (
-                      <div className="text-[10px] font-mono text-emerald-400/90 mt-0.5">
-                        {record.rackPlacement}
-                      </div>
-                    )}
-                  </td>
-
-                  {/* Status */}
-                  <td className="py-3 px-3">
-                    <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize bg-surface-elevated text-slate-300 border border-border">
-                      {record.status.replace('_', ' ')}
-                    </span>
-                  </td>
-
-                  {/* Quick Action Buttons */}
-                  <td className="py-3 px-4 text-right" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onInspectRecord(record)}
-                        title={t('common.actions')}
-                        className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-surface-elevated transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                      </button>
-
-                      {isAsset && record.rawAsset ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onRelocateAsset(record.rawAsset!)}
-                            title={t('nav.dispatch')}
-                            className="p-1 rounded-md text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
-                          >
-                            <ArrowRightLeft className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onEditAsset(record.rawAsset!)}
-                            title={t('common.edit')}
-                            className="p-1 rounded-md text-slate-400 hover:text-cyan-400 hover:bg-cyan-500/10 transition-colors"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteAsset(record.rawAsset!)}
-                            title={t('common.delete')}
-                            className="p-1 rounded-md text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </>
-                      ) : record.rawItem ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onAdjustConsumable(record.rawItem!)}
-                            title="Điều chỉnh tồn kho"
-                            className="p-1 rounded-md text-slate-400 hover:text-amber-400 hover:bg-amber-500/10 transition-colors"
-                          >
-                            <Sliders className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onIssueConsumable(record.rawItem!)}
-                            title="Xuất vật tư"
-                            className="p-1 rounded-md text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
-                          >
-                            <ArrowRightLeft className="w-3.5 h-3.5" />
-                          </button>
-                        </>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
+                  record={record}
+                  isSelected={selectedKeys?.has(rowKey)}
+                  onToggleSelect={onToggleSelect}
+                  onInspectRecord={onInspectRecord}
+                  onPreviewImage={handlePreviewImage}
+                  onRelocateAsset={onRelocateAsset}
+                  onEditAsset={onEditAsset}
+                  onDeleteAsset={onDeleteAsset}
+                  onAdjustConsumable={onAdjustConsumable}
+                  onIssueConsumable={onIssueConsumable}
+                />
               );
             })}
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Stacked Card View */}
+      <div className="block md:hidden p-3 space-y-2.5">
+        {onToggleSelect && displayedRecords.length > 0 && (
+          <div className="flex items-center justify-between px-1 pb-1 text-xs text-slate-400 border-b border-border/40">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isAllPageSelected}
+                onChange={onSelectAll}
+                className="w-4 h-4 rounded border-border text-emerald-500 focus:ring-emerald-500/20 cursor-pointer accent-emerald-500"
+              />
+              <span>{t('assets.selectAll')}</span>
+            </label>
+            <span className="font-mono text-[11px]">
+              {selectedKeys?.size ?? 0} {t('assets.selectedCount')}
+            </span>
+          </div>
+        )}
+
+        {displayedRecords.map((record) => {
+          const rowKey = `${record.type}-${record.id}`;
+          return (
+            <UnifiedInventoryMobileCard
+              key={rowKey}
+              record={record}
+              isSelected={selectedKeys?.has(rowKey)}
+              onToggleSelect={onToggleSelect}
+              onInspectRecord={onInspectRecord}
+              onPreviewImage={handlePreviewImage}
+              onRelocateAsset={onRelocateAsset}
+              onEditAsset={onEditAsset}
+              onDeleteAsset={onDeleteAsset}
+              onAdjustConsumable={onAdjustConsumable}
+              onIssueConsumable={onIssueConsumable}
+            />
+          );
+        })}
+      </div>
+
+      {/* Lightbox Modal */}
+      {lightbox.isOpen && (
+        <PhotoLightboxModal
+          isOpen={lightbox.isOpen}
+          onClose={() => setLightbox((prev) => ({ ...prev, isOpen: false }))}
+          imageUrl={lightbox.imageUrl}
+          title={lightbox.title}
+          subtitle={lightbox.subtitle}
+        />
+      )}
 
       {/* Pagination Footer */}
       {totalPages > 1 && (

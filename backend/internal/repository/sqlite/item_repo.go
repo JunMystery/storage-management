@@ -90,14 +90,14 @@ func (r *ItemRepo) GetBySKU(ctx context.Context, sku string) (*domain.Item, erro
 
 func (r *ItemRepo) scanSingle(row *sql.Row) (*domain.Item, error) {
 	var item domain.Item
-	var catID, desc, customAttrs sql.NullString
+	var catID, desc, customAttrs, imageURL sql.NullString
 	err := row.Scan(
 		&item.ID, &catID, &item.CategoryPath, &item.SKU, &item.Name, &desc,
 		&item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 		&item.PackageUnit, &item.PackageSize,
 		&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
 		&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
-		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.ImageURL, &item.CreatedAt,
+		&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &imageURL, &item.CreatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -113,6 +113,9 @@ func (r *ItemRepo) scanSingle(row *sql.Row) (*domain.Item, error) {
 	}
 	if customAttrs.Valid {
 		item.CustomAttributesJSON = &customAttrs.String
+	}
+	if imageURL.Valid {
+		item.ImageURL = &imageURL.String
 	}
 	return &item, nil
 }
@@ -169,14 +172,14 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 	var list []domain.Item
 	for rows.Next() {
 		var item domain.Item
-		var catID, desc, customAttrs sql.NullString
+		var catID, desc, customAttrs, imageURL sql.NullString
 		if err := rows.Scan(
 			&item.ID, &catID, &item.CategoryPath, &item.SKU, &item.Name, &desc,
 			&item.Category, &item.IsSerialized, &item.UnitOfMeasure,
 			&item.PackageUnit, &item.PackageSize,
 			&item.Manufacturer, &item.ModelName, &item.DeviceType, &item.FormFactorU,
 			&item.PowerWatts, &item.IsFullDepth, &item.SpecsTemplate, &customAttrs,
-			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &item.ImageURL, &item.CreatedAt,
+			&item.MinStockAlert, &item.MaxStockLevel, &item.TotalOnHand, &item.TotalReserved, &imageURL, &item.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -188,6 +191,9 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 		}
 		if customAttrs.Valid {
 			item.CustomAttributesJSON = &customAttrs.String
+		}
+		if imageURL.Valid {
+			item.ImageURL = &imageURL.String
 		}
 		list = append(list, item)
 	}

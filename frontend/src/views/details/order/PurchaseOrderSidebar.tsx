@@ -26,6 +26,8 @@ interface PurchaseOrderSidebarProps {
   totalRequested: number;
   selectedCurrency?: string;
   onCurrencyChange?: (c: string) => void;
+  vendorPoNumber?: string;
+  onVendorPoNumberChange?: (v: string) => void;
   canSubmitApproval: boolean;
   canDiscard: boolean;
   canApprove: boolean;
@@ -48,6 +50,8 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
   totalRequested,
   selectedCurrency,
   onCurrencyChange,
+  vendorPoNumber,
+  onVendorPoNumberChange,
   canSubmitApproval,
   canDiscard,
   canApprove,
@@ -91,17 +95,19 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
           <div className="flex justify-between items-center">
             <span className="text-[10px] uppercase font-semibold text-slate-400">{t('procurement.currency')}</span>
             {order.status === 'draft' && onCurrencyChange ? (
-              <ComboBox
-                value={selectedCurrency || order.currency || 'USD'}
-                onChange={(val) => onCurrencyChange(val)}
-                options={[
-                  { value: 'USD', label: t('procurement.currencyUsd') },
-                  { value: 'VND', label: t('procurement.currencyVnd') },
-                ]}
-                searchable={false}
-                size="sm"
-                className="w-28 font-mono font-bold"
-              />
+              <div className="w-36 shrink-0">
+                <ComboBox
+                  value={selectedCurrency || order.currency || 'USD'}
+                  onChange={(val) => onCurrencyChange(val)}
+                  options={[
+                    { value: 'USD', label: t('procurement.currencyUsd') },
+                    { value: 'VND', label: t('procurement.currencyVnd') },
+                  ]}
+                  searchable={false}
+                  size="sm"
+                  className="font-mono font-bold"
+                />
+              </div>
             ) : (
               <div
                 className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-elevated border border-border/80 text-xs font-mono text-slate-300"
@@ -109,6 +115,26 @@ export const PurchaseOrderSidebar: React.FC<PurchaseOrderSidebarProps> = ({
               >
                 <Lock className="w-3 h-3 text-amber-400" />
                 <span className="font-bold">{order.currency || 'USD'}</span>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-[10px] uppercase font-semibold text-slate-400">{t('procurement.vendorPoNumber')}</span>
+            {order.status === 'draft' && onVendorPoNumberChange ? (
+              <input
+                type="text"
+                value={vendorPoNumber ?? order.vendor_po_number ?? ''}
+                onChange={(e) => onVendorPoNumberChange(e.target.value)}
+                placeholder={t('procurement.vendorPoPlaceholder')}
+                className="input-field text-xs py-1 px-2 w-36 font-mono text-right rounded bg-background border border-border focus:border-emerald-500"
+              />
+            ) : (
+              <div
+                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-surface-elevated border border-border/80 text-xs font-mono text-slate-300"
+                title={t('procurement.vendorPoLocked')}
+              >
+                <Lock className="w-3 h-3 text-amber-400" />
+                <span className="font-bold">{order.vendor_po_number || '—'}</span>
               </div>
             )}
           </div>

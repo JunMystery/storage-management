@@ -10,11 +10,22 @@ export interface NavigationFilterPayload {
   orderId?: string;
 }
 
+export interface SubBreadcrumbItem {
+  label: string;
+  labelKey?: string;
+  onBack?: () => void;
+}
+
 interface NavigationContextValue {
   currentView: string;
   navigateToView: (view: string, payload?: NavigationFilterPayload) => void;
   pendingFilters: NavigationFilterPayload | null;
   consumePendingFilters: () => NavigationFilterPayload | null;
+  subBreadcrumb: SubBreadcrumbItem | null;
+  setSubBreadcrumb: (item: SubBreadcrumbItem | null) => void;
+  viewActiveTabs: Record<string, string>;
+  setViewActiveTab: (view: string, tab: string) => void;
+  getViewActiveTab: (view: string, defaultTab: string) => string;
 }
 
 const NavigationContext = createContext<NavigationContextValue | undefined>(undefined);
@@ -22,13 +33,27 @@ const NavigationContext = createContext<NavigationContextValue | undefined>(unde
 export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentView, setCurrentView] = useState<string>('dashboard');
   const [pendingFilters, setPendingFilters] = useState<NavigationFilterPayload | null>(null);
+  const [subBreadcrumb, setSubBreadcrumb] = useState<SubBreadcrumbItem | null>(null);
+  const [viewActiveTabs, setViewActiveTabs] = useState<Record<string, string>>({});
+
+  const setViewActiveTab = useCallback((view: string, tab: string) => {
+    setViewActiveTabs((prev) => ({ ...prev, [view]: tab }));
+  }, []);
+
+  const getViewActiveTab = useCallback((view: string, defaultTab: string) => {
+    return viewActiveTabs[view] || defaultTab;
+  }, [viewActiveTabs]);
 
   const navigateToView = useCallback((view: string, payload?: NavigationFilterPayload) => {
     if (payload) {
       setPendingFilters(payload);
+      if (payload.activeTab) {
+        setViewActiveTabs((prev) => ({ ...prev, [view]: payload.activeTab! }));
+      }
     } else {
       setPendingFilters(null);
     }
+    setSubBreadcrumb(null);
     setCurrentView(view);
   }, []);
 
@@ -45,6 +70,11 @@ export const NavigationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         navigateToView,
         pendingFilters,
         consumePendingFilters,
+        subBreadcrumb,
+        setSubBreadcrumb,
+        viewActiveTabs,
+        setViewActiveTab,
+        getViewActiveTab,
       }}
     >
       {children}

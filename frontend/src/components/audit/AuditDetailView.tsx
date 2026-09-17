@@ -140,17 +140,20 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   const discrepancyCount = items.filter((i) => i.resolution_status === 'discrepancy').length;
   const misplacedCount = items.filter((i) => i.is_misplaced).length;
 
+  const isViewer = user?.role === 'viewer';
   const canAssign =
-    isAdmin ||
-    user?.role === 'manager' ||
-    audit.audited_by_user_id === user?.id;
+    !isViewer && (
+      isAdmin ||
+      user?.role === 'manager' ||
+      audit.audited_by_user_id === user?.id
+    );
 
   return (
     <div className="space-y-4">
       <AuditHeaderBar
         audit={audit}
         onBack={onBack}
-        isInProgress={isInProgress}
+        isInProgress={isInProgress && !isViewer}
         isReconciling={isReconciling}
         isAdmin={isAdmin}
         canAssign={canAssign}
@@ -184,7 +187,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         />
       )}
 
-      {isInProgress && (
+      {isInProgress && !isViewer && (
         <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
           <form onSubmit={handleScanSubmit} className="flex gap-2">
             <div className="relative flex-1">
@@ -235,8 +238,8 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         items={items}
         isBlind={!!audit.is_blind}
         status={audit.status}
-        onUpdateCountedQty={handleUpdateCountedQty}
-        onDeleteItem={handleDeleteItem}
+        onUpdateCountedQty={isViewer ? undefined : handleUpdateCountedQty}
+        onDeleteItem={isViewer ? undefined : handleDeleteItem}
       />
 
       <AssignAuditorsModal

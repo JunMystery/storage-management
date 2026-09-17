@@ -78,5 +78,6 @@ export const enAudits: AuditsTranslations = {
   onlyAssignedCanAudit: 'Only assigned auditors can perform scans on this ticket',
   auditorsCount: '{count} Auditors',
   auditNamePlaceholder: 'e.g. Q3 Physical Floor Audit',
+  deleteError: 'Failed to delete audit session',
 };
 

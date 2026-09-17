@@ -14,6 +14,7 @@ import { AssetDetailView } from './details/AssetDetailView';
 import { ItemDetailView } from './details/ItemDetailView';
 import { AssetFormView } from './details/AssetFormView';
 import { request } from '../lib/api';
+import { useInventoryDialogState } from '../hooks/useInventoryDialogState';
 
 export const InventoryAssetsView: React.FC = () => {
   const { navigateToView } = useAppNavigation();
@@ -39,16 +40,7 @@ export const InventoryAssetsView: React.FC = () => {
   const [isAssetFormOpen, setIsAssetFormOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
 
-  // Modal states
-  const [showMountModal, setShowMountModal] = useState(false);
-  const [showRelocateModal, setShowRelocateModal] = useState(false);
-  const [showBulkStatusModal, setShowBulkStatusModal] = useState(false);
-  const [showPOInboundModal, setShowPOInboundModal] = useState(false);
-  const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false);
-  const [modalAssetTarget, setModalAssetTarget] = useState<Asset | null>(null);
-  const [showIssueModal, setShowIssueModal] = useState(false);
-  const [showAdjustModal, setShowAdjustModal] = useState(false);
-  const [activeItemTarget, setActiveItemTarget] = useState<Item | null>(null);
+  const dialogState = useInventoryDialogState();
 
   useEffect(() => {
     registerNavigationHandlers({
@@ -173,14 +165,8 @@ export const InventoryAssetsView: React.FC = () => {
         asset={selectedAsset}
         locations={locations}
         onBack={() => setSelectedAsset(null)}
-        onMount={(ast) => {
-          setModalAssetTarget(ast);
-          setShowMountModal(true);
-        }}
-        onRelocate={(ast) => {
-          setModalAssetTarget(ast);
-          setShowRelocateModal(true);
-        }}
+        onMount={dialogState.openMount}
+        onRelocate={dialogState.openRelocate}
         onEdit={(ast) => {
           setEditingAsset(ast);
           setIsAssetFormOpen(true);
@@ -195,14 +181,8 @@ export const InventoryAssetsView: React.FC = () => {
       <ItemDetailView
         item={selectedItem}
         onBack={() => setSelectedItem(null)}
-        onAdjustStock={(itm) => {
-          setActiveItemTarget(itm);
-          setShowAdjustModal(true);
-        }}
-        onIssueStock={(itm) => {
-          setActiveItemTarget(itm);
-          setShowIssueModal(true);
-        }}
+        onAdjustStock={dialogState.openAdjust}
+        onIssueStock={dialogState.openIssue}
         onIntakeStock={() => navigateToView('procurement')}
       />
     );
@@ -224,7 +204,7 @@ export const InventoryAssetsView: React.FC = () => {
           setIsAssetFormOpen(true);
         }}
         onNewConsumable={() => navigateToView('procurement')}
-        onOpenCatalog={() => setIsCatalogModalOpen(true)}
+        onOpenCatalog={() => dialogState.setIsCatalogModalOpen(true)}
       />
 
       <UnifiedInventoryKpi
@@ -250,23 +230,14 @@ export const InventoryAssetsView: React.FC = () => {
         onToggleSelect={toggleSelect}
         onSelectAll={toggleSelectAll}
         onInspectRecord={handleInspectRecord}
-        onRelocateAsset={(ast) => {
-          setModalAssetTarget(ast);
-          setShowRelocateModal(true);
-        }}
+        onRelocateAsset={dialogState.openRelocate}
         onEditAsset={(ast) => {
           setEditingAsset(ast);
           setIsAssetFormOpen(true);
         }}
         onDeleteAsset={(ast) => handleDeleteAsset(ast.id, ast.asset_tag)}
-        onAdjustConsumable={(itm) => {
-          setActiveItemTarget(itm);
-          setShowAdjustModal(true);
-        }}
-        onIssueConsumable={(itm) => {
-          setActiveItemTarget(itm);
-          setShowIssueModal(true);
-        }}
+        onAdjustConsumable={dialogState.openAdjust}
+        onIssueConsumable={dialogState.openIssue}
       />
 
       <UnifiedBulkActionBar
@@ -274,11 +245,8 @@ export const InventoryAssetsView: React.FC = () => {
         selectedConsumablesCount={selectedConsumableIds.length}
         onClearSelection={() => setSelectedKeys(new Set())}
         onBulkDelete={handleBulkDelete}
-        onBulkRelocate={() => {
-          setModalAssetTarget(null);
-          setShowRelocateModal(true);
-        }}
-        onBulkChangeStatus={() => setShowBulkStatusModal(true)}
+        onBulkRelocate={() => dialogState.openRelocate(null)}
+        onBulkChangeStatus={() => dialogState.setShowBulkStatusModal(true)}
       />
 
       <UnifiedModalsHost
@@ -287,28 +255,28 @@ export const InventoryAssetsView: React.FC = () => {
         assets={assets}
         items={items}
         matchCount={filteredRecords.length}
-        showMountModal={showMountModal}
-        setShowMountModal={setShowMountModal}
-        showRelocateModal={showRelocateModal}
-        setShowRelocateModal={setShowRelocateModal}
-        showPOInboundModal={showPOInboundModal}
-        setShowPOInboundModal={setShowPOInboundModal}
-        isCatalogModalOpen={isCatalogModalOpen}
-        setIsCatalogModalOpen={setIsCatalogModalOpen}
-        showBulkStatusModal={showBulkStatusModal}
-        setShowBulkStatusModal={setShowBulkStatusModal}
-        modalAssetTarget={modalAssetTarget}
-        setModalAssetTarget={setModalAssetTarget}
+        showMountModal={dialogState.showMountModal}
+        setShowMountModal={dialogState.setShowMountModal}
+        showRelocateModal={dialogState.showRelocateModal}
+        setShowRelocateModal={dialogState.setShowRelocateModal}
+        showPOInboundModal={dialogState.showPOInboundModal}
+        setShowPOInboundModal={dialogState.setShowPOInboundModal}
+        isCatalogModalOpen={dialogState.isCatalogModalOpen}
+        setIsCatalogModalOpen={dialogState.setIsCatalogModalOpen}
+        showBulkStatusModal={dialogState.showBulkStatusModal}
+        setShowBulkStatusModal={dialogState.setShowBulkStatusModal}
+        modalAssetTarget={dialogState.modalAssetTarget}
+        setModalAssetTarget={dialogState.setModalAssetTarget}
         selectedAssetIds={selectedAssetIds}
         onSelectedAssetIdsChange={(ids) => {
           setSelectedKeys(new Set(ids.map((id) => `asset-${id}`)));
         }}
-        showIssueModal={showIssueModal}
-        setShowIssueModal={setShowIssueModal}
-        showAdjustModal={showAdjustModal}
-        setShowAdjustModal={setShowAdjustModal}
-        activeItemTarget={activeItemTarget}
-        setActiveItemTarget={setActiveItemTarget}
+        showIssueModal={dialogState.showIssueModal}
+        setShowIssueModal={dialogState.setShowIssueModal}
+        showAdjustModal={dialogState.showAdjustModal}
+        setShowAdjustModal={dialogState.setShowAdjustModal}
+        activeItemTarget={dialogState.activeItemTarget}
+        setActiveItemTarget={dialogState.setActiveItemTarget}
         onRefresh={loadData}
       />
     </div>

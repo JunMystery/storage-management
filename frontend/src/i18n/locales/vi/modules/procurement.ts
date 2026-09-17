@@ -284,4 +284,11 @@ export const viProcurement: ProcurementTranslations = {
   vendorExample: 'VD: Công ty TNHH Dell',
   tax: 'Thuế',
   orderItem: 'Mặt hàng / SKU đơn hàng',
+  createError: 'Tạo đơn hàng mua sắm thất bại',
+  directRequisitionNotes: 'Yêu cầu nhập mua hàng trực tiếp',
+  serialCountExceeded: '{sku}: Số lượng Serial ({serials}) vượt quá số lượng nhập ({qty})',
+  intakeSubmitError: 'Gửi dữ liệu tiếp nhận kho thất bại',
+  vendorPoNumber: 'Mã Đơn Nhà Cung Cấp',
+  vendorPoLocked: 'Mã đơn nhà cung cấp không thể chỉnh sửa sau khi duyệt',
+  vendorPoPlaceholder: 'VD: PO-DELL-9821',
 };

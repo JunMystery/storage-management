@@ -11,8 +11,8 @@ interface DirectlyPlacedEquipmentTableProps {
   locationName: string;
   isLoading: boolean;
   onSelectAsset: (asset: Asset) => void;
-  onOpenMount: (asset: Asset) => void;
-  onOpenRelocate: (asset?: Asset) => void;
+  onOpenMount?: (asset: Asset) => void;
+  onOpenRelocate?: (asset?: Asset) => void;
 }
 
 export const DirectlyPlacedEquipmentTable: React.FC<DirectlyPlacedEquipmentTableProps> = ({
@@ -27,40 +27,49 @@ export const DirectlyPlacedEquipmentTable: React.FC<DirectlyPlacedEquipmentTable
   const { openContextMenu } = useContextMenu();
   const [dialogAsset, setDialogAsset] = useState<Asset | null>(null);
 
-  const getAssetActions = (asset: Asset): ContextMenuAction[] => [
-    {
-      id: 'inspect',
-      label: t('assets.inspect') || 'View Details',
-      icon: <Info className="w-4 h-4 text-emerald-400" />,
-      onClick: () => onSelectAsset(asset),
-      variant: 'primary',
-    },
-    {
-      id: 'mount',
-      label: t('locations.mountDevice') || 'Mount to Rack',
-      icon: <Layers className="w-4 h-4 text-emerald-400" />,
-      onClick: () => onOpenMount(asset),
-    },
-    {
-      id: 'relocate',
-      label: t('assets.relocate') || 'Move / Relocate',
-      icon: <ArrowRightLeft className="w-4 h-4 text-sky-400" />,
-      onClick: () => onOpenRelocate(asset),
-    },
-    {
-      id: 'copy-tag',
-      label: t('assets.copyTag') || 'Copy Asset Tag',
-      icon: <Copy className="w-4 h-4 text-slate-400" />,
-      onClick: () => navigator.clipboard.writeText(asset.asset_tag),
-      divider: true,
-    },
-    {
-      id: 'copy-sn',
-      label: t('assets.copySerial') || 'Copy Serial Number',
-      icon: <Hash className="w-4 h-4 text-slate-400" />,
-      onClick: () => navigator.clipboard.writeText(asset.serial_number),
-    },
-  ];
+  const getAssetActions = (asset: Asset): ContextMenuAction[] => {
+    const list: ContextMenuAction[] = [
+      {
+        id: 'inspect',
+        label: t('assets.inspect') || 'View Details',
+        icon: <Info className="w-4 h-4 text-emerald-400" />,
+        onClick: () => onSelectAsset(asset),
+        variant: 'primary',
+      },
+    ];
+    if (onOpenMount) {
+      list.push({
+        id: 'mount',
+        label: t('locations.mountDevice') || 'Mount to Rack',
+        icon: <Layers className="w-4 h-4 text-emerald-400" />,
+        onClick: () => onOpenMount(asset),
+      });
+    }
+    if (onOpenRelocate) {
+      list.push({
+        id: 'relocate',
+        label: t('assets.relocate') || 'Move / Relocate',
+        icon: <ArrowRightLeft className="w-4 h-4 text-sky-400" />,
+        onClick: () => onOpenRelocate(asset),
+      });
+    }
+    list.push(
+      {
+        id: 'copy-tag',
+        label: t('assets.copyTag') || 'Copy Asset Tag',
+        icon: <Copy className="w-4 h-4 text-slate-400" />,
+        onClick: () => navigator.clipboard.writeText(asset.asset_tag),
+        divider: true,
+      },
+      {
+        id: 'copy-sn',
+        label: t('assets.copySerial') || 'Copy Serial Number',
+        icon: <Hash className="w-4 h-4 text-slate-400" />,
+        onClick: () => navigator.clipboard.writeText(asset.serial_number),
+      }
+    );
+    return list;
+  };
 
   return (
     <div className="space-y-2 pt-2">
@@ -93,12 +102,14 @@ export const DirectlyPlacedEquipmentTable: React.FC<DirectlyPlacedEquipmentTable
                   <p className="text-xs">
                     {(t('locations.noDirectEquipment') || 'No direct equipment assigned to {name}.').replace('{name}', locationName)}
                   </p>
-                  <button
-                    onClick={() => onOpenRelocate()}
-                    className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow transition"
-                  >
-                    {(t('locations.placeAssetOnLocation') || '+ Place Asset on {name}').replace('{name}', locationName)}
-                  </button>
+                  {onOpenRelocate && (
+                    <button
+                      onClick={() => onOpenRelocate()}
+                      className="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold shadow transition"
+                    >
+                      {(t('locations.placeAssetOnLocation') || '+ Place Asset on {name}').replace('{name}', locationName)}
+                    </button>
+                  )}
                 </td>
               </tr>
             ) : (
@@ -169,7 +180,7 @@ export const DirectlyPlacedEquipmentTable: React.FC<DirectlyPlacedEquipmentTable
         onClose={() => setDialogAsset(null)}
         onSelectAsset={onSelectAsset}
         onOpenMount={onOpenMount}
-        onOpenRelocate={(a) => onOpenRelocate(a)}
+        onOpenRelocate={onOpenRelocate}
       />
     </div>
   );

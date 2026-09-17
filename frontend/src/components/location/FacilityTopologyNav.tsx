@@ -17,9 +17,9 @@ interface FacilityTopologyNavProps {
   selectedLocation: Location | null;
   isLoading: boolean;
   onSelectLocation: (loc: Location | null) => void;
-  onOpenAddModal: (parentId?: string) => void;
-  onOpenEditModal: (e: React.MouseEvent | null, loc: Location) => void;
-  onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
+  onOpenAddModal?: (parentId?: string) => void;
+  onOpenEditModal?: (e: React.MouseEvent | null, loc: Location) => void;
+  onDeleteLocation?: (e: React.MouseEvent | null, loc: Location) => void;
 }
 
 export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
@@ -139,12 +139,14 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
           <Folder className="w-4 h-4 text-emerald-400" />
           <span>{t('locations.title')}</span>
         </h3>
-        <button
-          onClick={() => onOpenAddModal()}
-          className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition"
-        >
-          <Plus className="w-3.5 h-3.5" /> {t('locations.addLocation')}
-        </button>
+        {onOpenAddModal && (
+          <button
+            onClick={() => onOpenAddModal()}
+            className="flex items-center gap-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition"
+          >
+            <Plus className="w-3.5 h-3.5" /> {t('locations.addLocation')}
+          </button>
+        )}
       </div>
 
       {/* Instant Search Bar & Expand/Collapse All Toolbar */}
@@ -204,7 +206,7 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
         ) : visibleLocations.length === 0 ? (
           <div className="text-xs text-slate-400 py-8 text-center space-y-3">
             <p>{searchQuery ? t('locations.noMatchingLocations') : t('locations.noLocationsConfigured')}</p>
-            {!searchQuery && (
+            {!searchQuery && onOpenAddModal && (
               <button
                 onClick={() => onOpenAddModal()}
                 className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold"

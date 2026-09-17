@@ -57,4 +57,7 @@ export const enDepartment: DepartmentTranslations = {
   noIncomingTransfers: 'No pending incoming transfers',
   crossDeptPending: 'Pending Destination Dept Approval',
   selectDepartment: 'Select department...',
+  loadError: 'Failed to load transfers',
+  acceptError: 'Transfer acceptance failed',
+  rejectError: 'Transfer rejection failed',
 };

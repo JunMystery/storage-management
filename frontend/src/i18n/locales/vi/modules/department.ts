@@ -57,4 +57,7 @@ export const viDepartment: DepartmentTranslations = {
   noIncomingTransfers: 'Không có đợt điều chuyển nào đang chờ duyệt',
   crossDeptPending: 'Đang chờ phê duyệt từ phòng ban đích',
   selectDepartment: 'Chọn phòng ban...',
+  loadError: 'Tải danh sách luân chuyển thất bại',
+  acceptError: 'Tiếp nhận luân chuyển thất bại',
+  rejectError: 'Từ chối luân chuyển thất bại',
 };

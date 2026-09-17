@@ -4,6 +4,7 @@ import { useDepartment } from '../../context/DepartmentContext';
 import { useI18n } from '../../i18n/useI18n';
 import { api } from '../../lib/api';
 import { Transfer } from '../../types';
+import { DialogPortal } from '../../components/common/Modal';
 
 interface IncomingDeptTransfersModalProps {
   onClose: () => void;
@@ -25,11 +26,11 @@ export const IncomingDeptTransfersModal: React.FC<IncomingDeptTransfersModalProp
       const res = await api.getPendingDeptTransfers(currentDepartment?.id);
       setTransfers(res || []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load transfers');
+      setError(err instanceof Error ? err.message : t('department.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [currentDepartment?.id]);
+  }, [currentDepartment?.id, t]);
 
   useEffect(() => {
     loadTransfers();
@@ -42,7 +43,7 @@ export const IncomingDeptTransfersModal: React.FC<IncomingDeptTransfersModalProp
       await api.acceptDeptTransfer(transferId);
       loadTransfers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer acceptance failed');
+      setError(err instanceof Error ? err.message : t('department.acceptError'));
     } finally {
       setSubmitting(false);
     }
@@ -57,15 +58,18 @@ export const IncomingDeptTransfersModal: React.FC<IncomingDeptTransfersModalProp
       setRejectReason('');
       loadTransfers();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Transfer rejection failed');
+      setError(err instanceof Error ? err.message : t('department.rejectError'));
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-surface border border-border rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <DialogPortal isOpen={true} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-xl shadow-2xl max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-hover/30">
           <div className="flex items-center gap-2">
             <ArrowRightLeft className="w-5 h-5 text-amber-400" />
@@ -114,7 +118,7 @@ export const IncomingDeptTransfersModal: React.FC<IncomingDeptTransfersModalProp
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-mono font-bold text-amber-400">{tr.transfer_number}</span>
                     <span className="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-medium">
-                      {tr.items?.length || 0} items
+                      {tr.items?.length || 0} {t('common.items')}
                     </span>
                   </div>
                   {tr.reason && <p className="text-xs text-slate-300 italic">{tr.reason}</p>}
@@ -184,6 +188,6 @@ export const IncomingDeptTransfersModal: React.FC<IncomingDeptTransfersModalProp
           </button>
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

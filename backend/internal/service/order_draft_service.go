@@ -14,6 +14,7 @@ func (s *ProcurementService) UpdateDraftOrder(
 	orderID string,
 	notes *string,
 	referenceTicket *string,
+	vendorPONumber *string,
 	invoiceID *string,
 	targetLocationID *string,
 	currency *string,
@@ -27,7 +28,7 @@ func (s *ProcurementService) UpdateDraftOrder(
 	}
 
 	if order.Status != domain.OrderStatusDraft {
-		return nil, errors.New("cannot modify order or change currency after draft stage")
+		return nil, errors.New("cannot modify order, vendor PO number, or change currency after draft stage")
 	}
 
 	isCreator := (order.CreatedByUserID != nil && *order.CreatedByUserID == userID) || (order.AssignedUserID != nil && *order.AssignedUserID == userID)
@@ -42,11 +43,22 @@ func (s *ProcurementService) UpdateDraftOrder(
 	if referenceTicket != nil {
 		order.ReferenceTicket = *referenceTicket
 	}
+	if vendorPONumber != nil {
+		order.VendorPONumber = vendorPONumber
+	}
 	if invoiceID != nil {
-		order.InvoiceID = invoiceID
+		if *invoiceID == "" {
+			order.InvoiceID = nil
+		} else {
+			order.InvoiceID = invoiceID
+		}
 	}
 	if targetLocationID != nil {
-		order.TargetLocationID = targetLocationID
+		if *targetLocationID == "" {
+			order.TargetLocationID = nil
+		} else {
+			order.TargetLocationID = targetLocationID
+		}
 	}
 	if currency != nil && *currency != "" {
 		cur := *currency

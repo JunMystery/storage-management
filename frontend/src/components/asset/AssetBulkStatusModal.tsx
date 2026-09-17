@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AssetStatus } from '../../types';
 import { ComboBox } from '../common/ComboBox';
+import { DialogPortal } from '../common/Modal';
 import { RefreshCw, X, AlertCircle } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -67,8 +68,11 @@ export const AssetBulkStatusModal: React.FC<AssetBulkStatusModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <RefreshCw className="w-5 h-5 text-amber-400" />
@@ -122,6 +126,6 @@ export const AssetBulkStatusModal: React.FC<AssetBulkStatusModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

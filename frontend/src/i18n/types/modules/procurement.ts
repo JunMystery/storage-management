@@ -282,4 +282,11 @@ export interface ProcurementTranslations {
   vendorExample: string;
   tax: string;
   orderItem: string;
+  createError: string;
+  directRequisitionNotes: string;
+  serialCountExceeded: string;
+  intakeSubmitError: string;
+  vendorPoNumber: string;
+  vendorPoLocked: string;
+  vendorPoPlaceholder: string;
 }

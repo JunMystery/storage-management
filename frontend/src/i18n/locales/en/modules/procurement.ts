@@ -284,4 +284,11 @@ export const enProcurement: ProcurementTranslations = {
   vendorExample: 'e.g. Dell Global Ltd.',
   tax: 'Tax',
   orderItem: 'Order Item / SKU',
+  createError: 'Failed to create purchase order',
+  directRequisitionNotes: 'Direct Procurement Inbound Requisition',
+  serialCountExceeded: '{sku}: Serial count ({serials}) exceeds receiving quantity ({qty})',
+  intakeSubmitError: 'Failed to submit batch intake',
+  vendorPoNumber: 'Vendor PO #',
+  vendorPoLocked: 'Vendor PO number cannot be changed after approval',
+  vendorPoPlaceholder: 'e.g. PO-DELL-9821',
 };

@@ -46,6 +46,7 @@ func main() {
 			"001_initial_schema.sql",
 			"003_add_photos.sql",
 			"004_add_departments.sql",
+			"005_add_vendor_po_number.sql",
 		}
 		for _, sf := range schemaFiles {
 			mPath := filepath.Join(migrationDir, sf)

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Invoice } from '../../../types';
 import { api, getAccessToken } from '../../../lib/api';
 import { useI18n } from '../../../i18n/useI18n';
+import { DialogPortal } from '../../../components/common/Modal';
 import { X, Download, FileText, Loader2, ExternalLink } from 'lucide-react';
 
 interface POInvoicePreviewModalProps {
@@ -54,8 +55,11 @@ export const POInvoicePreviewModal: React.FC<POInvoicePreviewModalProps> = ({
   const isImage = ext.includes('jpg') || ext.includes('jpeg') || ext.includes('png') || ext.includes('webp');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center space-x-3">
@@ -136,6 +140,6 @@ export const POInvoicePreviewModal: React.FC<POInvoicePreviewModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

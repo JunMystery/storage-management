@@ -19,6 +19,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
 
 export interface CoreTranslations {
   common: {
+    home: string;
     loading: string;
     save: string;
     cancel: string;
@@ -117,6 +118,8 @@ export interface CoreTranslations {
     void: string;
     required: string;
     reset: string;
+    items: string;
+    dismiss: string;
   };
   auth: {
     title: string;
@@ -164,6 +167,18 @@ export interface CoreTranslations {
     dispatch: string;
     poStaging: string;
     stagingPutaway: string;
+    shortTransfers: string;
+    shortCatalog: string;
+    shortProcurement: string;
+    shortAdmin: string;
+    tabOrders: string;
+    tabVendors: string;
+    tabCatalog: string;
+    tabCategories: string;
+    tabDispatch: string;
+    tabPutaway: string;
+    tabUsers: string;
+    tabDepartments: string;
     overview: string;
     spatial: string;
     assetsAndStock: string;
@@ -262,6 +277,8 @@ export interface CoreTranslations {
     recentCodes: string;
     activeAuditsCount: string;
     pendingOrdersCount: string;
+    operatingAssets: string;
+    stockAlerts: string;
   };
   locations: LocationTranslations;
   photos: PhotoTranslations;

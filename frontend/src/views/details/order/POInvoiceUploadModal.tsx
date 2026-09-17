@@ -3,6 +3,7 @@ import { Invoice } from '../../../types';
 import { api } from '../../../lib/api';
 import { useI18n } from '../../../i18n/useI18n';
 import { ComboBox, ComboBoxOption } from '../../../components/common/ComboBox';
+import { DialogPortal } from '../../../components/common/Modal';
 import { X, UploadCloud, Link as LinkIcon, Loader2, AlertCircle, FileText } from 'lucide-react';
 import { POInvoiceUploadFormFields } from './POInvoiceUploadFormFields';
 
@@ -118,8 +119,11 @@ export const POInvoiceUploadModal: React.FC<POInvoiceUploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center space-x-2.5">
@@ -236,6 +240,6 @@ export const POInvoiceUploadModal: React.FC<POInvoiceUploadModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

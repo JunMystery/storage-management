@@ -10,8 +10,8 @@ interface AssetActionDialogProps {
   asset: Asset | null;
   onClose: () => void;
   onSelectAsset: (asset: Asset) => void;
-  onOpenMount: (asset: Asset) => void;
-  onOpenRelocate: (asset: Asset) => void;
+  onOpenMount?: (asset: Asset) => void;
+  onOpenRelocate?: (asset: Asset) => void;
 }
 
 export const AssetActionDialog: React.FC<AssetActionDialogProps> = ({
@@ -92,37 +92,41 @@ export const AssetActionDialog: React.FC<AssetActionDialogProps> = ({
             </div>
           </button>
 
-          <button
-            onClick={() => {
-              onClose();
-              onOpenMount(asset);
-            }}
-            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-elevated hover:bg-slate-700/80 border border-border text-slate-200 hover:text-white text-xs font-semibold transition text-left group"
-          >
-            <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20">
-              <Layers className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-bold">{t('locations.mountDevice') || 'Mount to Rack'}</div>
-              <div className="text-[11px] text-slate-400 font-normal">Allocate RU slot in target rack elevation</div>
-            </div>
-          </button>
+          {onOpenMount && (
+            <button
+              onClick={() => {
+                onClose();
+                onOpenMount(asset);
+              }}
+              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-elevated hover:bg-slate-700/80 border border-border text-slate-200 hover:text-white text-xs font-semibold transition text-left group"
+            >
+              <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="font-bold">{t('locations.mountDevice') || 'Mount to Rack'}</div>
+                <div className="text-[11px] text-slate-400 font-normal">Allocate RU slot in target rack elevation</div>
+              </div>
+            </button>
+          )}
 
-          <button
-            onClick={() => {
-              onClose();
-              onOpenRelocate(asset);
-            }}
-            className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-elevated hover:bg-slate-700/80 border border-border text-slate-200 hover:text-white text-xs font-semibold transition text-left group"
-          >
-            <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 group-hover:bg-sky-500/20">
-              <ArrowRightLeft className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="font-bold">{t('assets.relocate') || 'Move / Relocate'}</div>
-              <div className="text-[11px] text-slate-400 font-normal">Transfer to another room, shelf tier, or cage</div>
-            </div>
-          </button>
+          {onOpenRelocate && (
+            <button
+              onClick={() => {
+                onClose();
+                onOpenRelocate(asset);
+              }}
+              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-surface-elevated hover:bg-slate-700/80 border border-border text-slate-200 hover:text-white text-xs font-semibold transition text-left group"
+            >
+              <div className="p-2 rounded-lg bg-sky-500/10 text-sky-400 group-hover:bg-sky-500/20">
+                <ArrowRightLeft className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="font-bold">{t('assets.relocate') || 'Move / Relocate'}</div>
+                <div className="text-[11px] text-slate-400 font-normal">Transfer to another room, shelf tier, or cage</div>
+              </div>
+            </button>
+          )}
 
           {/* Quick Copy Shortcuts */}
           <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/40">

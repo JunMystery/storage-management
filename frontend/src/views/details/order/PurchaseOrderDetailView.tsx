@@ -47,6 +47,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
 
   const [notes, setNotes] = useState(order.notes || '');
   const [referenceTicket, setReferenceTicket] = useState(order.reference_ticket || '');
+  const [vendorPoNumber, setVendorPoNumber] = useState(order.vendor_po_number || '');
   const [invoiceId, setInvoiceId] = useState(order.invoice_id || '');
   const [currency, setCurrency] = useState(order.currency || 'USD');
 
@@ -54,16 +55,18 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
     (currentOrder.created_by_user_id && user && currentOrder.created_by_user_id === user.id) ||
     (currentOrder.assigned_user_id && user && currentOrder.assigned_user_id === user.id)
   );
+  const isViewer = user?.role === 'viewer';
   const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager';
-  const canEditDraft = (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
-  const canDiscard = (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
-  const canSubmitApproval = (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
+  const canEditDraft = !isViewer && (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
+  const canDiscard = !isViewer && (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
+  const canSubmitApproval = !isViewer && (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
   const canApprove = isAdminOrManager && (currentOrder.status === 'pending_approval' || currentOrder.status === 'draft');
 
   useEffect(() => {
     setCurrentOrder(order);
     setNotes(order.notes || '');
     setReferenceTicket(order.reference_ticket || '');
+    setVendorPoNumber(order.vendor_po_number || '');
     setInvoiceId(order.invoice_id || '');
     setCurrency(order.currency || 'USD');
   }, [order]);
@@ -84,6 +87,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
       const updated = await api.updateOrder(currentOrder.id, {
         notes,
         reference_ticket: referenceTicket,
+        vendor_po_number: vendorPoNumber,
         invoice_id: invoiceId,
         currency,
       });
@@ -134,7 +138,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
     0
   );
 
-  const canReceive = currentOrder.status === 'in_progress';
+  const canReceive = !isViewer && currentOrder.status === 'in_progress';
 
   const lifecycleSteps: LifecycleStep[] = useMemo(() => {
     const statusOrder: Record<string, number> = { draft: 0, pending_approval: 1, approved: 2, in_progress: 3, completed: 4 };
@@ -194,6 +198,8 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
           totalRequested={totalRequested}
           selectedCurrency={currency}
           onCurrencyChange={setCurrency}
+          vendorPoNumber={vendorPoNumber}
+          onVendorPoNumberChange={setVendorPoNumber}
           canSubmitApproval={canSubmitApproval}
           canDiscard={canDiscard}
           canApprove={canApprove}
@@ -204,8 +210,8 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
           onSubmitApproval={onSubmitApproval}
           onSaveDraft={canEditDraft ? handleSaveDraft : undefined}
           isSavingDraft={isSavingDraft}
-          onConfirmDelivery={() => setIsDeliveryModalOpen(true)}
-          onCancelOrder={handleCancelOrder}
+          onConfirmDelivery={!isViewer ? () => setIsDeliveryModalOpen(true) : undefined}
+          onCancelOrder={isAdminOrManager ? handleCancelOrder : undefined}
         />
 
         <div className="lg:col-span-8 space-y-4">

@@ -54,7 +54,7 @@ func (r *AssetRepo) Create(ctx context.Context, a *domain.Asset) error {
 
 func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asset, error) {
 	var a domain.Asset
-	var catID, deptID sql.NullString
+	var catID, deptID, imageURL sql.NullString
 	var statusStr string
 	err := row.Scan(
 		&a.ID, &a.ItemID, &catID, &a.CategoryPath, &deptID, &a.DepartmentCode, &a.DepartmentName,
@@ -62,7 +62,7 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 		&a.FormFactorU, &a.PrimaryIP, &a.PrimaryMAC, &a.MgmtIP, &a.MgmtMAC, &a.LocationID,
 		&a.RackUnitStart, &a.RackUnitHeight, &a.RackFace, &a.IsFullDepth, &a.SpecsJSON, &a.PowerWatts,
 		&statusStr, &a.Condition, &a.PurchaseDate, &a.PurchaseCost, &a.WarrantyExpiry,
-		&a.AssignedProject, &a.AssignedOwner, &a.Notes, &a.ImageURL, &a.CreatedAt, &a.UpdatedAt,
+		&a.AssignedProject, &a.AssignedOwner, &a.Notes, &imageURL, &a.CreatedAt, &a.UpdatedAt,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -75,6 +75,9 @@ func (r *AssetRepo) scanAsset(row interface{ Scan(...any) error }) (*domain.Asse
 	}
 	if deptID.Valid {
 		a.DepartmentID = &deptID.String
+	}
+	if imageURL.Valid {
+		a.ImageURL = &imageURL.String
 	}
 	a.Status = domain.AssetStatus(statusStr)
 	return &a, nil

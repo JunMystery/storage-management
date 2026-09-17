@@ -92,6 +92,7 @@ type Order struct {
 	TargetLocationID *string         `json:"target_location_id,omitempty"`
 	DepartmentID     *string         `json:"department_id,omitempty"`
 	ReferenceTicket  string          `json:"reference_ticket,omitempty"`
+	VendorPONumber   *string         `json:"vendor_po_number,omitempty"`
 	Notes            string          `json:"notes,omitempty"`
 	Items            []OrderItem     `json:"items,omitempty"`
 	Invoices         []Invoice       `json:"invoices,omitempty"`

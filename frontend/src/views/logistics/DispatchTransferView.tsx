@@ -10,20 +10,7 @@ import { ItemDisambiguationModal } from '../../components/logistics/ItemDisambig
 import { ScanNotFoundModal } from '../../components/logistics/ScanNotFoundModal';
 import { audioAlert } from '../../lib/audioAlert';
 import { useI18n } from '../../i18n/useI18n';
-
-function flattenLocations(locs: Location[]): Location[] {
-  const result: Location[] = [];
-  function recurse(list: Location[]) {
-    for (const l of list) {
-      result.push(l);
-      if (l.children && l.children.length > 0) {
-        recurse(l.children);
-      }
-    }
-  }
-  recurse(locs);
-  return result;
-}
+import { flattenLocations } from '../../lib/locationFlattener';
 
 export const DispatchTransferView: React.FC = () => {
   const { t } = useI18n();

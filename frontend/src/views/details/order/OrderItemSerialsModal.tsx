@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { X, Hash, Copy, Check, Search } from 'lucide-react';
 import { OrderItem } from '../../../types';
 import { useI18n } from '../../../i18n/useI18n';
+import { DialogPortal } from '../../../components/common/Modal';
 
 interface OrderItemSerialsModalProps {
   isOpen: boolean;
@@ -35,8 +36,11 @@ export const OrderItemSerialsModal: React.FC<OrderItemSerialsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center gap-2.5">
@@ -110,6 +114,6 @@ export const OrderItemSerialsModal: React.FC<OrderItemSerialsModalProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

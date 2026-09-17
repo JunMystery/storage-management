@@ -10,7 +10,11 @@ import { VendorDetailModal } from '../components/vendor/VendorDetailModal';
 import { Modal } from '../components/common/Modal';
 import { ComboBox } from '../components/common/ComboBox';
 
-export const VendorView: React.FC = () => {
+export interface VendorViewProps {
+  onSelectVendorOrders?: (vendorName: string) => void;
+}
+
+export const VendorView: React.FC<VendorViewProps> = ({ onSelectVendorOrders }) => {
   const { user } = useAuth();
   const { t } = useI18n();
 
@@ -208,6 +212,7 @@ export const VendorView: React.FC = () => {
         vendor={inspectingVendor}
         canEdit={canEdit}
         onEdit={handleOpenEdit}
+        onSelectOrders={onSelectVendorOrders}
       />
 
       {/* Delete Confirmation Modal */}

@@ -42,7 +42,7 @@ $intakeBody = @{
             order_item_id = $it1Id
             item_sku = "DELL-R750-2U"
             quantity = 1
-            target_location_id = "loc-room-2"
+            target_location_id = "loc-rm-han-stg"
             serial_numbers = @($uniqueSN)
             asset_tag_prefix = "AST"
         },
@@ -50,7 +50,7 @@ $intakeBody = @{
             order_item_id = $it2Id
             item_sku = "HPE-DL380-GEN10"
             quantity = 1
-            target_location_id = "loc-room-2"
+            target_location_id = "loc-rm-han-stg"
             serial_numbers = @($uniqueSN)
             asset_tag_prefix = "AST"
         }

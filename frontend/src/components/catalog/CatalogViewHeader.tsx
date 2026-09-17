@@ -9,8 +9,8 @@ interface CatalogViewHeaderProps {
   setSearchQuery: (q: string) => void;
   activeFilterCount: number;
   onOpenFilterDialog: () => void;
-  onOpenCreate: () => void;
-  onOpenBatch: () => void;
+  onOpenCreate?: () => void;
+  onOpenBatch?: () => void;
   onRefresh: () => void;
   onNavigateCategories?: () => void;
 }
@@ -79,21 +79,25 @@ export const CatalogViewHeader: React.FC<CatalogViewHeaderProps> = ({
           </button>
         )}
 
-        <button
-          onClick={onOpenBatch}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold shadow transition"
-        >
-          <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-          <span>{t('catalog.batchImport')}</span>
-        </button>
+        {onOpenBatch && (
+          <button
+            onClick={onOpenBatch}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-surface text-foreground border border-border rounded-xl text-xs font-semibold shadow transition"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <span>{t('catalog.batchImport')}</span>
+          </button>
+        )}
 
-        <button
-          onClick={onOpenCreate}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-900/20 transition active:scale-95"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t('catalog.declareNew')}</span>
-        </button>
+        {onOpenCreate && (
+          <button
+            onClick={onOpenCreate}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-emerald-900/20 transition active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('catalog.declareNew')}</span>
+          </button>
+        )}
 
         <button
           onClick={onRefresh}

@@ -21,9 +21,9 @@ interface LocationLandingOverviewProps {
   allAssets: Asset[];
   onSelectLocation: (loc: Location) => void;
   onSelectAsset: (asset: Asset) => void;
-  onOpenAddModal: (parentId?: string) => void;
-  onOpenMount: (asset?: Asset, rack?: Location) => void;
-  onOpenRelocate: (asset?: Asset) => void;
+  onOpenAddModal?: (parentId?: string) => void;
+  onOpenMount?: (asset?: Asset, rack?: Location) => void;
+  onOpenRelocate?: (asset?: Asset) => void;
 }
 
 export const LocationLandingOverview: React.FC<LocationLandingOverviewProps> = ({
@@ -92,27 +92,33 @@ export const LocationLandingOverview: React.FC<LocationLandingOverviewProps> = (
 
         {/* Global Quick Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => onOpenAddModal()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{t('locations.addLocation')}</span>
-          </button>
-          <button
-            onClick={() => onOpenMount()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer"
-          >
-            <Layers className="w-3.5 h-3.5 text-emerald-400" />
-            <span>{t('locations.mountDevice')}</span>
-          </button>
-          <button
-            onClick={() => onOpenRelocate()}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer"
-          >
-            <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
-            <span>{t('locations.relocate')}</span>
-          </button>
+          {onOpenAddModal && (
+            <button
+              onClick={() => onOpenAddModal()}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold shadow transition active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>{t('locations.addLocation')}</span>
+            </button>
+          )}
+          {onOpenMount && (
+            <button
+              onClick={() => onOpenMount()}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer"
+            >
+              <Layers className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{t('locations.mountDevice')}</span>
+            </button>
+          )}
+          {onOpenRelocate && (
+            <button
+              onClick={() => onOpenRelocate()}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer"
+            >
+              <ArrowRightLeft className="w-3.5 h-3.5 text-sky-400" />
+              <span>{t('locations.relocate')}</span>
+            </button>
+          )}
           <button
             onClick={() => navigateToView('po-staging')}
             className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-elevated hover:bg-slate-700 text-slate-200 border border-border rounded-xl text-xs font-semibold transition active:scale-95 cursor-pointer"
@@ -222,8 +228,8 @@ export const LocationLandingOverview: React.FC<LocationLandingOverviewProps> = (
           locationName="Datacenter Topology"
           isLoading={false}
           onSelectAsset={onSelectAsset}
-          onOpenMount={(a) => onOpenMount(a)}
-          onOpenRelocate={(a) => onOpenRelocate(a)}
+          onOpenMount={onOpenMount ? (a) => onOpenMount(a) : undefined}
+          onOpenRelocate={onOpenRelocate ? (a) => onOpenRelocate(a) : undefined}
         />
       </div>
     </div>

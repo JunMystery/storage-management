@@ -3,6 +3,7 @@ import { X, Package, Plus, Minus, Loader2, Layers } from 'lucide-react';
 import { Item, OrderItem } from '../../../types';
 import { useI18n } from '../../../i18n/useI18n';
 import { POSerialBatchInput } from './POSerialBatchInput';
+import { DialogPortal } from '../../../components/common/Modal';
 
 interface POItemAddModalProps {
   isOpen: boolean;
@@ -70,8 +71,11 @@ export const POItemAddModal: React.FC<POItemAddModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center gap-2.5">
@@ -223,6 +227,6 @@ export const POItemAddModal: React.FC<POItemAddModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

@@ -31,7 +31,11 @@ INSERT OR IGNORE INTO categories (id, parent_id, code, name, description, icon, 
 -- Facilities & Power Root & Children
 ('cat-fac', NULL, 'FAC', 'Facilities & M&E', 'Electrical distribution, rack PDUs, UPS power, and environmental cooling', 'zap', 'emerald', 0, 30, '/cat-fac', 'Facilities & M&E', 'general', NULL),
 ('cat-fac-pwr', 'cat-fac', 'FAC_PWR', 'Power & PDU', 'Uninterruptible power supplies, intelligent rack PDUs, and ATS units', 'battery-charging', 'emerald', 1, 10, '/cat-fac/cat-fac-pwr', 'Facilities & M&E > Power & PDU', 'hardware_asset', '[{"key":"input_voltage","label":"Input Voltage","type":"string"},{"key":"output_receptacles","label":"Output Receptacles","type":"string"},{"key":"max_current_rating","label":"Max Current Rating","type":"string"},{"key":"monitoring_type","label":"Monitoring Type","type":"string"}]'),
-('cat-fac-acc', 'cat-fac', 'FAC_ACC', 'Rack Hardware & Accessories', 'Mounting rails, cage nuts M6, blanking panels, and cable management trays', 'tool', 'emerald', 1, 20, '/cat-fac/cat-fac-acc', 'Facilities & M&E > Rack Hardware & Accessories', 'consumable_part', NULL);
+('cat-fac-acc', 'cat-fac', 'FAC_ACC', 'Rack Hardware & Accessories', 'Mounting rails, cage nuts M6, blanking panels, and cable management trays', 'tool', 'emerald', 1, 20, '/cat-fac/cat-fac-acc', 'Facilities & M&E > Rack Hardware & Accessories', 'consumable_part', NULL),
+
+-- Security Root & Children
+('cat-sec', NULL, 'SEC', 'Information Security', 'Hardware firewalls, VPN concentrators, and crypto security appliances', 'shield', 'rose', 0, 40, '/cat-sec', 'Information Security', 'general', NULL),
+('cat-sec-fw', 'cat-sec', 'SEC_FW', 'Next-Gen Firewall', 'Perimeter threat prevention, stateful inspection, and VPN gateways', 'shield-alert', 'rose', 1, 10, '/cat-sec/cat-sec-fw', 'Information Security > Next-Gen Firewall', 'hardware_asset', '[{"key":"threat_throughput","label":"Threat Prevention Throughput","type":"string"},{"key":"interfaces","label":"Interfaces","type":"string"},{"key":"ssl_inspection","label":"SSL Inspection","type":"string"}]');
 
 -- 3. LOCATIONS HIERARCHY (Hanoi HAN-01, Saigon SGN-02 & Virtual Staging)
 INSERT OR IGNORE INTO locations (id, parent_id, name, location_type, code, barcode, level_depth, sort_order, id_path, name_path, aisle, capacity_total, capacity_used, is_active) VALUES
@@ -101,6 +105,10 @@ INSERT OR IGNORE INTO items (id, sku, name, category, category_id, is_serialized
  '{"Drive Bays":"24x 2.5 NVMe SSD","Controllers":"Dual Active-Active High-Availability","Total Capacity":"150 TB Raw NVMe","Host Interfaces":"8x 32Gb FC + 4x 100GbE RoCE","Cache Memory":"256GB NVRAM Cache"}',
  '{"Drive Bays":"24x 2.5 NVMe SSD","Controllers":"Dual Active-Active High-Availability","Total Capacity":"150 TB Raw NVMe","Host Interfaces":"8x 32Gb FC + 4x 100GbE RoCE","Cache Memory":"256GB NVRAM Cache"}', 0, 0),
 
+('item-sec-1', 'FG-100F', 'Fortinet FortiGate 100F Next-Gen Firewall', 'Next-Gen Firewall', 'cat-sec-fw', 1, 'pcs', NULL, 0, 'Fortinet', 'FortiGate 100F', 'firewall', 1, 1, 45,
+ '{"Threat Prevention Throughput":"1 Gbps","Interfaces":"2x 10GE SFP+, 18x GE RJ45, 4x GE SFP","SSL Inspection":"1 Gbps"}',
+ '{"Threat Prevention Throughput":"1 Gbps","Interfaces":"2x 10GE SFP+, 18x GE RJ45, 4x GE SFP","SSL Inspection":"1 Gbps"}', 0, 0),
+
 -- Consumable SKUs (Bulk & Tracked by Quantity)
 ('item-c-101', 'SFP-10G-SR', '10GBASE-SR SFP+ 850nm 300m Multi-Mode Transceiver', 'Transceivers & Optics', 'cat-net-xcvr', 0, 'pcs', NULL, 0, 'OpticsDirect', 'SFP-10G-SR', NULL, 0, 0, 0, NULL, NULL, 15, 100),
 ('item-c-102', 'SFP-25G-SR', '25GBASE-SR SFP28 850nm 100m Optical Module', 'Transceivers & Optics', 'cat-net-xcvr', 0, 'pcs', NULL, 0, 'OpticsDirect', 'SFP-25G-SR', NULL, 0, 0, 0, NULL, NULL, 15, 120),
@@ -137,7 +145,8 @@ INSERT OR IGNORE INTO assets (id, item_id, category_id, asset_tag, serial_number
 ('ast-han-110', 'item-srv-1', 'cat-cmp-srv', 'TAG-HAN-10010', 'SN-DELL-R750-SPARE', 'BC-AST-10010', 'Dell Technologies', 'PowerEdge R750', 'server', 2, NULL, NULL, NULL, NULL, 'loc-rm-han-stg', NULL, 2, 'front', 1, '{"CPU":"2x Intel Xeon Gold 6330","RAM":"256GB DDR4 ECC","Storage":"2x 960GB NVMe SSD","RAID Controller":"PERC H755 Front","Network Ports":"2x 10GbE SFP+ + 2x 1GbE RJ45","Power Supply (PSU)":"2x 1400W Titanium"}', 800, 'in_stock', 'new', '2025-08-10', 6900.00, '2028-08-10', 'Datacenter Spares', 'Datacenter Ops', 'Cold spare server ready for emergency replacement'),
 ('ast-han-111', 'item-sw-1', 'cat-net-sw', 'TAG-HAN-10011', 'SN-CSCO-C9300-SPARE', 'BC-AST-10011', 'Cisco Systems', 'Catalyst 9300 48P', 'switch', 1, NULL, NULL, NULL, NULL, 'loc-rm-han-stg', NULL, 1, 'front', 1, '{"Total Ports":"48x 10/100/1000 PoE+","Port Speed":"1 Gbps","Uplink Ports":"4x 10G SFP+","Switching Capacity":"176 Gbps","PoE Budget":"437W"}', 715, 'in_stock', 'new', '2025-08-10', 4500.00, '2028-08-10', 'Datacenter Spares', 'Network Team', 'Cold spare access switch ready for deployment'),
 ('ast-han-112', 'item-srv-2', 'cat-cmp-srv', 'TAG-HAN-10012', 'SN-HPE-DL380-RMA', 'BC-AST-10012', 'HPE', 'ProLiant DL380 Gen10 Plus', 'server', 2, NULL, NULL, NULL, NULL, 'loc-virtual-return', NULL, 2, 'front', 1, '{"CPU":"2x Intel Xeon Silver 4210R","RAM":"128GB DDR4 ECC","Storage":"8x 1.2TB 10K SAS HDD"}', 800, 'in_repair', 'fair', '2024-03-12', 6500.00, '2027-03-12', 'RMA Process', 'Datacenter Ops', 'Motherboard DIMM slot B2 intermittent error - Pending RMA return'),
-('ast-han-113', 'item-pwr-1', 'cat-fac-pwr', 'TAG-HAN-10013', 'SN-APC-3000VA-RMA', 'BC-AST-10013', 'APC Schneider', 'Smart-UPS SRT 3000VA', 'pdu', 2, NULL, NULL, NULL, NULL, 'loc-rm-han-stg', NULL, 2, 'front', 1, '{"Input Voltage":"208V / 230V AC","Monitoring Type":"SmartSlot Network Card"}', 0, 'on_maintenance', 'good', '2024-01-15', 2100.00, '2027-01-15', 'Maintenance Schedule', 'Facility Team', 'Battery cartridge replacement scheduled for Q4');
+('ast-han-113', 'item-pwr-1', 'cat-fac-pwr', 'TAG-HAN-10013', 'SN-APC-3000VA-RMA', 'BC-AST-10013', 'APC Schneider', 'Smart-UPS SRT 3000VA', 'pdu', 2, NULL, NULL, NULL, NULL, 'loc-rm-han-stg', NULL, 2, 'front', 1, '{"Input Voltage":"208V / 230V AC","Monitoring Type":"SmartSlot Network Card"}', 0, 'on_maintenance', 'good', '2024-01-15', 2100.00, '2027-01-15', 'Maintenance Schedule', 'Facility Team', 'Battery cartridge replacement scheduled for Q4'),
+('ast-han-114', 'item-sec-1', 'cat-sec-fw', 'TAG-HAN-10014', 'SN-FG100F-HAN-01', 'BC-AST-10014', 'Fortinet', 'FortiGate 100F', 'firewall', 1, '10.20.0.1', '00:09:0F:1A:2B:3C', '10.20.99.254', '00:09:0F:99:2B:3C', 'loc-rck-a01', 42, 1, 'front', 1, '{"Threat Prevention Throughput":"1 Gbps","Interfaces":"2x 10GE SFP+, 18x GE RJ45, 4x GE SFP"}', 45, 'deployed', 'new', '2025-02-15', 4800.00, '2028-02-15', 'Perimeter Security', 'SecOps Team', 'Primary Datacenter Edge Firewall Cluster Node A');
 
 -- 7. CONSUMABLE BALANCES IN HANOI STAGING DEPOT
 INSERT OR IGNORE INTO consumable_balances (id, item_id, location_id, quantity_on_hand, quantity_reserved) VALUES
@@ -169,7 +178,8 @@ INSERT OR IGNORE INTO orders (id, order_number, order_type, status, currency, in
 ('po-101', 'PO-2025-001', 'inbound_po', 'completed', 'USD', 'inv-101', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-01', 'Q2 Kubernetes expansion compute nodes procurement'),
 ('po-102', 'PO-2025-002', 'inbound_po', 'in_progress', 'USD', 'inv-102', 'usr-mgr-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-02', 'Replenishment of high-speed 25G optics and fiber patch cords'),
 ('po-103', 'PO-2025-003', 'inbound_po', 'approved', 'USD', 'inv-103', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-03', 'Access switching refresh order for Row A and DR site'),
-('po-104', 'PO-2025-004', 'inbound_po', 'draft', 'USD', NULL, 'usr-op-1', 'usr-op-1', NULL, 'loc-rm-han-stg', 'PR-2025-04', 'Draft requisition for spare 960GB SATA SSDs and DDR4 RAM modules');
+('po-104', 'PO-2025-004', 'inbound_po', 'draft', 'USD', NULL, 'usr-op-1', 'usr-op-1', NULL, 'loc-rm-han-stg', 'PR-2025-04', 'Draft requisition for spare 960GB SATA SSDs and DDR4 RAM modules'),
+('po-105', 'DISP-2025-001', 'outbound_dispatch', 'in_progress', 'USD', NULL, 'usr-op-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-sgn-201', 'DISP-HAN-SGN-01', 'Inter-DC emergency dispatch of transceivers and cables to Saigon DR');
 
 -- PO Line Items
 INSERT OR IGNORE INTO order_items (id, order_id, item_id, quantity_requested, quantity_fulfilled, unit_price, subtotal, is_serialized, serial_numbers, status) VALUES
@@ -179,7 +189,9 @@ INSERT OR IGNORE INTO order_items (id, order_id, item_id, quantity_requested, qu
 ('poi-104', 'po-102', 'item-c-103', 9, 9, 250.00, 2250.00, 0, '[]', 'fulfilled'),
 ('poi-105', 'po-103', 'item-sw-1', 2, 0, 4500.00, 9000.00, 1, '[]', 'pending'),
 ('poi-106', 'po-104', 'item-c-106', 20, 0, 160.00, 3200.00, 0, '[]', 'pending'),
-('poi-107', 'po-104', 'item-c-107', 30, 0, 110.00, 3300.00, 0, '[]', 'pending');
+('poi-107', 'po-104', 'item-c-107', 30, 0, 110.00, 3300.00, 0, '[]', 'pending'),
+('poi-108', 'po-105', 'item-c-101', 4, 0, 55.00, 220.00, 0, '[]', 'pending'),
+('poi-109', 'po-105', 'item-c-104', 10, 0, 15.00, 150.00, 0, '[]', 'pending');
 
 -- Order Invoices Many-to-Many Links
 INSERT OR IGNORE INTO order_invoices (order_id, invoice_id, linked_at, notes) VALUES
@@ -237,3 +249,22 @@ INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, sou
 ('led-107', 'inbound', NULL, 'item-c-101', NULL, 'loc-sh-01', 52, 'po-102', NULL, 'inv-102', 'IN-220820250001', 'usr-op-1', 'Received 52x 10G SFP+ modules from PO-2025-002', '2025-08-22 11:10:00'),
 ('led-108', 'inbound', NULL, 'item-c-104', NULL, 'loc-bin-01', 90, 'po-102', NULL, 'inv-102', 'IN-220820250002', 'usr-op-1', 'Received 90x LC-LC OM4 fiber patch cords from PO-2025-002', '2025-08-22 11:20:00'),
 ('led-109', 'adjustment', NULL, 'item-c-102', 'loc-sh-01', NULL, -2, NULL, NULL, NULL, 'ADJ-250820250001', 'usr-op-1', 'Inventory discrepancy adjustment from audit AUD-HAN-2025-002', '2025-08-25 09:30:00');
+
+-- 13. USER DEPARTMENTS & DEPARTMENT ASSIGNMENTS
+INSERT OR IGNORE INTO user_departments (id, user_id, department_id, role, is_primary) VALUES
+('ud-admin-infra', 'usr-admin-1', 'dept-infra', 'manager', 1),
+('ud-admin-net', 'usr-admin-1', 'dept-net', 'manager', 0),
+('ud-admin-sec', 'usr-admin-1', 'dept-sec', 'manager', 0),
+('ud-mgr-infra', 'usr-mgr-1', 'dept-infra', 'manager', 1),
+('ud-mgr-net', 'usr-mgr-1', 'dept-net', 'operator', 0),
+('ud-op-infra', 'usr-op-1', 'dept-infra', 'operator', 1),
+('ud-view-sec', 'usr-aud-1', 'dept-sec', 'viewer', 1);
+
+-- Tag initial test assets with departments
+UPDATE assets SET department_id = 'dept-infra' WHERE manufacturer LIKE '%Dell%' OR model_name LIKE '%PowerEdge%';
+UPDATE assets SET department_id = 'dept-net' WHERE manufacturer LIKE '%Cisco%' OR manufacturer LIKE '%Juniper%' OR device_type = 'switch';
+UPDATE assets SET department_id = 'dept-sec' WHERE device_type = 'firewall' OR device_type = 'security' OR model_name LIKE '%FortiGate%';
+UPDATE assets SET department_id = 'dept-infra' WHERE department_id IS NULL;
+
+-- Tag consumable balances with default dept-infra
+UPDATE consumable_balances SET department_id = 'dept-infra' WHERE department_id IS NULL;

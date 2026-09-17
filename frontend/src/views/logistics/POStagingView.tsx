@@ -12,7 +12,7 @@ import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging
 
 export const POStagingView: React.FC = () => {
   const { t, formatCurrency } = useI18n();
-  const { navigateToView, consumePendingFilters } = useAppNavigation();
+  const { navigateToView, consumePendingFilters, setSubBreadcrumb } = useAppNavigation();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -22,6 +22,19 @@ export const POStagingView: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState<boolean>(false);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    const label = selectedOrder
+      ? `${t('nav.poStaging')} (${selectedOrder.order_number})`
+      : t('nav.poStaging');
+    setSubBreadcrumb({
+      label,
+      onBack: () => navigateToView('procurement'),
+    });
+    return () => {
+      setSubBreadcrumb(null);
+    };
+  }, [selectedOrder, setSubBreadcrumb, t, navigateToView]);
 
   const handleSelectOrder = async (ord: Order) => {
     try {
@@ -131,7 +144,7 @@ export const POStagingView: React.FC = () => {
         return `${l.sku}: ${t('procurement.configureSerials')} (${l.serials.length}/${l.receivingQty})`;
       }
       if (!l.isSerialized && l.serials.length > l.receivingQty) {
-        return `${l.sku}: Số lượng Serial (${l.serials.length}) vượt quá số lượng nhập (${l.receivingQty})`;
+        return t('procurement.serialCountExceeded', { sku: l.sku, serials: l.serials.length, qty: l.receivingQty });
       }
     }
     return null;
@@ -159,7 +172,7 @@ export const POStagingView: React.FC = () => {
       setNotification({ type: 'success', message: `${t('procurement.intakeSuccess')} (${res.received_items_count} items)` });
       setTimeout(() => navigateToView('procurement'), 1800);
     } catch (err: any) {
-      setNotification({ type: 'error', message: err?.message || 'Failed to submit batch intake' });
+      setNotification({ type: 'error', message: err?.message || t('procurement.intakeSubmitError') });
     } finally {
       setIsSubmitting(false);
     }
@@ -174,7 +187,7 @@ export const POStagingView: React.FC = () => {
           notification.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
         }`}>
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="underline ml-4 text-[11px]">Dismiss</button>
+          <button onClick={() => setNotification(null)} className="underline ml-4 text-[11px]">{t('common.dismiss')}</button>
         </div>
       )}
 

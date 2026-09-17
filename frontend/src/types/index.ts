@@ -217,6 +217,7 @@ export interface Order {
   approved_by_name?: string;
   target_location_id?: string;
   reference_ticket?: string;
+  vendor_po_number?: string;
   notes?: string;
   items?: OrderItem[];
   invoices?: Invoice[];

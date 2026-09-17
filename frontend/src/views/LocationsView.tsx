@@ -9,8 +9,15 @@ import { LocationModalsHost } from '../components/location/LocationModalsHost';
 import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
 import { RoomAisleMatrix } from '../components/location/RoomAisleMatrix';
 import { dialog } from '../context/DialogContext';
+import { useI18n } from '../i18n/useI18n';
+import { useAuth } from '../context/AuthContext';
 
 export const LocationsView: React.FC = () => {
+  const { t } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+  const canManage = isAdmin || user?.role === 'manager';
+  const canOperate = canManage || user?.role === 'operator';
   const [locations, setLocations] = useState<Location[]>([]);
   const [allAssets, setAllAssets] = useState<Asset[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
@@ -91,13 +98,13 @@ export const LocationsView: React.FC = () => {
       loadData();
       setSelectedAsset(null);
     } catch (err: any) {
-      dialog.alert(err.message || 'Failed to unmount asset', 'error');
+      dialog.alert(err.message || t('locations.unmountError'), 'error');
     }
   };
 
   const handleDeleteLocation = async (e: React.MouseEvent | null, loc: Location) => {
     if (e) e.stopPropagation();
-    const ok = await dialog.confirm(`Are you sure you want to delete ${loc.name}? This action cannot be undone.`, 'danger');
+    const ok = await dialog.confirm(t('locations.deleteConfirmPrompt', { name: loc.name }), 'danger');
     if (!ok) {
       return;
     }
@@ -108,7 +115,7 @@ export const LocationsView: React.FC = () => {
       }
       loadData();
     } catch (err: any) {
-      dialog.alert(err.message || 'Failed to delete location', 'error');
+      dialog.alert(err.message || t('locations.deleteError'), 'error');
     }
   };
 
@@ -158,9 +165,9 @@ export const LocationsView: React.FC = () => {
         selectedLocation={selectedLocation}
         isLoading={isLoading}
         onSelectLocation={(loc) => setSelectedLocation(loc)}
-        onOpenAddModal={openAddModal}
-        onOpenEditModal={openEditModal}
-        onDeleteLocation={handleDeleteLocation}
+        onOpenAddModal={canManage ? openAddModal : undefined}
+        onOpenEditModal={canManage ? openEditModal : undefined}
+        onDeleteLocation={isAdmin ? handleDeleteLocation : undefined}
       />
 
       <div className="lg:col-span-2 h-full flex flex-col min-w-0">
@@ -169,9 +176,9 @@ export const LocationsView: React.FC = () => {
             rack={selectedLocation}
             assets={rackAssets}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onMountSlot={(u) => openMountSlot(u)}
-            onMountZeroU={openMountZeroU}
-            onOpenShiftModal={(asset) => openShiftModal(asset)}
+            onMountSlot={canOperate ? (u) => openMountSlot(u) : undefined}
+            onMountZeroU={canOperate ? openMountZeroU : undefined}
+            onOpenShiftModal={canOperate ? (asset) => openShiftModal(asset) : undefined}
             onRefresh={() => {
               if (selectedLocation?.id) loadRackElevation(selectedLocation.id);
               loadData();
@@ -187,7 +194,7 @@ export const LocationsView: React.FC = () => {
             )}
             allAssets={allAssets}
             onSelectRack={(rack) => setSelectedLocation(rack)}
-            onOpenAddRack={(roomId) => openAddModal(roomId)}
+            onOpenAddRack={canManage ? (roomId) => openAddModal(roomId) : undefined}
           />
         ) : selectedLocation ? (
           <LocationAssetsTable
@@ -197,10 +204,10 @@ export const LocationsView: React.FC = () => {
             allAssets={allAssets}
             onSelectLocation={(loc) => setSelectedLocation(loc)}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onOpenRelocate={(asset) => openRelocate(asset)}
-            onOpenMount={(asset, rack) => openMountSlot(1, asset, rack)}
-            onEditLocation={() => openEditModal(null, selectedLocation)}
-            onDeleteLocation={() => handleDeleteLocation(null, selectedLocation)}
+            onOpenRelocate={canOperate ? (asset) => openRelocate(asset) : undefined}
+            onOpenMount={canOperate ? (asset, rack) => openMountSlot(1, asset, rack) : undefined}
+            onEditLocation={canManage ? () => openEditModal(null, selectedLocation) : undefined}
+            onDeleteLocation={isAdmin ? () => handleDeleteLocation(null, selectedLocation) : undefined}
             onRefresh={loadData}
           />
         ) : (
@@ -209,9 +216,9 @@ export const LocationsView: React.FC = () => {
             allAssets={allAssets}
             onSelectLocation={(loc) => setSelectedLocation(loc)}
             onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onOpenAddModal={openAddModal}
-            onOpenMount={(asset, rack) => openMountSlot(1, asset, rack)}
-            onOpenRelocate={(asset) => openRelocate(asset)}
+            onOpenAddModal={canManage ? openAddModal : undefined}
+            onOpenMount={canOperate ? (asset, rack) => openMountSlot(1, asset, rack) : undefined}
+            onOpenRelocate={canOperate ? (asset) => openRelocate(asset) : undefined}
           />
         )}
       </div>
@@ -219,10 +226,10 @@ export const LocationsView: React.FC = () => {
       <AssetDetailDrawer
         asset={selectedAsset}
         onClose={() => setSelectedAsset(null)}
-        onUnmount={handleUnmount}
-        onMount={(asset) => openMountSlot(1, asset)}
-        onRelocate={(asset) => openRelocate(asset)}
-        onShift={(asset) => openShiftModal(asset)}
+        onUnmount={canOperate ? handleUnmount : undefined}
+        onMount={canOperate ? (asset) => openMountSlot(1, asset) : undefined}
+        onRelocate={canOperate ? (asset) => openRelocate(asset) : undefined}
+        onShift={canOperate ? (asset) => openShiftModal(asset) : undefined}
       />
 
       <LocationModalsHost

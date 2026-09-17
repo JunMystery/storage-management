@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Truck, CheckCircle2, Loader2, Package } from 'lucide-react';
 import { Order } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { DialogPortal } from '../common/Modal';
 
 interface ConfirmDeliveryModalProps {
   isOpen: boolean;
@@ -30,8 +31,11 @@ export const ConfirmDeliveryModal: React.FC<ConfirmDeliveryModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        className="bg-surface border border-border rounded-2xl shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated/40">
           <div className="flex items-center gap-2.5">
@@ -121,6 +125,6 @@ export const ConfirmDeliveryModal: React.FC<ConfirmDeliveryModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

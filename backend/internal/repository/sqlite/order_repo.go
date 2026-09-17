@@ -55,11 +55,11 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 		}
 	}
 
-	query := `INSERT INTO orders (id, order_number, order_type, status, currency, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	query := `INSERT INTO orders (id, order_number, order_type, status, currency, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, vendor_po_number, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err = tx.ExecContext(ctx, query,
 		order.ID, order.OrderNumber, order.OrderType, order.Status, order.Currency,
 		order.InvoiceID, order.AssignedUserID, order.CreatedByUserID, order.ApprovedByUserID,
-		order.TargetLocationID, order.ReferenceTicket, order.Notes, order.CreatedAt, order.UpdatedAt,
+		order.TargetLocationID, order.ReferenceTicket, order.VendorPONumber, order.Notes, order.CreatedAt, order.UpdatedAt,
 	)
 	if err != nil {
 		return err
@@ -112,9 +112,15 @@ func (r *OrderRepo) UpdateOrder(ctx context.Context, order *domain.Order) error 
 	if order.Currency == "" {
 		order.Currency = "USD"
 	}
-	query := `UPDATE orders SET notes = ?, reference_ticket = ?, invoice_id = ?, target_location_id = ?, currency = ?, updated_at = ? WHERE id = ?`
+	if order.InvoiceID != nil && *order.InvoiceID == "" {
+		order.InvoiceID = nil
+	}
+	if order.TargetLocationID != nil && *order.TargetLocationID == "" {
+		order.TargetLocationID = nil
+	}
+	query := `UPDATE orders SET notes = ?, reference_ticket = ?, vendor_po_number = ?, invoice_id = ?, target_location_id = ?, currency = ?, updated_at = ? WHERE id = ?`
 	now := time.Now().UTC()
-	_, err := r.db.ExecContext(ctx, query, order.Notes, order.ReferenceTicket, order.InvoiceID, order.TargetLocationID, order.Currency, now, order.ID)
+	_, err := r.db.ExecContext(ctx, query, order.Notes, order.ReferenceTicket, order.VendorPONumber, order.InvoiceID, order.TargetLocationID, order.Currency, now, order.ID)
 	return err
 }
 
@@ -157,7 +163,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.invoice_id, o.assigned_user_id,
 		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
 		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
-		       o.target_location_id, COALESCE(o.reference_ticket, ''), COALESCE(o.notes, ''), o.created_at, o.updated_at
+		       o.target_location_id, COALESCE(o.reference_ticket, ''), o.vendor_po_number, COALESCE(o.notes, ''), o.created_at, o.updated_at
 		FROM orders o
 		LEFT JOIN users u_cr ON o.created_by_user_id = u_cr.id
 		LEFT JOIN users u_ap ON o.approved_by_user_id = u_ap.id
@@ -169,7 +175,7 @@ func (r *OrderRepo) GetOrderByID(ctx context.Context, id string) (*domain.Order,
 		&o.InvoiceID, &o.AssignedUserID,
 		&o.CreatedByUserID, &o.CreatedByName,
 		&o.ApprovedByUserID, &o.ApprovedByName,
-		&o.TargetLocationID, &o.ReferenceTicket, &o.Notes,
+		&o.TargetLocationID, &o.ReferenceTicket, &o.VendorPONumber, &o.Notes,
 		&o.CreatedAt, &o.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -263,43 +269,4 @@ func (r *OrderRepo) DeleteOrder(ctx context.Context, id string) error {
 	return tx.Commit()
 }
 
-func (r *OrderRepo) ApproveOrderAndAssignNumber(ctx context.Context, id string, orderNumber string, approvedByUserID string) error {
-	query := `
-		UPDATE orders
-		SET order_number = ?, status = ?, approved_by_user_id = ?, updated_at = ?
-		WHERE id = ?
-	`
-	res, err := r.db.ExecContext(ctx, query, orderNumber, domain.OrderStatusApproved, approvedByUserID, time.Now().UTC(), id)
-	if err != nil {
-		return err
-	}
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if rows == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
-}
 
-func (r *OrderRepo) IncrementItemFulfillment(ctx context.Context, orderItemID string, quantity int) error {
-	query := `
-		UPDATE order_items
-		SET quantity_fulfilled = quantity_fulfilled + ?,
-		    status = CASE WHEN quantity_fulfilled + ? >= quantity_requested THEN 'fulfilled' ELSE 'partial' END
-		WHERE id = ?
-	`
-	res, err := r.db.ExecContext(ctx, query, quantity, quantity, orderItemID)
-	if err != nil {
-		return err
-	}
-	rows, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if rows == 0 {
-		return domain.ErrNotFound
-	}
-	return nil
-}

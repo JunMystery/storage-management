@@ -117,7 +117,7 @@ export const AuditView: React.FC = () => {
       }
       loadData();
     } catch (err: any) {
-      dialog.alert(err?.message || 'Delete failed', 'error');
+      dialog.alert(err?.message || t('audits.deleteError'), 'error');
     }
   };
 
@@ -162,17 +162,19 @@ export const AuditView: React.FC = () => {
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            onClick={() => {
-              setAssignedUserIds([]);
-              setModalError(null);
-              setIsStartModalOpen(true);
-            }}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('audits.startCount')}</span>
-          </button>
+          {user?.role !== 'viewer' && (
+            <button
+              onClick={() => {
+                setAssignedUserIds([]);
+                setModalError(null);
+                setIsStartModalOpen(true);
+              }}
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{t('audits.startCount')}</span>
+            </button>
+          )}
         </div>
       </div>
 

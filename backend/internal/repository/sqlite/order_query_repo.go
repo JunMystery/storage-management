@@ -15,7 +15,7 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.invoice_id, o.assigned_user_id,
 		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
 		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
-		       o.target_location_id, COALESCE(o.reference_ticket, ''), COALESCE(o.notes, ''), o.created_at, o.updated_at
+		       o.target_location_id, COALESCE(o.reference_ticket, ''), o.vendor_po_number, COALESCE(o.notes, ''), o.created_at, o.updated_at
 		FROM orders o
 		LEFT JOIN users u_cr ON o.created_by_user_id = u_cr.id
 		LEFT JOIN users u_ap ON o.approved_by_user_id = u_ap.id
@@ -55,7 +55,7 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 			&o.InvoiceID, &o.AssignedUserID,
 			&o.CreatedByUserID, &o.CreatedByName,
 			&o.ApprovedByUserID, &o.ApprovedByName,
-			&o.TargetLocationID, &o.ReferenceTicket, &o.Notes,
+			&o.TargetLocationID, &o.ReferenceTicket, &o.VendorPONumber, &o.Notes,
 			&o.CreatedAt, &o.UpdatedAt,
 		); err != nil {
 			return nil, err
@@ -117,6 +117,47 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 func (r *OrderRepo) UpdateOrderStatus(ctx context.Context, id string, status domain.OrderStatus) error {
 	query := `UPDATE orders SET status = ?, updated_at = ? WHERE id = ?`
 	res, err := r.db.ExecContext(ctx, query, status, time.Now().UTC(), id)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *OrderRepo) ApproveOrderAndAssignNumber(ctx context.Context, id string, orderNumber string, approvedByUserID string) error {
+	query := `
+		UPDATE orders
+		SET order_number = ?, status = ?, approved_by_user_id = ?, updated_at = ?
+		WHERE id = ?
+	`
+	res, err := r.db.ExecContext(ctx, query, orderNumber, domain.OrderStatusApproved, approvedByUserID, time.Now().UTC(), id)
+	if err != nil {
+		return err
+	}
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *OrderRepo) IncrementItemFulfillment(ctx context.Context, orderItemID string, quantity int) error {
+	query := `
+		UPDATE order_items
+		SET quantity_fulfilled = quantity_fulfilled + ?,
+		    status = CASE WHEN quantity_fulfilled + ? >= quantity_requested THEN 'fulfilled' ELSE 'partial' END
+		WHERE id = ?
+	`
+	res, err := r.db.ExecContext(ctx, query, quantity, quantity, orderItemID)
 	if err != nil {
 		return err
 	}

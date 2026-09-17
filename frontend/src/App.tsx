@@ -15,9 +15,8 @@ import { VendorView } from './views/VendorView';
 import { AuditView } from './views/AuditView';
 import { UsersView } from './views/UsersView';
 import { LoginView } from './views/LoginView';
-import { DispatchTransferView } from './views/logistics/DispatchTransferView';
+import { TransfersHubView } from './views/logistics/TransfersHubView';
 import { POStagingView } from './views/logistics/POStagingView';
-import { StagingIntakeView } from './views/logistics/StagingIntakeView';
 import { EntityDetailProvider } from './components/details/EntityDetailContext';
 import { ContextMenuProvider } from './context/ContextMenuContext';
 import { DialogProvider } from './context/DialogContext';
@@ -27,13 +26,13 @@ import { OrderQuickModal } from './components/details/OrderQuickModal';
 import { TransactionQuickModal } from './components/details/TransactionQuickModal';
 import { DepartmentProvider } from './context/DepartmentContext';
 import { DepartmentHeaderSwitcher } from './components/layout/DepartmentHeaderSwitcher';
-import { DepartmentsView } from './views/admin/DepartmentsView';
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
   const { t } = useI18n();
   const { currentView, navigateToView } = useAppNavigation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
   if (isLoading) {
     return (
@@ -57,9 +56,13 @@ export const AppContent: React.FC = () => {
         onNavigate={(v) => navigateToView(v)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
       <main className="main-view-container flex-1 min-w-0 px-3.5 py-3 sm:px-4 sm:py-3.5 overflow-y-auto w-full">
-        <DepartmentHeaderSwitcher />
+        <DepartmentHeaderSwitcher
+          onToggleMobileSidebar={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
+        />
         <div key={currentView} className="animate-view-fade">
           {currentView === 'dashboard' && <DashboardView onNavigate={(v) => navigateToView(v)} />}
           {currentView === 'locations' && <LocationsView />}
@@ -68,16 +71,14 @@ export const AppContent: React.FC = () => {
           {(currentView === 'inventory-assets' || currentView === 'assets' || currentView === 'inventory') && (
             <InventoryAssetsView />
           )}
-          {currentView === 'dispatch' && <DispatchTransferView />}
-          {currentView === 'staging-intake' && <StagingIntakeView />}
+          {(currentView === 'dispatch' || currentView === 'staging-intake') && <TransfersHubView />}
           {currentView === 'po-staging' && <POStagingView />}
           {currentView === 'transactions' && <TransactionsView />}
           {currentView === 'procurement' && <ProcurementView />}
           {currentView === 'vendors' && <VendorView />}
           {currentView === 'audits' && <AuditView />}
           {currentView === 'scanner' && <ScannerView />}
-          {currentView === 'users' && <UsersView />}
-          {currentView === 'departments' && <DepartmentsView />}
+          {(currentView === 'users' || currentView === 'departments') && <UsersView />}
         </div>
       </main>
 

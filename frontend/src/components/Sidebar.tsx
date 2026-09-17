@@ -16,11 +16,8 @@ import {
   Users,
   LogOut,
   ArrowRightLeft,
-  PackageCheck,
   Library,
-  Network,
-  Inbox,
-  Building2,
+  X,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -28,6 +25,8 @@ interface SidebarProps {
   onNavigate: (view: string) => void;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 interface NavItem {
@@ -46,9 +45,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   isCollapsed,
   onToggleCollapse,
+  isMobileOpen = false,
+  onCloseMobile,
 }) => {
   const { user, logout } = useAuth();
   const { t } = useI18n();
+
+  const handleNavigate = (view: string) => {
+    onNavigate(view);
+    onCloseMobile?.();
+  };
 
   const allowed = user?.allowed_views;
 
@@ -56,6 +62,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (!allowed || allowed.length === 0 || user?.role === 'admin') return true;
     if (id === 'inventory-assets') {
       return allowed.includes('inventory-assets') || allowed.includes('assets') || allowed.includes('inventory');
+    }
+    if (id === 'dispatch') {
+      return allowed.includes('dispatch') || allowed.includes('staging-intake') || allowed.includes('logistics');
+    }
+    if (id === 'catalog') {
+      return allowed.includes('catalog') || allowed.includes('categories');
+    }
+    if (id === 'procurement') {
+      return allowed.includes('procurement') || allowed.includes('vendors');
+    }
+    if (id === 'users') {
+      return allowed.includes('users') || allowed.includes('departments');
     }
     return allowed.includes(id);
   };
@@ -70,9 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     {
       title: t('nav.logistics'),
       items: [
-        { id: 'staging-intake', label: t('nav.stagingPutaway'), icon: Inbox },
-        { id: 'po-staging', label: t('nav.poStaging'), icon: PackageCheck },
-        { id: 'dispatch', label: t('nav.dispatch'), icon: ArrowRightLeft },
+        { id: 'dispatch', label: t('nav.shortTransfers'), icon: ArrowRightLeft },
         { id: 'scanner', label: t('nav.scanner'), icon: ScanLine },
         { id: 'transactions', label: t('nav.transactions'), icon: History },
       ].filter((item) => isViewAllowed(item.id)),
@@ -88,15 +104,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       title: t('nav.infrastructure'),
       items: [
         { id: 'locations', label: t('nav.locations'), icon: MapPin },
-        { id: 'catalog', label: t('nav.catalog'), icon: Library },
-        { id: 'categories', label: t('nav.categories'), icon: Network },
+        { id: 'catalog', label: t('nav.shortCatalog'), icon: Library },
       ].filter((item) => isViewAllowed(item.id)),
     },
     {
       title: t('nav.supplyChain'),
       items: [
-        { id: 'procurement', label: t('nav.procurement'), icon: ShoppingCart },
-        { id: 'vendors', label: t('nav.vendors'), icon: Building2 },
+        { id: 'procurement', label: t('nav.shortProcurement'), icon: ShoppingCart },
       ].filter((item) => isViewAllowed(item.id)),
     },
     ...(user?.role === 'admin'
@@ -104,8 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {
             title: t('nav.administration'),
             items: [
-              { id: 'users', label: t('nav.users'), icon: Users },
-              { id: 'departments', label: t('department.title'), icon: Building2 },
+              { id: 'users', label: t('nav.shortAdmin'), icon: Users },
             ],
           },
         ]
@@ -113,55 +126,77 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ].filter((section) => section.items.length > 0);
 
   return (
-    <aside
-      className={`bg-surface border-r border-border h-screen sticky top-0 flex flex-col justify-between transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-30 shrink-0 select-none ${
-        isCollapsed ? 'w-16' : 'w-60'
-      }`}
-    >
-      {/* Brand & Toggle Header */}
-      <div className="overflow-y-auto flex-1">
-        <div className="h-14 flex items-center justify-between px-3 border-b border-border">
-          {!isCollapsed ? (
-            <div className="flex items-center space-x-2.5 min-w-0 flex-1">
-              <div
-                className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0 shadow-md shadow-emerald-900/30 cursor-pointer"
-                onClick={() => onNavigate('dashboard')}
-              >
-                <Boxes className="w-4 h-4 text-white" />
+    <>
+      {/* Mobile Drawer Backdrop */}
+      {isMobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 md:hidden transition-opacity animate-fade-in cursor-pointer"
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`bg-surface border-r border-border flex flex-col justify-between transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] select-none shrink-0
+          fixed inset-y-0 left-0 z-50 md:sticky md:top-0 md:h-screen
+          ${isMobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0'}
+          ${isCollapsed ? 'md:w-16 w-64' : 'w-64 md:w-60'}
+        `}
+      >
+        {/* Brand & Toggle Header */}
+        <div className="overflow-y-auto flex-1">
+          <div className="h-14 flex items-center justify-between px-3 border-b border-border">
+            {!isCollapsed ? (
+              <div className="flex items-center space-x-2.5 min-w-0 flex-1">
+                <div
+                  className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0 shadow-md shadow-emerald-900/30 cursor-pointer"
+                  onClick={() => handleNavigate('dashboard')}
+                >
+                  <Boxes className="w-4 h-4 text-white" />
+                </div>
+                <div
+                  className="truncate cursor-pointer flex-1"
+                  onClick={() => handleNavigate('dashboard')}
+                >
+                  <span className="font-bold text-foreground tracking-tight text-xs block leading-none">
+                    StorageOps
+                  </span>
+                  <span className="text-[10px] block text-slate-400 truncate font-mono mt-0.5">
+                    DCIM Platform
+                  </span>
+                </div>
+                {/* Mobile Close Button */}
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Close sidebar"
+                  className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+                {/* Desktop Collapse Button */}
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  title={t('common.collapseSidebar')}
+                  className="hidden md:block p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
               </div>
-              <div
-                className="truncate cursor-pointer flex-1"
-                onClick={() => onNavigate('dashboard')}
-              >
-                <span className="font-bold text-foreground tracking-tight text-xs block leading-none">
-                  StorageOps
-                </span>
-                <span className="text-[10px] block text-slate-400 truncate font-mono mt-0.5">
-                  DCIM Platform
-                </span>
+            ) : (
+              <div className="mx-auto">
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  title={t('common.expandSidebar')}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all cursor-pointer"
+                >
+                  <PanelLeft className="w-4 h-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                title={t('common.collapseSidebar')}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
-              >
-                <PanelLeftClose className="w-4 h-4" />
-              </button>
-            </div>
-          ) : (
-            <div className="mx-auto">
-              <button
-                type="button"
-                onClick={onToggleCollapse}
-                title={t('common.expandSidebar')}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all cursor-pointer"
-              >
-                <PanelLeft className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
 
         {/* Grouped Navigation List */}
         <nav className="p-2 space-y-3">
@@ -183,7 +218,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 return (
                   <div key={item.id} className="relative group">
                     <button
-                      onClick={() => onNavigate(item.id)}
+                      onClick={() => handleNavigate(item.id)}
                       className={`w-full flex items-center rounded-xl text-xs font-semibold transition-all duration-150 active:scale-95 ${
                         isCollapsed ? 'justify-center p-2.5' : 'px-2.5 py-2 space-x-2.5'
                       } ${
@@ -257,5 +292,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
     </aside>
+    </>
   );
 };

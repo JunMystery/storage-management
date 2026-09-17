@@ -242,6 +242,7 @@ CREATE TABLE IF NOT EXISTS orders (
     approved_by_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
     target_location_id VARCHAR(36) REFERENCES locations(id),
     reference_ticket VARCHAR(128),
+    vendor_po_number VARCHAR(128),
     notes TEXT,
     image_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

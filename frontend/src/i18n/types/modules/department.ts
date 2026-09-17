@@ -55,4 +55,7 @@ export interface DepartmentTranslations {
   noIncomingTransfers: string;
   crossDeptPending: string;
   selectDepartment: string;
+  loadError: string;
+  acceptError: string;
+  rejectError: string;
 }

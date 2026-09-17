@@ -5,6 +5,7 @@ import { categoryApi } from '../lib/categoryApi';
 import { searchCollection } from '../lib/searchEngine';
 import { useAppNavigation } from '../context/NavigationContext';
 import { useI18n } from '../i18n/useI18n';
+import { useAuth } from '../context/AuthContext';
 import { CreateCatalogItemModal } from '../components/catalog/CreateCatalogItemModal';
 import { EditCatalogItemModal } from '../components/catalog/EditCatalogItemModal';
 import { BatchCatalogModal } from '../components/catalog/BatchCatalogModal';
@@ -12,6 +13,9 @@ import { CatalogViewHeader } from '../components/catalog/CatalogViewHeader';
 import { CatalogKpiGrid } from '../components/catalog/CatalogKpiGrid';
 import { CatalogTable } from '../components/catalog/CatalogTable';
 import { ItemDetailDrawer } from '../components/catalog/ItemDetailDrawer';
+import { Library, Network } from 'lucide-react';
+import { SubTabBar, TabItem } from '../components/common/SubTabBar';
+import { CategoriesView } from './CategoriesView';
 import {
   CatalogFilterDialog,
   CatalogFilterState,
@@ -24,8 +28,29 @@ const CATALOG_SEARCH_EXTRACTORS = [
 ];
 
 export const CatalogView: React.FC = () => {
-  const { navigateToView } = useAppNavigation();
+  const { getViewActiveTab, setViewActiveTab, setSubBreadcrumb } = useAppNavigation();
   const { t } = useI18n();
+  const { user } = useAuth();
+  const canManageCatalog = user?.role === 'admin' || user?.role === 'manager';
+  const activeTab = getViewActiveTab('catalog', 'catalog');
+
+  const catalogTabs: TabItem[] = [
+    { id: 'catalog', label: t('nav.tabCatalog'), icon: Library },
+    { id: 'categories', label: t('nav.tabCategories'), icon: Network },
+  ];
+
+  const handleTabChange = (tabId: string) => {
+    setViewActiveTab('catalog', tabId);
+    if (tabId === 'categories') {
+      setSubBreadcrumb({
+        label: t('nav.tabCategories'),
+        labelKey: 'nav.tabCategories',
+        onBack: () => handleTabChange('catalog'),
+      });
+    } else {
+      setSubBreadcrumb(null);
+    }
+  };
   const [items, setItems] = useState<Item[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>('all');
@@ -112,17 +137,27 @@ export const CatalogView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <CatalogViewHeader
-        totalCount={items.length}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        activeFilterCount={activeFilterCount}
-        onOpenFilterDialog={() => setShowFilterDialog(true)}
-        onOpenCreate={() => setIsCreateModalOpen(true)}
-        onOpenBatch={() => setIsBatchModalOpen(true)}
-        onRefresh={loadData}
-        onNavigateCategories={() => navigateToView('categories')}
+      <SubTabBar
+        tabs={catalogTabs}
+        activeTab={activeTab}
+        onChange={handleTabChange}
       />
+
+      {activeTab === 'categories' ? (
+        <CategoriesView />
+      ) : (
+        <>
+          <CatalogViewHeader
+            totalCount={items.length}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            activeFilterCount={activeFilterCount}
+            onOpenFilterDialog={() => setShowFilterDialog(true)}
+            onOpenCreate={canManageCatalog ? () => setIsCreateModalOpen(true) : undefined}
+            onOpenBatch={canManageCatalog ? () => setIsBatchModalOpen(true) : undefined}
+            onRefresh={loadData}
+            onNavigateCategories={() => handleTabChange('categories')}
+          />
 
       {/* Category Hierarchy Filter Bar */}
       {categories.length > 0 && (
@@ -171,15 +206,15 @@ export const CatalogView: React.FC = () => {
         items={filteredItems}
         isLoading={isLoading}
         onSelectItem={(item) => setDetailItem(item)}
-        onEditItem={(item) => setEditingItem(item)}
-        onOpenCreate={() => setIsCreateModalOpen(true)}
+        onEditItem={canManageCatalog ? (item) => setEditingItem(item) : undefined}
+        onOpenCreate={canManageCatalog ? () => setIsCreateModalOpen(true) : undefined}
       />
 
       <ItemDetailDrawer
         isOpen={Boolean(detailItem)}
         item={detailItem}
         onClose={() => setDetailItem(null)}
-        onEdit={(item) => setEditingItem(item)}
+        onEdit={canManageCatalog ? (item) => setEditingItem(item) : undefined}
       />
 
       {showFilterDialog && (
@@ -219,6 +254,8 @@ export const CatalogView: React.FC = () => {
           onClose={() => setIsBatchModalOpen(false)}
           onSuccess={loadData}
         />
+      )}
+        </>
       )}
     </div>
   );

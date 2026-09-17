@@ -10,13 +10,14 @@ import { BulkActionBar, BulkActionItem } from '../common/BulkActionBar';
 import { CheckCircle, PackageCheck, Trash2, MoreVertical, XCircle, Truck, Ban } from 'lucide-react';
 import { useContextMenu } from '../../context/ContextMenuContext';
 import { useI18n } from '../../i18n/useI18n';
+import { StatusBadge } from '../common/StatusBadge';
 
 interface ProcurementOrdersTableProps {
   orders: Order[];
   isLoading?: boolean;
-  onApprove: (id: string) => void;
+  onApprove?: (id: string) => void;
   onReject?: (id: string, reason?: string) => void;
-  onReceive: (ord: Order) => void;
+  onReceive?: (ord: Order) => void;
   onSelectOrder?: (ord: Order) => void;
   onDiscard?: (id: string) => void;
   onConfirmDelivery?: (ord: Order) => void;
@@ -139,19 +140,6 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
     return list;
   }, [selectedOrders, onBulkApprove, onBulkReject, onBulkConfirmDelivery, onBulkCancel, onBulkDiscard, clearSelection, t]);
 
-  const getStatusMeta = (status: string) => {
-    switch (status) {
-      case 'draft': return { dot: 'bg-amber-400', text: 'text-amber-400', label: t('common.draft') };
-      case 'pending_approval': return { dot: 'bg-sky-400 animate-pulse', text: 'text-sky-400', label: t('common.pendingApproval') };
-      case 'approved': return { dot: 'bg-emerald-400', text: 'text-emerald-400', label: t('common.approved') };
-      case 'in_progress': return { dot: 'bg-indigo-400', text: 'text-indigo-400', label: t('common.inProgress') };
-      case 'completed': return { dot: 'bg-teal-400', text: 'text-teal-400', label: t('common.completed') };
-      case 'rejected': return { dot: 'bg-rose-500', text: 'text-rose-400', label: t('common.rejected') };
-      case 'cancelled': return { dot: 'bg-slate-500', text: 'text-slate-400', label: t('common.cancelled') };
-      default: return { dot: 'bg-slate-400', text: 'text-slate-300', label: status };
-    }
-  };
-
   const pageIds = paginatedItems.map((o) => o.id);
 
   return (
@@ -171,6 +159,7 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                 />
               </th>
               <th className="table-head-cell whitespace-nowrap">{t('procurement.orderNumber')}</th>
+              <th className="table-head-cell whitespace-nowrap">{t('common.status')}</th>
               <th className="table-head-cell whitespace-nowrap">{t('procurement.vendor')}</th>
               <th className="table-head-cell whitespace-nowrap">{t('procurement.totalQuantity')}</th>
               <th className="table-head-cell whitespace-nowrap">{t('procurement.totalCost')}</th>
@@ -181,17 +170,16 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
           </thead>
           <tbody className="divide-y divide-border text-foreground">
             {isLoading ? (
-              <TableSkeleton columns={8} rows={pageSize > 5 ? 5 : pageSize} />
+              <TableSkeleton columns={9} rows={pageSize > 5 ? 5 : pageSize} />
             ) : totalItems === 0 ? (
               <TableEmptyState
-                colSpan={8}
+                colSpan={9}
                 title={t('procurement.noOrdersFound')}
                 description={t('common.noData')}
                 icon={<PackageCheck className="w-8 h-8 text-emerald-400/80" />}
               />
             ) : (
               paginatedItems.map((ord, idx) => {
-                const statusMeta = getStatusMeta(ord.status);
                 const totalUnits = (ord.items || []).reduce((sum, it) => sum + (it.quantity_requested || 0), 0);
                 const rowTotal = (ord.items || []).reduce(
                   (sum, it) => sum + (it.subtotal || (it.quantity_requested || 0) * (it.unit_price || 0)),
@@ -215,14 +203,18 @@ export const ProcurementOrdersTable: React.FC<ProcurementOrdersTableProps> = ({
                         onChange={() => toggle(ord.id)}
                       />
                     </td>
-                    <td className="px-5 py-3 font-mono font-bold whitespace-nowrap group-hover:underline transition-colors">
-                      <div className="inline-flex items-center gap-2">
-                        <span
-                          title={`${t('common.status')}: ${statusMeta.label}`}
-                          className={`w-2.5 h-2.5 rounded-full shrink-0 cursor-help transition-transform hover:scale-125 shadow-sm ${statusMeta.dot}`}
-                        />
-                        <span className={statusMeta.text}>{ord.order_number}</span>
+                    <td className="px-5 py-3 font-mono whitespace-nowrap group-hover:underline transition-colors">
+                      <div className="flex flex-col">
+                        <span className="font-bold text-foreground">{ord.order_number}</span>
+                        {ord.vendor_po_number && (
+                          <span className="text-[11px] text-slate-400 font-mono">
+                            {t('procurement.vendorPoNumber')}: #{ord.vendor_po_number}
+                          </span>
+                        )}
                       </div>
+                    </td>
+                    <td className="px-5 py-3 whitespace-nowrap">
+                      <StatusBadge status={ord.status} size="sm" />
                     </td>
                     <td className="px-5 py-3 text-xs text-slate-300 max-w-[130px] truncate whitespace-nowrap" title={ord.notes || '—'}>
                       {ord.notes || '—'}

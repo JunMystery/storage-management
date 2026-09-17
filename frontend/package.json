@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:i18n": "node scripts/check-i18n-parity.mjs",
+    "test": "node scripts/check-i18n-parity.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

@@ -3,6 +3,7 @@ import { X, Building2, AlertCircle } from 'lucide-react';
 import { Department } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { api } from '../../lib/api';
+import { DialogPortal } from '../common/Modal';
 
 interface DepartmentModalProps {
   department?: Department | null;
@@ -54,8 +55,11 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-surface border border-border rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <DialogPortal isOpen={true} onClose={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface border border-border rounded-xl shadow-2xl max-w-md w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+      >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border bg-surface-hover/30">
           <div className="flex items-center gap-2">
             <Building2 className="w-5 h-5 text-emerald-400" />
@@ -152,6 +156,6 @@ export const DepartmentModal: React.FC<DepartmentModalProps> = ({
           </div>
         </form>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

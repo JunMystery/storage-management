@@ -41,9 +41,9 @@ interface TopologyTreeNodeProps {
   isDirectMatch: boolean;
   onSelect: (loc: Location) => void;
   onToggleExpand: (e: React.MouseEvent, id: string) => void;
-  onOpenAddModal: (parentId?: string) => void;
-  onOpenEditModal: (e: React.MouseEvent | null, loc: Location) => void;
-  onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
+  onOpenAddModal?: (parentId?: string) => void;
+  onOpenEditModal?: (e: React.MouseEvent | null, loc: Location) => void;
+  onDeleteLocation?: (e: React.MouseEvent | null, loc: Location) => void;
 }
 
 export const TopologyTreeNode: React.FC<TopologyTreeNodeProps> = ({
@@ -112,7 +112,7 @@ export const TopologyTreeNode: React.FC<TopologyTreeNodeProps> = ({
       </div>
 
       <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        {!isRack && (
+        {!isRack && onOpenAddModal && (
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -124,20 +124,24 @@ export const TopologyTreeNode: React.FC<TopologyTreeNodeProps> = ({
             <Plus className="w-3 h-3" />
           </button>
         )}
-        <button
-          onClick={(e) => onOpenEditModal(e, location)}
-          title={t('common.edit')}
-          className="p-1 hover:text-sky-400"
-        >
-          <Edit2 className="w-3 h-3" />
-        </button>
-        <button
-          onClick={(e) => onDeleteLocation(e, location)}
-          title={t('common.delete')}
-          className="p-1 hover:text-rose-400"
-        >
-          <Trash2 className="w-3 h-3" />
-        </button>
+        {onOpenEditModal && (
+          <button
+            onClick={(e) => onOpenEditModal(e, location)}
+            title={t('common.edit')}
+            className="p-1 hover:text-sky-400"
+          >
+            <Edit2 className="w-3 h-3" />
+          </button>
+        )}
+        {onDeleteLocation && (
+          <button
+            onClick={(e) => onDeleteLocation(e, location)}
+            title={t('common.delete')}
+            className="p-1 hover:text-rose-400"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
+        )}
         <ChevronRight className="w-3 h-3 text-slate-500 ml-0.5" />
       </div>
     </div>

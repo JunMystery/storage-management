@@ -78,5 +78,6 @@ export const viAudits: AuditsTranslations = {
   onlyAssignedCanAudit: 'Chỉ người kiểm kê được phân công mới có thể thao tác quét trên phiếu này',
   auditorsCount: '{count} Nhân sự',
   auditNamePlaceholder: 'VD: Kiểm kê sàn vật lý Quý 3',
+  deleteError: 'Xóa phiên kiểm kê thất bại',
 };
 
