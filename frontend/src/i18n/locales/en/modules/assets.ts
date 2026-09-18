@@ -158,4 +158,9 @@ export const enAssets: AssetsTranslations = {
   mountNotesPlaceholder: 'PO number, expected installation date...',
   relocateReasonPlaceholder: 'Reason for movement or location assignment...',
   hardwareSpecsPlaceholder: 'Optional hardware details, provisioning notes, or physical rack tag...',
+  bulkSelected: 'Selected',
+  bulkSelectedItems: 'item(s)',
+  bulkSelectedBreakdown: '({assets} assets, {consumables} consumables)',
+  confirmDeleteAsset: 'Are you sure you want to delete asset {tag}?',
+  confirmDeleteBulk: 'Are you sure you want to delete {count} selected item(s)?',
 };

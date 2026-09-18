@@ -29,9 +29,9 @@ export const DashboardMovementStream: React.FC<DashboardMovementStreamProps> = (
     if (filter === 'all') return transactionGroups;
     return transactionGroups.filter((g) => {
       const type = (g.movement_type || '').toLowerCase();
-      if (filter === 'inbound') return type.includes('inbound') || type.includes('intake') || type.includes('receive');
-      if (filter === 'outbound') return type.includes('outbound') || type.includes('issue') || type.includes('dispatch');
-      if (filter === 'relocate') return type.includes('relocate') || type.includes('transfer') || type.includes('mount');
+      if (filter === 'inbound') return type.includes('inbound') || type.includes('intake') || type.includes('receive') || type.includes('rma_in');
+      if (filter === 'outbound') return type.includes('outbound') || type.includes('issue') || type.includes('dispatch') || type.includes('rma_out');
+      if (filter === 'relocate') return type.includes('relocat') || type.includes('transfer') || type.includes('mount') || type.includes('deploy');
       if (filter === 'adjust') return type.includes('adjust') || type.includes('audit');
       return true;
     });
@@ -39,14 +39,17 @@ export const DashboardMovementStream: React.FC<DashboardMovementStreamProps> = (
 
   const getBadge = (type: string) => {
     const s = type.toLowerCase();
-    if (s.includes('inbound') || s.includes('intake') || s.includes('receive')) {
+    if (s.includes('inbound') || s.includes('intake') || s.includes('receive') || s.includes('rma_in')) {
       return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase font-mono">{t('transactions.inbound')}</span>;
     }
-    if (s.includes('outbound') || s.includes('issue') || s.includes('dispatch')) {
+    if (s.includes('outbound') || s.includes('issue') || s.includes('dispatch') || s.includes('rma_out')) {
       return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 uppercase font-mono">{t('transactions.outbound')}</span>;
     }
-    if (s.includes('relocate') || s.includes('transfer') || s.includes('mount')) {
+    if (s.includes('relocat') || s.includes('transfer') || s.includes('mount') || s.includes('deploy')) {
       return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-400 border border-sky-500/20 uppercase font-mono">{t('transactions.relocation')}</span>;
+    }
+    if (s.includes('adjust') || s.includes('audit')) {
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase font-mono">{t('transactions.adjustment')}</span>;
     }
     return <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/10 text-purple-400 border border-purple-500/20 uppercase font-mono">{type}</span>;
   };

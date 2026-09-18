@@ -165,7 +165,7 @@ export const UnifiedInventoryTableRow: React.FC<UnifiedInventoryTableRowProps> =
 
       {/* Location & Rack */}
       <td className="py-3 px-3">
-        <div className="text-slate-200 truncate max-w-[180px]">{record.locationName}</div>
+        <div className="text-slate-200 truncate max-w-[180px]">{record.locationName || t('assets.unassignedStorage')}</div>
         {record.rackPlacement && (
           <div className="text-[10px] font-mono text-emerald-400/90 mt-0.5">
             {record.rackPlacement}

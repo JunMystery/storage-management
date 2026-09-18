@@ -15,8 +15,11 @@ import { ItemDetailView } from './details/ItemDetailView';
 import { AssetFormView } from './details/AssetFormView';
 import { request } from '../lib/api';
 import { useInventoryDialogState } from '../hooks/useInventoryDialogState';
+import { useI18n } from '../i18n/useI18n';
+import { dialog } from '../context/DialogContext';
 
 export const InventoryAssetsView: React.FC = () => {
+  const { t } = useI18n();
   const { navigateToView } = useAppNavigation();
   const { registerNavigationHandlers } = useEntityDetail();
 
@@ -99,7 +102,8 @@ export const InventoryAssetsView: React.FC = () => {
   };
 
   const handleDeleteAsset = async (id: string, tag: string) => {
-    if (!window.confirm(`Xác nhận xóa thiết bị ${tag}?`)) return;
+    const ok = await dialog.confirm(t('assets.confirmDeleteAsset').replace('{tag}', tag));
+    if (!ok) return;
     try {
       await request(`/api/v1/assets/${id}`, { method: 'DELETE' });
       loadData();
@@ -110,7 +114,8 @@ export const InventoryAssetsView: React.FC = () => {
 
   const handleBulkDelete = async () => {
     const total = selectedKeys.size;
-    if (!window.confirm(`Xác nhận xóa ${total} mục đã chọn?`)) return;
+    const ok = await dialog.confirm(t('assets.confirmDeleteBulk').replace('{count}', String(total)));
+    if (!ok) return;
     try {
       const deletes = [
         ...selectedAssetIds.map((id) => request(`/api/v1/assets/${id}`, { method: 'DELETE' })),

@@ -30,10 +30,14 @@ export const UnifiedBulkActionBar: React.FC<UnifiedBulkActionBarProps> = ({
       <div className="flex items-center space-x-2 border-r border-border pr-3 font-medium">
         <CheckSquare className="w-4 h-4 text-emerald-400" />
         <span className="text-foreground">
-          Đã chọn <strong className="text-emerald-400 font-mono">{totalSelected}</strong> mục
+          {t('assets.bulkSelected')}{' '}
+          <strong className="text-emerald-400 font-mono">{totalSelected}</strong>{' '}
+          {t('assets.bulkSelectedItems')}
         </span>
         <span className="text-[11px] text-slate-400">
-          ({selectedAssetsCount} thiết bị, {selectedConsumablesCount} vật tư)
+          {t('assets.bulkSelectedBreakdown')
+            .replace('{assets}', String(selectedAssetsCount))
+            .replace('{consumables}', String(selectedConsumablesCount))}
         </span>
       </div>
 

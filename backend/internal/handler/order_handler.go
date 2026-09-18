@@ -240,6 +240,12 @@ func (h *OrderHandler) CreateInvoice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Security: Prevent client from supplying server-side attachment file paths via raw JSON API
+	req.AttachmentFilePath = ""
+	req.FileName = ""
+	req.FileSize = 0
+	req.FileType = ""
+
 	inv, err := h.procurementService.CreateInvoice(r.Context(), &req)
 	if err != nil {
 		Error(w, err)

@@ -173,12 +173,22 @@ func (h *OrderHandler) ServeInvoiceFile(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if _, err := os.Stat(inv.AttachmentFilePath); os.IsNotExist(err) {
+	cleanUploadDir := filepath.Clean(service.InvoiceUploadDir)
+	cleanPath := filepath.Clean(inv.AttachmentFilePath)
+
+	// Security: Strict containment check to prevent arbitrary file disclosure / path traversal
+	rel, err := filepath.Rel(cleanUploadDir, cleanPath)
+	if err != nil || strings.HasPrefix(rel, "..") || rel == "." || strings.Contains(rel, "..") {
+		http.Error(w, "Access denied: invalid attachment path", http.StatusForbidden)
+		return
+	}
+
+	if _, err := os.Stat(cleanPath); os.IsNotExist(err) {
 		http.Error(w, "File does not exist on server storage", http.StatusNotFound)
 		return
 	}
 
-	ext := strings.ToLower(filepath.Ext(inv.AttachmentFilePath))
+	ext := strings.ToLower(filepath.Ext(cleanPath))
 	mimeType := mime.TypeByExtension(ext)
 	if mimeType == "" {
 		switch ext {
@@ -207,5 +217,5 @@ func (h *OrderHandler) ServeInvoiceFile(w http.ResponseWriter, r *http.Request) 
 	}
 	safeFileName := filepath.Base(inv.FileName)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("%s; filename=%q", disposition, safeFileName))
-	http.ServeFile(w, r, inv.AttachmentFilePath)
+	http.ServeFile(w, r, cleanPath)
 }

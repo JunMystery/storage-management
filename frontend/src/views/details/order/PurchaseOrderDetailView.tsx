@@ -204,10 +204,16 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
           canDiscard={canDiscard}
           canApprove={canApprove}
           canReceive={canReceive}
-          onApprove={onApprove}
+          onApprove={async (id) => {
+            await onApprove(id);
+            handleRefreshOrder();
+          }}
           onReceive={onReceive}
           onDiscard={onDiscard}
-          onSubmitApproval={onSubmitApproval}
+          onSubmitApproval={async (id) => {
+            await onSubmitApproval?.(id);
+            handleRefreshOrder();
+          }}
           onSaveDraft={canEditDraft ? handleSaveDraft : undefined}
           isSavingDraft={isSavingDraft}
           onConfirmDelivery={!isViewer ? () => setIsDeliveryModalOpen(true) : undefined}

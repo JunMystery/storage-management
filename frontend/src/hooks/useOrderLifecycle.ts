@@ -16,12 +16,13 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
 
   const handleApprove = useCallback(async (orderId: string) => {
     try {
-      await api.approveOrder(orderId);
+      const updated = await api.approveOrder(orderId);
+      onSelectOrder?.(updated);
       await onRefresh();
     } catch (err: any) {
       dialog.alert(err?.message || 'Failed to approve order', 'error');
     }
-  }, [onRefresh]);
+  }, [onRefresh, onSelectOrder]);
 
   const handleReject = useCallback(async (orderId: string, reason?: string) => {
     try {
@@ -69,7 +70,8 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
   const handleConfirmDelivery = useCallback(async (orderId: string) => {
     try {
       setIsDelivering(true);
-      await api.confirmOrderDelivery(orderId);
+      const updated = await api.confirmOrderDelivery(orderId);
+      onSelectOrder?.(updated);
       setDeliveryModalOrder(null);
       await onRefresh();
     } catch (err: any) {
@@ -77,7 +79,7 @@ export function useOrderLifecycle({ onRefresh, onSelectOrder }: UseOrderLifecycl
     } finally {
       setIsDelivering(false);
     }
-  }, [onRefresh]);
+  }, [onRefresh, onSelectOrder]);
 
   const handleBulkApprove = useCallback(async (ids: string[]) => {
     const ok = await dialog.confirm(t('procurement.bulkApproveConfirm', { count: String(ids.length) }));

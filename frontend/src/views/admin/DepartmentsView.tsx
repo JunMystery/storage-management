@@ -3,6 +3,7 @@ import { Building2, Plus, Search, Edit2, Trash2, Users, CheckCircle2, XCircle } 
 import { Department } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { api } from '../../lib/api';
+import { dialog } from '../../context/DialogContext';
 import { DepartmentModal } from '../../components/admin/DepartmentModal';
 import { DepartmentMembersModal } from '../../components/admin/DepartmentMembersModal';
 import { useDepartment } from '../../context/DepartmentContext';
@@ -37,14 +38,15 @@ export const DepartmentsView: React.FC = () => {
     const confirmMsg = t('department.deleteConfirm')
       .replace('{name}', dept.name)
       .replace('{code}', dept.code);
-    if (!window.confirm(confirmMsg)) return;
+    const ok = await dialog.confirm(confirmMsg, 'danger');
+    if (!ok) return;
 
     try {
       await api.deleteDepartment(dept.id);
       await loadDepartments();
       refreshGlobalContext();
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : 'Failed to delete department');
+      dialog.alert(err instanceof Error ? err.message : 'Failed to delete department', 'error');
     }
   };
 

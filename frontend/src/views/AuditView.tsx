@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { ClipboardCheck, Plus, RefreshCw, Search } from 'lucide-react';
 import { CycleCount, Location, Category, User } from '../types';
 import { request } from '../lib/api';
@@ -30,6 +30,7 @@ export const AuditView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isStartModalOpen, setIsStartModalOpen] = useState<boolean>(false);
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
+  const [activeAuditDetail, setActiveAuditDetail] = useState<CycleCount | null>(null);
 
   const [scopeType, setScopeType] = useState<'all' | 'category' | 'zone' | 'custom'>('all');
   const [scopeCategoryId, setScopeCategoryId] = useState<string>('');
@@ -121,7 +122,24 @@ export const AuditView: React.FC = () => {
     }
   };
 
-  const activeAudit = audits.find((a) => a.id === selectedAuditId);
+  const loadAuditDetail = useCallback(async (id: string) => {
+    try {
+      const detail = await request<CycleCount>(`/api/v1/audits/${id}`);
+      setActiveAuditDetail(detail);
+    } catch (err) {
+      console.error('Failed to load audit detail:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (selectedAuditId) {
+      loadAuditDetail(selectedAuditId);
+    } else {
+      setActiveAuditDetail(null);
+    }
+  }, [selectedAuditId, loadAuditDetail]);
+
+  const activeAudit = activeAuditDetail || audits.find((a) => a.id === selectedAuditId);
 
   const filteredAudits = useMemo(() => {
     return searchCollection(audits, searchQuery, AUDIT_SEARCH_EXTRACTORS);
@@ -133,8 +151,16 @@ export const AuditView: React.FC = () => {
         audit={activeAudit}
         locations={locations}
         users={users}
-        onBack={() => setSelectedAuditId(null)}
-        onRefresh={loadData}
+        onBack={() => {
+          setSelectedAuditId(null);
+          setActiveAuditDetail(null);
+        }}
+        onRefresh={() => {
+          loadData();
+          if (selectedAuditId) {
+            loadAuditDetail(selectedAuditId);
+          }
+        }}
         isAdmin={isAdmin}
       />
     );

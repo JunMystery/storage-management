@@ -137,7 +137,7 @@ export const UnifiedInventoryMobileCard: React.FC<UnifiedInventoryMobileCardProp
 
           <div className="flex items-center gap-1 text-slate-300 truncate">
             <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
-            <span className="truncate">{record.locationName}</span>
+            <span className="truncate">{record.locationName || t('assets.unassignedStorage')}</span>
             {record.rackPlacement && (
               <span className="font-mono text-emerald-400/90 text-[10px] shrink-0">
                 ({record.rackPlacement})

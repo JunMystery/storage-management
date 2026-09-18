@@ -30,9 +30,6 @@ func (m *Middleware) Authenticate(next http.Handler) http.Handler {
 		if strings.HasPrefix(authHeader, "Bearer ") {
 			tokenString = strings.TrimSpace(strings.TrimPrefix(authHeader, "Bearer "))
 		}
-		if tokenString == "" {
-			tokenString = strings.TrimSpace(r.URL.Query().Get("token"))
-		}
 
 		if tokenString == "" {
 			Error(w, domain.ErrUnauthorized)
@@ -108,4 +105,27 @@ func GetUserFromContext(ctx context.Context) *service.JWTClaims {
 		return claims
 	}
 	return nil
+}
+
+// SecurityHeaders sets baseline protective HTTP headers across all API responses
+func SecurityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// GlobalBodyLimit bounds request payload sizes, permitting larger sizes for file uploads
+func GlobalBodyLimit(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		maxBytes := int64(2 * 1024 * 1024) // 2MB default for standard JSON payloads
+		if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+			maxBytes = 32 * 1024 * 1024 // 32MB for photo & invoice attachments
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+		next.ServeHTTP(w, r)
+	})
 }

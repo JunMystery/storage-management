@@ -44,12 +44,8 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	r.Use(chiMiddleware.RealIP)
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.Recoverer)
-	r.Use(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			r.Body = http.MaxBytesReader(w, r.Body, 2*1024*1024)
-			next.ServeHTTP(w, r)
-		})
-	})
+	r.Use(SecurityHeaders)
+	r.Use(GlobalBodyLimit)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   allowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -214,7 +210,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 			})
 
 			// Invoices
-			protected.Route("/invoices", func(inv chi.Router) {
+			protected.With(mw.RequirePermission("procurement:view")).Route("/invoices", func(inv chi.Router) {
 				inv.Get("/", orderH.ListInvoices)
 				inv.Get("/{id}", orderH.GetInvoice)
 				inv.Get("/{id}/file", orderH.ServeInvoiceFile)

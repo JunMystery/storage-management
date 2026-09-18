@@ -75,7 +75,7 @@ export function useUnifiedInventoryData() {
   // Transform to Unified Records
   const unifiedRecords = useMemo<UnifiedInventoryRecord[]>(() => {
     const assetRecords: UnifiedInventoryRecord[] = assets.map((a) => {
-      const locName = (a.location_id && locMap.get(a.location_id)) || a.location_id || 'Chưa gán vị trí';
+      const locName = (a.location_id && locMap.get(a.location_id)) || a.location_id || '';
       const uDetails = a.rack_unit_start
         ? `U${a.rack_unit_start}${a.rack_unit_height && a.rack_unit_height > 1 ? `-${a.rack_unit_start + a.rack_unit_height - 1}` : ''}${a.rack_face ? ` (${a.rack_face})` : ''}`
         : undefined;
@@ -86,7 +86,7 @@ export function useUnifiedInventoryData() {
         name: a.model_name || a.asset_tag,
         code: a.asset_tag,
         modelOrSubtext: [a.manufacturer, a.device_type].filter(Boolean).join(' • ') || a.model_name,
-        categoryName: a.category_path || a.device_type || 'Thiết Bị',
+        categoryName: a.category_path || a.device_type || '',
         categoryId: a.category_id || '',
         categoryPath: a.category_path,
         imageUrl: a.image_url,
@@ -110,7 +110,7 @@ export function useUnifiedInventoryData() {
         name: i.name,
         code: i.sku,
         modelOrSubtext: i.description || i.unit_of_measure,
-        categoryName: i.category_path || i.category || 'Vật Tư',
+        categoryName: i.category_path || i.category || '',
         categoryId: i.category_id || '',
         categoryPath: i.category_path,
         imageUrl: i.image_url,
@@ -120,7 +120,7 @@ export function useUnifiedInventoryData() {
           isLowStock: isLow,
           isOutOfStock: isOut,
         },
-        locationName: 'Kho Vật Tư',
+        locationName: '',
         status: isOut ? 'out_of_stock' : isLow ? 'low_stock' : 'in_stock',
         rawItem: i,
       };

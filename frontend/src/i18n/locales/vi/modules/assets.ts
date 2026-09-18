@@ -158,4 +158,9 @@ export const viAssets: AssetsTranslations = {
   mountNotesPlaceholder: 'Số PO, ngày lắp đặt dự kiến...',
   relocateReasonPlaceholder: 'Lý do luân chuyển hoặc gán vị trí...',
   hardwareSpecsPlaceholder: 'Chi tiết phần cứng tùy chọn, ghi chú cấp phát hoặc thẻ tủ...',
+  bulkSelected: 'Đã chọn',
+  bulkSelectedItems: 'mục',
+  bulkSelectedBreakdown: '({assets} thiết bị, {consumables} vật tư)',
+  confirmDeleteAsset: 'Xác nhận xóa thiết bị {tag}?',
+  confirmDeleteBulk: 'Xác nhận xóa {count} mục đã chọn?',
 };

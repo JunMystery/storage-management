@@ -156,4 +156,9 @@ export interface AssetsTranslations {
   mountNotesPlaceholder: string;
   relocateReasonPlaceholder: string;
   hardwareSpecsPlaceholder: string;
+  bulkSelected: string;
+  bulkSelectedItems: string;
+  bulkSelectedBreakdown: string;
+  confirmDeleteAsset: string;
+  confirmDeleteBulk: string;
 }

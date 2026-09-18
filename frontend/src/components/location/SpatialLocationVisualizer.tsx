@@ -1,6 +1,7 @@
 import React from 'react';
 import { Location, Asset } from '../../types';
 import { Server, Layers, MapPin, Plus, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useI18n } from '../../i18n/useI18n';
 
 interface SpatialLocationVisualizerProps {
   location: Location;
@@ -21,6 +22,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
   onOpenRelocate,
   onOpenMount,
 }) => {
+  const { t } = useI18n();
   const childRacks = childLocations.filter((l) => l.location_type === 'rack');
   const childShelves = childLocations.filter((l) => l.location_type === 'shelf' || l.location_type === 'bin');
   const childRooms = childLocations.filter((l) => l.location_type === 'room' || l.location_type === 'cage' || l.location_type === 'facility');
@@ -57,9 +59,9 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
         <div className="flex items-center space-x-2">
           <button
             onClick={onOpenRelocate}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow transition active:scale-95 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" /> Place Asset(s) Here
+            <Plus className="w-3.5 h-3.5" /> {t('locations.placeAssetsHere')}
           </button>
         </div>
       </div>
@@ -69,7 +71,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
-              <Server className="w-3.5 h-3.5 text-emerald-400" /> Containment Racks ({childRacks.length})
+              <Server className="w-3.5 h-3.5 text-emerald-400" /> {t('locations.containmentRacks', { count: childRacks.length })}
             </span>
           </div>
 
@@ -90,7 +92,9 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                       <span className="font-bold text-foreground text-xs group-hover:text-emerald-400 block transition">
                         {rack.name}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono">{rack.code || `${totalU}U Standard Rack`}</span>
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        {rack.code || t('locations.standardRackU', { u: totalU })}
+                      </span>
                     </div>
                     <span className="font-mono text-xs font-bold text-emerald-400">{pct}%</span>
                   </div>
@@ -104,14 +108,14 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                       />
                     </div>
                     <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                      <span>{usedU}U Used</span>
-                      <span>{totalU - usedU}U Free</span>
+                      <span>{t('locations.usedU', { u: usedU })}</span>
+                      <span>{t('locations.freeUText', { u: Math.max(0, totalU - usedU) })}</span>
                     </div>
                   </div>
 
                   <div className="pt-1.5 border-t border-border flex items-center justify-between text-[11px]">
                     <span className="text-slate-400 group-hover:text-foreground flex items-center gap-1 font-medium">
-                      Open Rack Elevation <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                      {t('locations.openRackElevation')} <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                     <button
                       type="button"
@@ -119,9 +123,9 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                         e.stopPropagation();
                         onOpenMount(rack);
                       }}
-                      className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-semibold transition"
+                      className="px-2 py-0.5 bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-semibold transition cursor-pointer"
                     >
-                      + Mount
+                      + {t('locations.mountDevice')}
                     </button>
                   </div>
                 </div>
@@ -135,7 +139,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
       {childShelves.length > 0 && (
         <div className="space-y-2">
           <span className="text-xs uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-purple-400" /> Storage Shelves & Bins ({childShelves.length})
+            <Layers className="w-3.5 h-3.5 text-purple-400" /> {t('locations.shelvesAndBins', { count: childShelves.length })}
           </span>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {childShelves.map((shelf) => {
@@ -150,10 +154,12 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
                     <span className="font-bold text-foreground text-xs group-hover:text-purple-400 block transition">
                       {shelf.name}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">Type: {shelf.location_type}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {t('locations.locationType')}: {shelf.location_type}
+                    </span>
                   </div>
                   <span className="px-2 py-1 bg-purple-500/10 text-purple-400 border border-purple-500/30 rounded-lg text-xs font-mono font-bold">
-                    {count} Assets
+                    {t('locations.itemsCount', { count })}
                   </span>
                 </div>
               );
@@ -166,7 +172,7 @@ export const SpatialLocationVisualizer: React.FC<SpatialLocationVisualizerProps>
       {childRooms.length > 0 && (
         <div className="space-y-2">
           <span className="text-xs uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-sky-400" /> Sub-Facilities & Cages ({childRooms.length})
+            <ShieldCheck className="w-3.5 h-3.5 text-sky-400" /> {t('locations.subFacilitiesAndCages', { count: childRooms.length })}
           </span>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {childRooms.map((room) => (
