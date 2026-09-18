@@ -2,7 +2,7 @@ import React from 'react';
 import { UploadCloud } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
 
-interface POInvoiceUploadFormFieldsProps {
+export interface POInvoiceUploadFormSectionProps {
   file: File | null;
   setFile: (file: File | null) => void;
   invoiceNumber: string;
@@ -18,7 +18,7 @@ interface POInvoiceUploadFormFieldsProps {
   orderCurrency: string;
 }
 
-export const POInvoiceUploadFormFields: React.FC<POInvoiceUploadFormFieldsProps> = ({
+export const POInvoiceUploadFormSection: React.FC<POInvoiceUploadFormSectionProps> = ({
   file,
   setFile,
   invoiceNumber,

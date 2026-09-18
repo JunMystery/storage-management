@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { FileCode, Save, X, CheckCircle2, AlertCircle, RefreshCw, FileText, RotateCcw, Eye, Code2 } from 'lucide-react';
+import { FileCode, X, CheckCircle2, AlertCircle, Eye, Code2 } from 'lucide-react';
 import { DocumentTemplate } from '../../types/document';
 import { request } from '../../lib/api';
 import { dialog } from '../../context/DialogContext';
 import { DocumentTemplatePreview, PreviewResult } from './DocumentTemplatePreview';
 import { DocumentTemplatePresets } from './DocumentTemplatePresets';
+import { DocumentTemplateSidebar } from './DocumentTemplateSidebar';
+import { DocumentTemplateFooter } from './DocumentTemplateFooter';
 
 interface DocumentTemplatesModalProps {
   isOpen: boolean;
@@ -134,29 +136,12 @@ export const DocumentTemplatesModal: React.FC<DocumentTemplatesModalProps> = ({ 
         {/* Content Body */}
         <div className="flex-1 flex overflow-hidden">
           {/* Sidebar */}
-          <div className="w-60 border-r border-border bg-surface-hover/10 p-3 space-y-2 overflow-y-auto shrink-0">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider px-2 block">Danh Sách Mẫu Phiếu</span>
-            {isLoading ? (
-              <div className="p-4 text-xs text-slate-500 text-center">Đang tải...</div>
-            ) : (
-              templates.map((tmpl) => (
-                <button
-                  key={tmpl.id}
-                  type="button"
-                  onClick={() => handleSelectTemplate(tmpl)}
-                  className={`w-full text-left p-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
-                    selectedCode === tmpl.code ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-300 hover:bg-surface-hover'
-                  }`}
-                >
-                  <FileText className="w-4 h-4 shrink-0" />
-                  <div className="min-w-0 flex-1 truncate">
-                    <div>{tmpl.name}</div>
-                    <div className={`text-[10px] font-mono truncate ${selectedCode === tmpl.code ? 'text-purple-200' : 'text-slate-500'}`}>{tmpl.code}</div>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
+          <DocumentTemplateSidebar
+            templates={templates}
+            selectedCode={selectedCode}
+            isLoading={isLoading}
+            onSelectTemplate={handleSelectTemplate}
+          />
 
           {/* Editor & Preview Workspace */}
           <div className="flex-1 flex flex-col p-4 bg-slate-950/40 overflow-hidden">
@@ -237,48 +222,15 @@ export const DocumentTemplatesModal: React.FC<DocumentTemplatesModalProps> = ({ 
         </div>
 
         {/* Footer */}
-        <div className="p-3.5 px-6 border-t border-border flex items-center justify-between bg-surface-hover/20">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleRestoreDefault}
-              disabled={isSaving || !selectedCode}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition text-xs font-semibold cursor-pointer disabled:opacity-50"
-              title="Khôi phục cấu trúc XML mặc định ban đầu"
-            >
-              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
-              <span>Khôi Phục Mặc Định</span>
-            </button>
-            <button
-              type="button"
-              onClick={loadTemplates}
-              disabled={isLoading}
-              className="p-1.5 px-2.5 rounded-xl border border-border text-xs text-slate-400 hover:text-slate-200 transition-all cursor-pointer"
-              title="Tải lại danh sách"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-1.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-surface-hover transition-all cursor-pointer"
-            >
-              Đóng
-            </button>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={isSaving || !selectedCode}
-              className="flex items-center gap-2 px-5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white text-xs font-bold shadow-lg shadow-purple-950/40 transition-all cursor-pointer active:scale-95"
-            >
-              <Save className="w-4 h-4" />
-              <span>{isSaving ? 'Đang lưu...' : 'Lưu Mẫu XML'}</span>
-            </button>
-          </div>
-        </div>
+        <DocumentTemplateFooter
+          isSaving={isSaving}
+          isLoading={isLoading}
+          hasSelectedCode={Boolean(selectedCode)}
+          onRestoreDefault={handleRestoreDefault}
+          onRefresh={loadTemplates}
+          onClose={onClose}
+          onSave={handleSave}
+        />
       </div>
     </div>
   );

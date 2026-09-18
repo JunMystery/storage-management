@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Loader2, AlertCircle, Search, ShoppingCart, Building2 } from 'lucide-react';
+import { Loader2, AlertCircle, ShoppingCart, Building2 } from 'lucide-react';
 import { Order } from '../types';
 import { api } from '../lib/api';
 import { useI18n } from '../i18n/useI18n';
@@ -8,7 +8,6 @@ import { SubTabBar, TabItem } from '../components/common/SubTabBar';
 import { VendorView } from './VendorView';
 import { ProcurementHeader } from '../components/procurement/ProcurementHeader';
 import { ProcurementOrdersTable } from '../components/procurement/ProcurementOrdersTable';
-import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
 import { ConfirmDeliveryModal } from '../components/procurement/ConfirmDeliveryModal';
 import { useOrderLifecycle } from '../hooks/useOrderLifecycle';
 import {
@@ -17,11 +16,11 @@ import {
   DEFAULT_PROCUREMENT_FILTERS,
   countActiveProcurementFilters,
 } from '../components/procurement/ProcurementFilterDialog';
-import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
 import { OrderDetailView } from './details/OrderDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
 import { useDepartment } from '../context/DepartmentContext';
 import { useAuth } from '../context/AuthContext';
+import { ProcurementMetricsBar, filterProcurementOrders } from './ProcurementMetricsBar';
 
 export const ProcurementView: React.FC = () => {
   const { t } = useI18n();
@@ -130,22 +129,7 @@ export const ProcurementView: React.FC = () => {
   };
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((o) => {
-      if (currentDepartmentId && o.department_id && o.department_id !== currentDepartmentId) return false;
-      if (filters.status !== 'all' && o.status !== filters.status) return false;
-      if (filters.orderType !== 'all' && o.order_type !== filters.orderType) return false;
-
-      if (metricFilter === 'active' && (o.status === 'completed' || o.status === 'cancelled' || o.status === 'rejected')) return false;
-      if (metricFilter === 'in_progress' && o.status !== 'in_progress' && o.status !== 'approved') return false;
-      if (metricFilter === 'completed' && o.status !== 'completed') return false;
-
-      if (!searchQuery.trim()) return true;
-      const q = searchQuery.toLowerCase();
-      const num = (o.order_number || '').toLowerCase();
-      const notes = (o.notes || '').toLowerCase();
-      const creator = (o.created_by_name || '').toLowerCase();
-      return num.includes(q) || notes.includes(q) || creator.includes(q);
-    });
+    return filterProcurementOrders(orders, filters, metricFilter, searchQuery, currentDepartmentId);
   }, [orders, filters, metricFilter, searchQuery, currentDepartmentId]);
 
   if (selectedOrder) {
@@ -189,29 +173,15 @@ export const ProcurementView: React.FC = () => {
             onCreatePO={!isViewer ? handleCreatePO : undefined}
           />
 
-      <ProcurementMetricStrip
-        orders={orders}
-        activeFilter={metricFilter}
-        onSelectFilter={setMetricFilter}
-      />
-
-      <div className="flex items-center gap-2.5">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('procurement.searchOrdersPlaceholder')}
-            className="w-full pl-10 pr-4 py-2 bg-surface border border-border focus:border-emerald-500 rounded-xl text-xs text-foreground placeholder-slate-400 outline-none shadow-sm transition-all"
+          <ProcurementMetricsBar
+            orders={orders}
+            metricFilter={metricFilter}
+            onSelectMetricFilter={setMetricFilter}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            activeFilterCount={countActiveProcurementFilters(filters)}
+            onOpenFilterDialog={() => setIsFilterDialogOpen(true)}
           />
-        </div>
-        <FilterTriggerButton
-          activeCount={countActiveProcurementFilters(filters)}
-          onClick={() => setIsFilterDialogOpen(true)}
-          shortcutHint="F"
-        />
-      </div>
 
       {error && (
         <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center gap-2 text-rose-400 text-xs">

@@ -1,19 +1,15 @@
 import React, { useState } from 'react';
 import { Location, Asset } from '../../types';
-import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
 import { LocationBreadcrumbDisplay } from '../../components/common/LocationBreadcrumbDisplay';
 import { AssetIdentityCard } from './asset/AssetIdentityCard';
 import { PropertyRow, PropertyGroup } from '../../components/common/PropertyRow';
 import { AssetMovementHistory } from './AssetMovementHistory';
 import { AssetWarrantyModal } from '../../components/assets/AssetWarrantyModal';
+import { AssetDetailHeader } from './AssetDetailHeader';
 import {
   Server,
-  Edit,
   Layers,
-  Trash2,
   MapPin,
-  ShieldAlert,
-  CheckCircle2,
   Globe,
   Cpu,
   History,
@@ -24,7 +20,6 @@ import {
   Calendar,
   Network,
   Radio,
-  SlidersHorizontal,
   Power,
   Shield,
 } from 'lucide-react';
@@ -54,49 +49,7 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
   const [isWarrantyOpen, setIsWarrantyOpen] = useState(false);
   const [currentStatus, setCurrentStatus] = useState(asset.status);
 
-  const isDeployed = currentStatus === 'deployed';
-  const isInStock = currentStatus === 'in_stock';
-  const isInRepair = currentStatus === 'in_repair';
-  const isUnderWarranty = currentStatus === 'under_warranty';
   const isWarrantyExpired = Boolean(asset.warranty_expiry && new Date(asset.warranty_expiry) < new Date());
-
-  const statusBadge = (
-    <span
-      className={'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border shadow-sm transition-all ' + (
-        isDeployed
-          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-          : isInStock
-          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
-          : isInRepair
-          ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-          : isUnderWarranty
-          ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
-          : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-      )}
-    >
-      {isDeployed ? (
-        <>
-          <CheckCircle2 className="w-3.5 h-3.5" /> {t('assets.deployed')}
-        </>
-      ) : isInStock ? (
-        <>
-          <Layers className="w-3.5 h-3.5" /> {t('assets.inStock')}
-        </>
-      ) : isUnderWarranty ? (
-        <>
-          <Shield className="w-3.5 h-3.5" /> {t('assets.underWarranty')}
-        </>
-      ) : isInRepair ? (
-        <>
-          <ShieldAlert className="w-3.5 h-3.5" /> {t('assets.inRepair')}
-        </>
-      ) : (
-        <>
-          <ShieldAlert className="w-3.5 h-3.5" /> {asset.status.replace('_', ' ').toUpperCase()}
-        </>
-      )}
-    </span>
-  );
 
   const tabs = [
     { id: 'specs', label: t('details.tabSpecs'), icon: Cpu },
@@ -106,58 +59,14 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
 
   return (
     <div className="space-y-4 animate-view-fade">
-      <ViewHeaderBreadcrumbs
+      <AssetDetailHeader
+        asset={{ ...asset, status: currentStatus }}
         onBack={onBack}
-        backLabel={t('common.back')}
-        breadcrumbs={[
-          { label: t('nav.assets'), onClick: onBack },
-          { label: asset.manufacturer ? `${asset.manufacturer} ${asset.model_name}` : t('nav.assets') },
-          { label: asset.asset_tag, isCurrent: true },
-        ]}
-        badge={statusBadge}
-        actions={
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => onMount(asset)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer ${
-                isDeployed
-                  ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border-amber-500/30'
-                  : 'bg-emerald-600 hover:bg-emerald-500 text-white border-transparent'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{isDeployed ? t('details.unmountDevice') : t('details.mountDevice')}</span>
-            </button>
-            <button
-              onClick={() => onRelocate(asset)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface-elevated hover:bg-surface text-foreground border border-border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
-            >
-              <Layers className="w-3.5 h-3.5 text-purple-400" />
-              <span>{t('details.relocateAsset')}</span>
-            </button>
-            <button
-              onClick={() => setIsWarrantyOpen(true)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
-            >
-              <Shield className="w-3.5 h-3.5" />
-              <span>Bảo Hành</span>
-            </button>
-            <button
-              onClick={() => onEdit(asset)}
-              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-surface-elevated hover:bg-surface text-foreground border border-border text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
-            >
-              <Edit className="w-3.5 h-3.5 text-slate-400" />
-              <span>{t('common.edit')}</span>
-            </button>
-            <button
-              onClick={() => onDelete(asset.id, asset.asset_tag)}
-              className="p-1.5 rounded-xl bg-surface-elevated hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-border text-xs shadow-sm transition-all cursor-pointer"
-              title={t('common.delete')}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </div>
-        }
+        onMount={onMount}
+        onRelocate={onRelocate}
+        onOpenWarranty={() => setIsWarrantyOpen(true)}
+        onEdit={onEdit}
+        onDelete={onDelete}
       />
 
       {/* Master-Detail Split Pane (35% Left / 65% Right) */}

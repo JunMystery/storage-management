@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Camera, Upload, Trash2, Loader2, ZoomIn, Image as ImageIcon } from 'lucide-react';
-import { processSquarePhoto, extractImageFromClipboard } from '../../lib/imageUtils';
+import { processSquarePhoto, extractImageFromClipboard } from '../../lib/imageProcessor';
 import { useI18n } from '../../i18n/useI18n';
 import { PhotoLightboxModal } from './PhotoLightboxModal';
 

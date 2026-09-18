@@ -4,7 +4,7 @@ import { CycleCount, Location, Category, User } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
 import { AuditDetailView } from '../components/audit/AuditDetailView';
-import { StartAuditModal } from '../components/audit/StartAuditModal';
+import { AuditScheduleModal } from './AuditScheduleModal';
 import { AuditSessionsGrid } from '../components/audit/AuditSessionsGrid';
 import { AuditShareLinkModal } from '../components/audit/AuditShareLinkModal';
 import { useI18n } from '../i18n/useI18n';
@@ -34,15 +34,6 @@ export const AuditView: React.FC = () => {
   const [activeAuditDetail, setActiveAuditDetail] = useState<CycleCount | null>(null);
   const [shareAudit, setShareAudit] = useState<CycleCount | null>(null);
 
-  const [scopeType, setScopeType] = useState<'all' | 'category' | 'zone' | 'custom'>('all');
-  const [scopeCategoryId, setScopeCategoryId] = useState<string>('');
-  const [targetLocationId, setTargetLocationId] = useState<string>('');
-  const [isBlind, setIsBlind] = useState<boolean>(false);
-  const [notes, setNotes] = useState<string>('');
-  const [assignedUserIds, setAssignedUserIds] = useState<string[]>([]);
-  const [isStarting, setIsStarting] = useState<boolean>(false);
-  const [modalError, setModalError] = useState<string | null>(null);
-
   const loadData = async () => {
     setIsLoading(true);
     try {
@@ -53,16 +44,9 @@ export const AuditView: React.FC = () => {
         request<User[]>('/api/v1/users').catch(() => [] as User[]),
       ]);
       setAudits(auditRes || []);
-      const locList = locRes || [];
-      setLocations(locList);
+      setLocations(locRes || []);
       setCategories(catRes || []);
       setUsers(userRes || []);
-      if (locList.length > 0 && !targetLocationId) {
-        setTargetLocationId(locList[0].id);
-      }
-      if (catRes && catRes.length > 0 && !scopeCategoryId) {
-        setScopeCategoryId(catRes[0].id);
-      }
     } catch (err) {
       console.error('Failed to load audit sessions:', err);
     } finally {
@@ -73,44 +57,6 @@ export const AuditView: React.FC = () => {
   useEffect(() => {
     loadData();
   }, []);
-
-  const handleStartAudit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (scopeType === 'category' && !scopeCategoryId) {
-      setModalError(t('audits.selectCategory'));
-      return;
-    }
-    if (scopeType === 'zone' && !targetLocationId) {
-      setModalError(t('audits.locationRequired'));
-      return;
-    }
-    setIsStarting(true);
-    setModalError(null);
-    try {
-      const newAudit = await request<CycleCount>('/api/v1/audits', {
-        method: 'POST',
-        body: JSON.stringify({
-          scope_type: scopeType,
-          scope_category_id: scopeType === 'category' ? scopeCategoryId : undefined,
-          target_location_id: (scopeType === 'zone' || scopeType === 'custom') ? targetLocationId : undefined,
-          is_blind: isBlind,
-          notes,
-          assigned_user_ids: assignedUserIds.length > 0 ? assignedUserIds : undefined,
-        }),
-      });
-      setIsStartModalOpen(false);
-      setNotes('');
-      setAssignedUserIds([]);
-      loadData();
-      if (newAudit?.id) {
-        setSelectedAuditId(newAudit.id);
-      }
-    } catch (err: any) {
-      setModalError(err?.message || t('audits.startError'));
-    } finally {
-      setIsStarting(false);
-    }
-  };
 
   const handleDeleteAudit = async (audit: CycleCount) => {
     try {
@@ -192,11 +138,7 @@ export const AuditView: React.FC = () => {
           </button>
           {user?.role !== 'viewer' && (
             <button
-              onClick={() => {
-                setAssignedUserIds([]);
-                setModalError(null);
-                setIsStartModalOpen(true);
-              }}
+              onClick={() => setIsStartModalOpen(true)}
               className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 active:scale-95 transition-all"
             >
               <Plus className="w-4 h-4" />
@@ -239,27 +181,18 @@ export const AuditView: React.FC = () => {
       />
 
       {/* Start Modal */}
-      <StartAuditModal
+      <AuditScheduleModal
         isOpen={isStartModalOpen}
         locations={locations}
         categories={categories}
         users={users}
-        scopeType={scopeType}
-        scopeCategoryId={scopeCategoryId}
-        targetLocationId={targetLocationId}
-        isBlind={isBlind}
-        notes={notes}
-        assignedUserIds={assignedUserIds}
-        isStarting={isStarting}
-        modalError={modalError}
-        onScopeTypeChange={setScopeType}
-        onScopeCategoryIdChange={setScopeCategoryId}
-        onTargetLocationChange={setTargetLocationId}
-        onIsBlindChange={setIsBlind}
-        onNotesChange={setNotes}
-        onAssignedUserIdsChange={setAssignedUserIds}
         onClose={() => setIsStartModalOpen(false)}
-        onSubmit={handleStartAudit}
+        onAuditCreated={(newAudit) => {
+          loadData();
+          if (newAudit?.id) {
+            setSelectedAuditId(newAudit.id);
+          }
+        }}
       />
     </div>
   );

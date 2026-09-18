@@ -1,9 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Order, Item, OrderItem } from '../../../types';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
-import { ViewHeaderBreadcrumbs } from '../../../components/common/ViewHeaderBreadcrumbs';
-import { LifecycleStepper, LifecycleStep, StepState } from '../../../components/common/LifecycleStepper';
 import { OrderItemsTable } from '../OrderItemsTable';
 import { StagingSearchInput } from '../../../components/procurement/staging/StagingSearchInput';
 import { POItemAddModal } from './POItemAddModal';
@@ -11,7 +9,8 @@ import { PurchaseOrderSidebar } from './PurchaseOrderSidebar';
 import { POInvoiceMatchingTab } from './POInvoiceMatchingTab';
 import { PurchaseOrderAuditTab } from './PurchaseOrderAuditTab';
 import { ConfirmDeliveryModal } from '../../../components/procurement/ConfirmDeliveryModal';
-import { Boxes, FileText, History, Printer, PackagePlus } from 'lucide-react';
+import { PODetailHeader, calculatePOTotals } from './PODetailHeader';
+import { PackagePlus } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
 import { dialog } from '../../../context/DialogContext';
 
@@ -130,35 +129,9 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
   };
 
   const lineItems = currentOrder.items || [];
-  const totalRequested = lineItems.reduce((acc, i) => acc + (i.quantity_requested || 0), 0);
-  const totalFulfilled = lineItems.reduce((acc, i) => acc + (i.quantity_fulfilled || 0), 0);
-  const fulfillPct = totalRequested > 0 ? Math.round((totalFulfilled / totalRequested) * 100) : 0;
-  const totalValuation = lineItems.reduce(
-    (acc, i) => acc + (i.subtotal || (i.unit_price || 0) * (i.quantity_requested || 0)),
-    0
-  );
+  const { totalRequested, totalFulfilled, fulfillPct, totalValuation } = calculatePOTotals(lineItems);
 
   const canReceive = !isViewer && currentOrder.status === 'in_progress';
-
-  const lifecycleSteps: LifecycleStep[] = useMemo(() => {
-    const statusOrder: Record<string, number> = { draft: 0, pending_approval: 1, approved: 2, in_progress: 3, completed: 4 };
-    const curIdx = statusOrder[currentOrder.status] ?? 0;
-    const getStatus = (idx: number): StepState =>
-      currentOrder.status === 'cancelled' ? 'cancelled' : curIdx > idx ? 'completed' : curIdx === idx ? 'current' : 'upcoming';
-    return [
-      { label: t('lifecycle.draft'), status: getStatus(0) },
-      { label: t('lifecycle.approval'), status: getStatus(1) },
-      { label: t('lifecycle.ordered'), status: getStatus(2) },
-      { label: t('lifecycle.receiving'), status: getStatus(3) },
-      { label: t('lifecycle.completed'), status: getStatus(4) },
-    ];
-  }, [currentOrder.status, t]);
-
-  const tabs = [
-    { id: 'items', label: `${t('procurement.lineItems')} (${lineItems.length})`, icon: Boxes },
-    { id: 'invoices', label: `${t('procurement.vendorInvoices')} (${(currentOrder.invoices || []).length})`, icon: FileText },
-    { id: 'audit', label: t('procurement.activityHistory'), icon: History },
-  ];
 
   const handleRefreshOrder = async () => {
     try {
@@ -172,22 +145,17 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
 
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
-      <ViewHeaderBreadcrumbs
-        breadcrumbs={[
-          { label: t('procurement.ordersTab'), onClick: onBack },
-          { label: currentOrder.order_number, isCurrent: true },
-        ]}
-        onBack={onBack}
-        actions={
-          <button
-            onClick={() => window.print()}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-surface border border-border rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-surface-elevated transition-colors cursor-pointer"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>{t('procurement.printPo')}</span>
-          </button>
-        }
-      />
+      <div className="space-y-4">
+        <PODetailHeader
+          orderNumber={currentOrder.order_number}
+          status={currentOrder.status}
+          onBack={onBack}
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          itemsCount={lineItems.length}
+          invoicesCount={(currentOrder.invoices || []).length}
+        />
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <PurchaseOrderSidebar
@@ -221,27 +189,6 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
         />
 
         <div className="lg:col-span-8 space-y-4">
-          <LifecycleStepper steps={lifecycleSteps} />
-
-          <div className="flex border-b border-border/80 text-xs font-semibold bg-surface/60 backdrop-blur-md p-1 rounded-xl gap-1">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`flex-1 py-2 px-3 flex items-center justify-center space-x-2 rounded-lg transition-all duration-150 cursor-pointer ${
-                    isActive ? 'bg-sky-500 text-white shadow-sm font-bold' : 'text-slate-400 hover:text-white hover:bg-surface-elevated'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
           {activeTab === 'items' && (
             <div className="space-y-4">
               {(canEditDraft || (isAdminOrManager && currentOrder.status === 'pending_approval')) && (

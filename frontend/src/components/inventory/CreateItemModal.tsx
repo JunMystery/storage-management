@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { AlertCircle, Package, Layers } from 'lucide-react';
+import { AlertCircle, Package } from 'lucide-react';
 import { request } from '../../lib/api';
 import { categoryApi } from '../../lib/categoryApi';
 import { Category } from '../../types';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
+import { CATEGORY_OPTIONS, UOM_OPTIONS, PACKAGE_UNIT_OPTIONS } from './ItemCreateOption';
+import { PackagingConversionBox } from './PackagingConversionBox';
 
 interface CreateItemModalProps {
   isOpen: boolean;
@@ -13,37 +15,6 @@ interface CreateItemModalProps {
   onClose: () => void;
   onSuccess: () => void;
 }
-
-const CATEGORY_OPTIONS: ComboBoxOption[] = [
-  { value: 'Transceivers', label: 'Transceivers & SFPs' },
-  { value: 'Fiber Optics', label: 'Fiber Optics (LC/SC/MPO)' },
-  { value: 'Copper Cables', label: 'Copper Cables (Cat6A/Bulk/DAC)' },
-  { value: 'Storage Drives', label: 'Storage Drives & Spares' },
-  { value: 'Hardware Mounting', label: 'Mounting & Screws' },
-  { value: 'Power & PDU', label: 'Power & C13/C14' },
-  { value: 'Consumables', label: 'General Consumables & Velcro' },
-];
-
-const UOM_OPTIONS: ComboBoxOption[] = [
-  { value: 'pcs', label: 'pcs (Discrete Units)' },
-  { value: 'm', label: 'm (Meters - Continuous)' },
-  { value: 'ft', label: 'ft (Feet - Continuous)' },
-  { value: 'roll', label: 'roll (Rolls / Tape)' },
-  { value: 'box', label: 'box (Boxes)' },
-  { value: 'pack', label: 'pack (Packs / Bundles)' },
-  { value: 'g', label: 'g (Grams)' },
-  { value: 'kg', label: 'kg (Kilograms)' },
-  { value: 'ml', label: 'ml (Milliliters)' },
-  { value: 'L', label: 'L (Liters)' },
-];
-
-const PACKAGE_UNIT_OPTIONS: ComboBoxOption[] = [
-  { value: 'none', label: 'None (Direct Unit Tracking)' },
-  { value: 'spool', label: 'spool (Spools / Reels)' },
-  { value: 'box', label: 'box (Pull Boxes)' },
-  { value: 'roll', label: 'roll (Tape / Velcro Rolls)' },
-  { value: 'reel', label: 'reel (Drum / Drum Reels)' },
-];
 
 export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, categoriesList, onClose, onSuccess }) => {
   const { t } = useI18n();
@@ -232,31 +203,12 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({ isOpen, catego
           </div>
         </div>
 
-        {packageUnit !== 'none' && (
-          <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl space-y-2">
-            <div className="flex items-center space-x-2 text-emerald-400 font-semibold text-xs">
-              <Layers className="w-4 h-4" />
-              <span>{t('inventory.conversionConfig')}</span>
-            </div>
-            <div>
-              <label className="block text-[11px] text-slate-300 mb-1">
-                {t('inventory.capacityPer', { packageUnit, unitOfMeasure })}
-              </label>
-              <input
-                type="number"
-                step="any"
-                min="0.1"
-                value={packageSize}
-                onChange={(e) => setPackageSize(parseFloat(e.target.value) || 0)}
-                placeholder="e.g. 305"
-                className="w-full bg-surface-elevated border border-border rounded-xl px-3 py-1.5 text-xs text-foreground font-mono focus:outline-none focus:border-emerald-500"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">
-                1 {packageUnit} = {packageSize} {unitOfMeasure}. System will display both total {unitOfMeasure} and full/open {packageUnit} counts.
-              </p>
-            </div>
-          </div>
-        )}
+        <PackagingConversionBox
+          packageUnit={packageUnit}
+          unitOfMeasure={unitOfMeasure}
+          packageSize={packageSize}
+          onPackageSizeChange={setPackageSize}
+        />
 
         <div className="grid grid-cols-2 gap-4">
           <div>

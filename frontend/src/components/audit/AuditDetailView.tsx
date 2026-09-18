@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Barcode, EyeOff, AlertCircle } from 'lucide-react';
+import { EyeOff, AlertCircle } from 'lucide-react';
 import { CycleCount, Location, User } from '../../types';
 import { request, getAccessToken } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
@@ -10,6 +10,7 @@ import { AuditActiveLocationBar } from './AuditActiveLocationBar';
 import { AuditItemsTable } from './AuditItemsTable';
 import { AssignAuditorsModal } from './AssignAuditorsModal';
 import { AuditSkuDisambiguationModal, AuditSkuCandidate } from './AuditSkuDisambiguationModal';
+import { AuditScanInputBar, AuditReconcileSummary } from './AuditScanInputBar';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
@@ -122,50 +123,29 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
     }
   };
 
-  const handleSendToReconcile = async () => {
-    const ok = await dialog.confirm(t('audits.sendToReconcileConfirm'));
+  const runAuditAction = async (confirmMsg: string, endpoint: string, fallbackErr: string) => {
+    const ok = await dialog.confirm(confirmMsg);
     if (!ok) return;
     setIsActionLoading(true);
     setError(null);
     try {
-      await request(`/api/v1/audits/${audit.id}/reconcile`, { method: 'POST' });
+      await request(endpoint, { method: 'POST' });
       onRefresh();
     } catch (err: any) {
-      setError(err?.message || 'Reconcile error');
+      setError(err?.message || fallbackErr);
     } finally {
       setIsActionLoading(false);
     }
   };
 
-  const handleReopen = async () => {
-    const ok = await dialog.confirm(t('audits.reopenConfirm'));
-    if (!ok) return;
-    setIsActionLoading(true);
-    setError(null);
-    try {
-      await request(`/api/v1/audits/${audit.id}/reopen`, { method: 'POST' });
-      onRefresh();
-    } catch (err: any) {
-      setError(err?.message || 'Reopen error');
-    } finally {
-      setIsActionLoading(false);
-    }
-  };
+  const handleSendToReconcile = () =>
+    runAuditAction(t('audits.sendToReconcileConfirm'), `/api/v1/audits/${audit.id}/reconcile`, 'Reconcile error');
 
-  const handleComplete = async () => {
-    const ok = await dialog.confirm(t('audits.finalizeConfirm'));
-    if (!ok) return;
-    setIsActionLoading(true);
-    setError(null);
-    try {
-      await request(`/api/v1/audits/${audit.id}/complete`, { method: 'POST' });
-      onRefresh();
-    } catch (err: any) {
-      setError(err?.message || 'Complete error');
-    } finally {
-      setIsActionLoading(false);
-    }
-  };
+  const handleReopen = () =>
+    runAuditAction(t('audits.reopenConfirm'), `/api/v1/audits/${audit.id}/reopen`, 'Reopen error');
+
+  const handleComplete = () =>
+    runAuditAction(t('audits.finalizeConfirm'), `/api/v1/audits/${audit.id}/complete`, 'Complete error');
 
   const items = audit.items || [];
   const matchedCount = items.filter((i) => i.resolution_status === 'matched').length;
@@ -214,50 +194,20 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
       )}
 
       {isInProgress && !isViewer && (
-        <div className="bg-surface border border-border rounded-xl p-4 shadow-sm">
-          <form onSubmit={handleScanSubmit} className="flex gap-2">
-            <div className="relative flex-1">
-              <Barcode className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={scanCode}
-                onChange={(e) => setScanCode(e.target.value)}
-                placeholder={t('audits.scanPlaceholder')}
-                disabled={isScanning}
-                className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500 font-mono"
-                autoFocus
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isScanning || !scanCode.trim()}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition"
-            >
-              {isScanning ? t('common.loading') : t('audits.recordScan')}
-            </button>
-          </form>
-        </div>
+        <AuditScanInputBar
+          scanCode={scanCode}
+          onScanCodeChange={setScanCode}
+          isScanning={isScanning}
+          onSubmit={handleScanSubmit}
+        />
       )}
 
       {(isReconciling || isCompleted) && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div className="bg-surface border border-border rounded-xl p-3.5 text-center">
-            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.matchedCount')}</span>
-            <span className="text-lg font-bold text-emerald-400 font-mono">{matchedCount}</span>
-          </div>
-          <div className="bg-surface border border-border rounded-xl p-3.5 text-center">
-            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.discrepancyCount')}</span>
-            <span className={`text-lg font-bold font-mono ${discrepancyCount > 0 ? 'text-rose-400' : 'text-slate-400'}`}>
-              {discrepancyCount}
-            </span>
-          </div>
-          <div className="col-span-2 sm:col-span-1 bg-surface border border-border rounded-xl p-3.5 text-center">
-            <span className="block text-[11px] text-slate-400 font-medium">{t('audits.misplaced')}</span>
-            <span className={`text-lg font-bold font-mono ${misplacedCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
-              {misplacedCount}
-            </span>
-          </div>
-        </div>
+        <AuditReconcileSummary
+          matchedCount={matchedCount}
+          discrepancyCount={discrepancyCount}
+          misplacedCount={misplacedCount}
+        />
       )}
 
       <AuditItemsTable

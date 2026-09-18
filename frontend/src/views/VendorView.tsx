@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Building2, Plus, Search, RefreshCw, AlertCircle } from 'lucide-react';
+import { Building2, Plus, RefreshCw, AlertCircle } from 'lucide-react';
 import { Vendor } from '../types';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -8,7 +8,7 @@ import { VendorCard } from '../components/vendor/VendorCard';
 import { VendorModal } from '../components/vendor/VendorModal';
 import { VendorDetailModal } from '../components/vendor/VendorDetailModal';
 import { Modal } from '../components/common/Modal';
-import { ComboBox } from '../components/common/ComboBox';
+import { VendorFilterBar } from './VendorFilterBar';
 
 export interface VendorViewProps {
   onSelectVendorOrders?: (vendorName: string) => void;
@@ -80,14 +80,6 @@ export const VendorView: React.FC<VendorViewProps> = ({ onSelectVendorOrders }) 
     }
   };
 
-  const activeCount = vendors.filter((v) => v.is_active).length;
-
-  const statusOptions = [
-    { value: 'all', label: t('vendors.filterAll') },
-    { value: 'active', label: t('vendors.filterActive') },
-    { value: 'inactive', label: t('vendors.filterInactive') },
-  ];
-
   return (
     <div className="space-y-5 pb-12 max-w-7xl mx-auto">
       {/* Header */}
@@ -127,39 +119,14 @@ export const VendorView: React.FC<VendorViewProps> = ({ onSelectVendorOrders }) 
       </div>
 
       {/* Stats and Filter Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-3 sm:p-4">
-        <div className="flex items-center gap-3 text-xs">
-          <div className="px-3 py-1.5 rounded-xl bg-surface-elevated border border-border">
-            <span className="text-foreground-muted">{t('vendors.totalVendors')}: </span>
-            <span className="font-semibold text-foreground font-mono">{vendors.length}</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-surface-elevated border border-border">
-            <span className="text-foreground-muted">{t('vendors.activeVendors')}: </span>
-            <span className="font-semibold text-emerald-500 font-mono">{activeCount}</span>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative min-w-[240px]">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-foreground-subtle" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('vendors.searchPlaceholder')}
-              className="w-full bg-surface-elevated border border-border rounded-xl pl-9 pr-3 py-1.5 text-xs text-foreground focus:outline-none focus:border-emerald-500 transition"
-            />
-          </div>
-          <div className="w-44">
-            <ComboBox
-              value={statusFilter}
-              onChange={(val) => setStatusFilter(val as any)}
-              options={statusOptions}
-              searchable={false}
-            />
-          </div>
-        </div>
-      </div>
+      <VendorFilterBar
+        totalCount={vendors.length}
+        activeCount={vendors.filter((v) => v.is_active).length}
+        search={search}
+        onSearchChange={setSearch}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+      />
 
       {actionError && (
         <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-2.5 text-xs text-red-500">

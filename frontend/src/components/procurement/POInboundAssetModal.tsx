@@ -5,6 +5,7 @@ import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { ShieldCheck, AlertCircle, Zap, Box } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
+import { POInboundSpecsSection } from './POInboundSpecsSection';
 
 interface POInboundAssetModalProps {
   isOpen: boolean;
@@ -43,28 +44,15 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    const loadPrereqs = async () => {
-      try {
-        const [ordRes, itemRes, locRes] = await Promise.all([
-          api.listOrders('inbound_po'),
-          request<Item[]>('/api/v1/items'),
-          request<Location[]>('/api/v1/locations/tree'),
-        ]);
+    Promise.all([api.listOrders('inbound_po'), request<Item[]>('/api/v1/items'), request<Location[]>('/api/v1/locations/tree')])
+      .then(([ordRes, itemRes, locRes]) => {
         setOrders(ordRes || []);
         setItems(itemRes || []);
         setLocations(locRes || []);
-        if (ordRes && ordRes.length > 0 && !selectedOrderId) {
-          const approved = ordRes.find((o) => o.status === 'approved') || ordRes[0];
-          setSelectedOrderId(approved.id);
-        }
-        if (locRes && locRes.length > 0 && !targetLocationId) {
-          setTargetLocationId(locRes[0].id);
-        }
-      } catch (err: any) {
-        console.error('Failed to load PO inbound prereqs:', err);
-      }
-    };
-    loadPrereqs();
+        if (ordRes?.length && !selectedOrderId) setSelectedOrderId((ordRes.find((o) => o.status === 'approved') || ordRes[0]).id);
+        if (locRes?.length && !targetLocationId) setTargetLocationId(locRes[0].id);
+      })
+      .catch((err: any) => console.error('Failed to load PO inbound prereqs:', err));
   }, [isOpen]);
 
   const parsedSerialNumbers = useMemo(() => {
@@ -108,18 +96,9 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedOrderId) {
-      setErrorMsg('Please select a valid Purchase Order or generate an Ad-Hoc PO.');
-      return;
-    }
-    if (parsedSerialNumbers.length === 0) {
-      setErrorMsg('Please input at least one Serial Number.');
-      return;
-    }
-    if (!targetLocationId) {
-      setErrorMsg('Please select a target receiving location.');
-      return;
-    }
+    if (!selectedOrderId) { setErrorMsg('Please select a valid Purchase Order or generate an Ad-Hoc PO.'); return; }
+    if (parsedSerialNumbers.length === 0) { setErrorMsg('Please input at least one Serial Number.'); return; }
+    if (!targetLocationId) { setErrorMsg('Please select a target receiving location.'); return; }
     setErrorMsg('');
     setIsSubmitting(true);
     try {
@@ -147,21 +126,9 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
     }
   };
 
-  const poOptions: ComboBoxOption[] = orders.map((o) => ({
-    value: o.id,
-    label: `${o.order_number} [${o.status.toUpperCase()}]`,
-    sublabel: o.notes || undefined,
-  }));
-  const itemOptions: ComboBoxOption[] = items.map((it) => ({
-    value: it.sku,
-    label: `${it.sku} — ${it.name}`,
-    sublabel: `Category: ${it.category}`,
-  }));
-  const locOptions: ComboBoxOption[] = locations.map((l) => ({
-    value: l.id,
-    label: `${l.name} [${l.location_type}]`,
-    sublabel: l.name_path || undefined,
-  }));
+  const poOptions: ComboBoxOption[] = orders.map((o) => ({ value: o.id, label: `${o.order_number} [${o.status.toUpperCase()}]`, sublabel: o.notes || undefined }));
+  const itemOptions: ComboBoxOption[] = items.map((it) => ({ value: it.sku, label: `${it.sku} — ${it.name}`, sublabel: `Category: ${it.category}` }));
+  const locOptions: ComboBoxOption[] = locations.map((l) => ({ value: l.id, label: `${l.name} [${l.location_type}]`, sublabel: l.name_path || undefined }));
 
   const footer = (
     <div className="flex items-center justify-between w-full">
@@ -217,37 +184,21 @@ export const POInboundAssetModal: React.FC<POInboundAssetModalProps> = ({
           </div>
           <ComboBox options={poOptions} value={selectedOrderId} onChange={setSelectedOrderId} placeholder={t('procurement.selectApprovedPo')} searchPlaceholder={t('procurement.searchPoNumber')} />
         </div>
-        <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-2.5">
-          <label className="font-semibold text-foreground block">2. Shared Device Catalog Specs</label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            <div>
-              <span className="text-slate-400 block mb-0.5">Catalog Blueprint SKU</span>
-              <ComboBox options={itemOptions} value={selectedSKU} onChange={handleSelectSKU} placeholder={t('procurement.chooseBlueprintSku')} searchPlaceholder={t('procurement.searchSku')} />
-            </div>
-            <div>
-              <span className="text-slate-400 block mb-0.5">Manufacturer *</span>
-              <input type="text" value={manufacturer} onChange={(e) => setManufacturer(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
-            </div>
-            <div>
-              <span className="text-slate-400 block mb-0.5">Model Name *</span>
-              <input type="text" value={modelName} onChange={(e) => setModelName(e.target.value)} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground placeholder-slate-400" />
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <div>
-                <span className="text-slate-400 block mb-0.5">Form (U)</span>
-                <input type="number" min="1" max="10" value={formFactorU} onChange={(e) => setFormFactorU(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">Power (W)</span>
-                <input type="number" value={powerWatts} onChange={(e) => setPowerWatts(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
-              </div>
-              <div>
-                <span className="text-slate-400 block mb-0.5">Cost ($)</span>
-                <input type="number" value={purchaseCost} onChange={(e) => setPurchaseCost(Number(e.target.value))} className="w-full bg-surface border border-border rounded-lg px-2.5 py-1.5 text-foreground" />
-              </div>
-            </div>
-          </div>
-        </div>
+        <POInboundSpecsSection
+          itemOptions={itemOptions}
+          selectedSKU={selectedSKU}
+          onSelectSKU={handleSelectSKU}
+          manufacturer={manufacturer}
+          onManufacturerChange={setManufacturer}
+          modelName={modelName}
+          onModelNameChange={setModelName}
+          formFactorU={formFactorU}
+          onFormFactorUChange={setFormFactorU}
+          powerWatts={powerWatts}
+          onPowerWattsChange={setPowerWatts}
+          purchaseCost={purchaseCost}
+          onPurchaseCostChange={setPurchaseCost}
+        />
         <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-1.5">
           <div className="flex items-center justify-between">
             <label className="font-semibold text-foreground">3. Serial Numbers Input ({parsedSerialNumbers.length} detected) *</label>

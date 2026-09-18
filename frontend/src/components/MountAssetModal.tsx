@@ -4,7 +4,8 @@ import { api, request } from '../lib/api';
 import { Server, Layers, AlertCircle, Bookmark } from 'lucide-react';
 import { Modal } from './common/Modal';
 import { UnmountedAssetSelector } from './asset/UnmountedAssetSelector';
-import { MountRackPositionFields } from './location/MountRackPositionFields';
+import { MountRackPositionSection } from './location/MountRackPositionSection';
+import { MountReserveSection } from './location/MountReserveSection';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
 import { useI18n } from '../i18n/useI18n';
 
@@ -172,33 +173,14 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
       footer={footerContent}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Mode Switch Tabs */}
-        <div className="flex rounded-xl bg-surface-elevated p-1 border border-border">
-          <button
-            type="button"
-            onClick={() => setMode('mount')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
-              mode === 'mount'
-                ? 'bg-surface text-foreground shadow border border-border/80'
-                : 'text-slate-400 hover:text-foreground'
-            }`}
-          >
-            <Server className="w-3.5 h-3.5" />
-            {t('locations.mountDevice')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('reserve')}
-            className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition flex items-center justify-center gap-1.5 ${
-              mode === 'reserve'
-                ? 'bg-surface text-amber-400 shadow border border-amber-500/30'
-                : 'text-slate-400 hover:text-foreground'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            {t('locations.reserveSlot')}
-          </button>
-        </div>
+        <MountReserveSection
+          mode={mode}
+          onModeChange={setMode}
+          assignedProject={assignedProject}
+          onAssignedProjectChange={setAssignedProject}
+          notes={notes}
+          onNotesChange={setNotes}
+        />
 
         {errorMsg && (
           <div className="bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs p-3 rounded-xl flex items-start space-x-2">
@@ -207,40 +189,13 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
           </div>
         )}
 
-        {mode === 'mount' ? (
+        {mode === 'mount' && (
           <UnmountedAssetSelector
             initialAsset={initialAsset}
             availableAssets={availableAssets}
             selectedAssetId={selectedAssetId}
             onSelectAssetId={setSelectedAssetId}
           />
-        ) : (
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-3">
-            <div>
-              <label className="text-xs font-semibold text-amber-300 block mb-1">
-                {t('locations.assignedProject')} *
-              </label>
-              <input
-                type="text"
-                value={assignedProject}
-                onChange={(e) => setAssignedProject(e.target.value)}
-                placeholder={t('locations.assignedProjectPlaceholder')}
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-amber-500"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-400 block mb-1">
-                {t('common.notes')}
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t('assets.mountNotesPlaceholder')}
-                className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
         )}
 
         {/* Target Rack */}
@@ -255,7 +210,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
         </div>
 
         {/* U Position, Height & Face */}
-        <MountRackPositionFields
+        <MountRackPositionSection
           isZeroU={isZeroU}
           maxU={maxU}
           uStart={uStart}

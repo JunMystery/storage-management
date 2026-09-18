@@ -3,7 +3,7 @@ import { Asset } from '../../types';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
 
-export interface MountRackPositionFieldsProps {
+export interface MountRackPositionSectionProps {
   isZeroU: boolean;
   maxU: number;
   uStart: number;
@@ -19,7 +19,7 @@ export interface MountRackPositionFieldsProps {
   setIsFullDepth: (v: boolean) => void;
 }
 
-export const MountRackPositionFields: React.FC<MountRackPositionFieldsProps> = ({
+export const MountRackPositionSection: React.FC<MountRackPositionSectionProps> = ({
   isZeroU,
   maxU,
   uStart,

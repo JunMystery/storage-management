@@ -1,5 +1,5 @@
 import React from 'react';
-import { AVAILABLE_VIEWS } from '../UserModals';
+import { AVAILABLE_VIEWS } from './constants';
 import { useI18n } from '../../i18n/useI18n';
 
 interface ViewPermissionsSelectorProps {

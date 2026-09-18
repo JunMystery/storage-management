@@ -1,11 +1,9 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/useI18n';
-import { LanguageSelector } from './LanguageSelector';
-import { ThemeToggle } from './ThemeToggle';
+import { SidebarHeader } from './SidebarHeader';
+import { SidebarUserFooter } from './SidebarUserFooter';
 import {
-  PanelLeftClose,
-  PanelLeft,
   LayoutDashboard,
   MapPin,
   Boxes,
@@ -14,10 +12,8 @@ import {
   ClipboardCheck,
   ScanLine,
   Users,
-  LogOut,
   ArrowRightLeft,
   Library,
-  X,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -145,58 +141,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       >
         {/* Brand & Toggle Header */}
         <div className="overflow-y-auto flex-1">
-          <div className="h-14 flex items-center justify-between px-3 border-b border-border">
-            {!isCollapsed ? (
-              <div className="flex items-center space-x-2.5 min-w-0 flex-1">
-                <div
-                  className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0 shadow-md shadow-emerald-900/30 cursor-pointer"
-                  onClick={() => handleNavigate('dashboard')}
-                >
-                  <Boxes className="w-4 h-4 text-white" />
-                </div>
-                <div
-                  className="truncate cursor-pointer flex-1"
-                  onClick={() => handleNavigate('dashboard')}
-                >
-                  <span className="font-bold text-foreground tracking-tight text-xs block leading-none">
-                    StorageOps
-                  </span>
-                  <span className="text-[10px] block text-slate-400 truncate font-mono mt-0.5">
-                    DCIM Platform
-                  </span>
-                </div>
-                {/* Mobile Close Button */}
-                <button
-                  type="button"
-                  onClick={onCloseMobile}
-                  aria-label="Close sidebar"
-                  className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-                {/* Desktop Collapse Button */}
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  title={t('common.collapseSidebar')}
-                  className="hidden md:block p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all shrink-0 cursor-pointer"
-                >
-                  <PanelLeftClose className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <div className="mx-auto">
-                <button
-                  type="button"
-                  onClick={onToggleCollapse}
-                  title={t('common.expandSidebar')}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-foreground hover:bg-surface-elevated active:scale-90 transition-all cursor-pointer"
-                >
-                  <PanelLeft className="w-4 h-4" />
-                </button>
-              </div>
-            )}
-          </div>
+          <SidebarHeader
+            isCollapsed={isCollapsed}
+            onNavigate={handleNavigate}
+            onToggleCollapse={onToggleCollapse}
+            onCloseMobile={onCloseMobile}
+          />
 
         {/* Grouped Navigation List */}
         <nav className="p-2 space-y-3">
@@ -246,51 +196,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* User Profile, Theme & Language Selector Footer */}
-      <div className="p-2.5 border-t border-border bg-surface-elevated/30 space-y-2 shrink-0">
-        <div className={`flex items-center gap-1.5 ${isCollapsed ? 'flex-col justify-center' : 'justify-between'}`}>
-          <ThemeToggle compact={isCollapsed} />
-          <LanguageSelector compact={isCollapsed} />
-        </div>
-
-        {!isCollapsed ? (
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center space-x-2 overflow-hidden">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0 shadow-sm">
-                {user?.username ? user.username.slice(0, 2).toUpperCase() : 'JM'}
-              </div>
-              <div className="truncate">
-                <span className="text-xs font-semibold text-foreground block truncate">
-                  {user?.full_name || user?.username}
-                </span>
-                <span className="text-[9px] text-emerald-400 uppercase tracking-wider font-semibold block">
-                  {user?.role}
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={logout}
-              title={t('auth.signOut')}
-              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg active:scale-90 transition-all shrink-0"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        ) : (
-          <div className="flex justify-center pt-1 relative group">
-            <button
-              onClick={logout}
-              title={t('auth.signOut')}
-              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg active:scale-90 transition-all"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-            <div className="absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 z-50 px-2.5 py-1 bg-surface-elevated text-rose-400 text-[11px] font-semibold rounded-lg shadow-xl border border-border opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap">
-              {t('auth.signOut')}
-            </div>
-          </div>
-        )}
-      </div>
+      <SidebarUserFooter
+        isCollapsed={isCollapsed}
+        user={user}
+        onLogout={logout}
+      />
     </aside>
     </>
   );

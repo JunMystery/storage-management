@@ -4,7 +4,7 @@ import { DEVICE_TYPE_OPTIONS } from './catalogConstants';
 import { useI18n } from '../../i18n/useI18n';
 import { DynamicSpecsEditor, PresetFieldItem } from '../common/DynamicSpecsEditor';
 
-export interface HardwareModelFieldsProps {
+export interface HardwareModelSpecSectionProps {
   manufacturer: string;
   setManufacturer: (val: string) => void;
   modelName: string;
@@ -22,7 +22,7 @@ export interface HardwareModelFieldsProps {
   presetFields?: Array<PresetFieldItem | string>;
 }
 
-export const HardwareModelFields: React.FC<HardwareModelFieldsProps> = ({
+export const HardwareModelSpecSection: React.FC<HardwareModelSpecSectionProps> = ({
   manufacturer,
   setManufacturer,
   modelName,

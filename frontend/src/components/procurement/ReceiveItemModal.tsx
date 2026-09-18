@@ -1,23 +1,17 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { MapPin, Check, AlertCircle, Cpu, Loader2 } from 'lucide-react';
+import { MapPin, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { Order, Location } from '../../types';
 import { api, request } from '../../lib/api';
 import { Modal } from '../common/Modal';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
+import { ReceiveHardwareSerialSection } from './ReceiveHardwareSerialSection';
 
 export interface ReceiveItemModalProps {
   order: Order;
   selectedItemId?: string;
   onClose: () => void;
   onSuccess: () => void;
-  setSelectedItemId?: (id: string) => void;
-  receiveQty?: number;
-  setReceiveQty?: (q: number) => void;
-  receiveLoc?: string;
-  setReceiveLoc?: (l: string) => void;
-  submitting?: boolean;
-  onSubmit?: (e: React.FormEvent) => void;
 }
 
 export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
@@ -233,47 +227,15 @@ export const ReceiveItemModal: React.FC<ReceiveItemModalProps> = ({
           </div>
         </div>
 
-        {activeItem?.is_serialized && (
-          <div className="bg-surface-elevated/40 border border-border p-3 rounded-xl space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-semibold text-emerald-400">
-                <Cpu className="w-4 h-4" />
-                <span>{t('modules.inventory.hardwareAssetModel')} Intake</span>
-              </div>
-              <span className="text-[11px] text-slate-400 font-mono">
-                {parsedSerials.length}/{receiveQty} SNs
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400">
-              Each unit will be provisioned as a tracked Hardware Asset with status <code className="text-emerald-400 font-mono">in_stock</code> at the staging location.
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <div className="col-span-2">
-                <label className="block font-medium text-slate-400 mb-1 text-[10px]">
-                  {t('procurement.serialNumbersInput')} (scan or paste)
-                </label>
-                <textarea
-                  rows={3}
-                  value={snInput}
-                  onChange={(e) => setSnInput(e.target.value)}
-                  placeholder={`SN-001\nSN-002`}
-                  className="w-full bg-surface border border-border rounded-lg p-2 font-mono text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-              <div>
-                <label className="block font-medium text-slate-400 mb-1 text-[10px]">
-                  {t('procurement.assetTagPrefix')}
-                </label>
-                <input
-                  type="text"
-                  value={tagPrefix}
-                  onChange={(e) => setTagPrefix(e.target.value)}
-                  className="w-full bg-surface border border-border rounded-lg px-2 py-1.5 font-mono text-foreground focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-            </div>
-          </div>
-        )}
+        <ReceiveHardwareSerialSection
+          isSerialized={Boolean(activeItem?.is_serialized)}
+          parsedSerialsCount={parsedSerials.length}
+          receiveQty={receiveQty}
+          snInput={snInput}
+          onSnInputChange={setSnInput}
+          tagPrefix={tagPrefix}
+          onTagPrefixChange={setTagPrefix}
+        />
       </div>
     </Modal>
   );

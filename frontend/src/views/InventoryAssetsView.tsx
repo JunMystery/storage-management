@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useUnifiedInventoryData } from '../hooks/useUnifiedInventoryData';
-import { UnifiedInventoryRecord, DEFAULT_UNIFIED_FILTERS } from '../types/unifiedInventory';
+import { UnifiedInventoryRecord } from '../types/unifiedInventory';
 import { Asset, Item } from '../types';
 import { useAppNavigation } from '../context/NavigationContext';
 import { useEntityDetail } from '../components/details/useEntityDetail';
-import { UnifiedInventoryHeader } from '../components/inventory-assets/UnifiedInventoryHeader';
-import { UnifiedInventoryKpi } from '../components/inventory-assets/UnifiedInventoryKpi';
-import { UnifiedInventoryFilterBar } from '../components/inventory-assets/UnifiedInventoryFilterBar';
 import { UnifiedInventoryTable } from '../components/inventory-assets/UnifiedInventoryTable';
 import { UnifiedBulkActionBar } from '../components/inventory-assets/UnifiedBulkActionBar';
 import { UnifiedModalsHost } from '../components/inventory-assets/UnifiedModalsHost';
 import { AssetDetailView } from './details/AssetDetailView';
 import { ItemDetailView } from './details/ItemDetailView';
 import { AssetFormView } from './details/AssetFormView';
+import { InventoryAssetToolbar, calculateInventoryKpis, countActiveInventoryFilters } from './InventoryAssetToolbar';
 import { request } from '../lib/api';
 import { useInventoryDialogState } from '../hooks/useInventoryDialogState';
 import { useI18n } from '../i18n/useI18n';
@@ -81,15 +79,8 @@ export const InventoryAssetsView: React.FC = () => {
     });
   }, [filteredRecords]);
 
-  const { selectedAssetIds, selectedConsumableIds } = useMemo(() => {
-    const aIds: string[] = [];
-    const cIds: string[] = [];
-    for (const key of selectedKeys) {
-      if (key.startsWith('asset-')) aIds.push(key.replace('asset-', ''));
-      else if (key.startsWith('consumable-')) cIds.push(key.replace('consumable-', ''));
-    }
-    return { selectedAssetIds: aIds, selectedConsumableIds: cIds };
-  }, [selectedKeys]);
+  const selectedAssetIds = useMemo(() => Array.from(selectedKeys).filter((k) => k.startsWith('asset-')).map((k) => k.slice(6)), [selectedKeys]);
+  const selectedConsumableIds = useMemo(() => Array.from(selectedKeys).filter((k) => k.startsWith('consumable-')).map((k) => k.slice(11)), [selectedKeys]);
 
   const handleInspectRecord = (record: UnifiedInventoryRecord) => {
     if (record.type === 'asset' && record.rawAsset) {
@@ -102,8 +93,7 @@ export const InventoryAssetsView: React.FC = () => {
   };
 
   const handleDeleteAsset = async (id: string, tag: string) => {
-    const ok = await dialog.confirm(t('assets.confirmDeleteAsset').replace('{tag}', tag));
-    if (!ok) return;
+    if (!await dialog.confirm(t('assets.confirmDeleteAsset').replace('{tag}', tag))) return;
     try {
       await request(`/api/v1/assets/${id}`, { method: 'DELETE' });
       loadData();
@@ -113,15 +103,12 @@ export const InventoryAssetsView: React.FC = () => {
   };
 
   const handleBulkDelete = async () => {
-    const total = selectedKeys.size;
-    const ok = await dialog.confirm(t('assets.confirmDeleteBulk').replace('{count}', String(total)));
-    if (!ok) return;
+    if (!await dialog.confirm(t('assets.confirmDeleteBulk').replace('{count}', String(selectedKeys.size)))) return;
     try {
-      const deletes = [
+      await Promise.all([
         ...selectedAssetIds.map((id) => request(`/api/v1/assets/${id}`, { method: 'DELETE' })),
         ...selectedConsumableIds.map((id) => request(`/api/v1/items/${id}`, { method: 'DELETE' })),
-      ];
-      await Promise.all(deletes);
+      ]);
       setSelectedKeys(new Set());
       loadData();
     } catch (err) {
@@ -129,22 +116,8 @@ export const InventoryAssetsView: React.FC = () => {
     }
   };
 
-  const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (filters.type !== 'all') count++;
-    if (filters.categoryId !== 'all') count++;
-    if (filters.locationId !== 'all') count++;
-    if (filters.status !== 'all') count++;
-    return count;
-  }, [filters]);
-
-  const kpis = useMemo(() => ({
-    totalAssets: assets.length,
-    deployedAssets: assets.filter((a) => a.status === 'deployed').length,
-    totalConsumables: items.length,
-    lowStockCount: items.filter((i) => i.total_on_hand > 0 && i.total_on_hand <= i.min_stock_alert).length,
-    outOfStockCount: items.filter((i) => i.total_on_hand <= 0).length,
-  }), [assets, items]);
+  const activeFilterCount = useMemo(() => countActiveInventoryFilters(filters), [filters]);
+  const kpis = useMemo(() => calculateInventoryKpis(assets, items), [assets, items]);
 
   if (isAssetFormOpen) {
     return (
@@ -164,68 +137,90 @@ export const InventoryAssetsView: React.FC = () => {
     );
   }
 
+  const modalsHost = (
+    <UnifiedModalsHost
+      locations={locations}
+      categories={categories}
+      assets={assets}
+      items={items}
+      matchCount={filteredRecords.length}
+      showMountModal={dialogState.showMountModal}
+      setShowMountModal={dialogState.setShowMountModal}
+      showRelocateModal={dialogState.showRelocateModal}
+      setShowRelocateModal={dialogState.setShowRelocateModal}
+      showPOInboundModal={dialogState.showPOInboundModal}
+      setShowPOInboundModal={dialogState.setShowPOInboundModal}
+      isCatalogModalOpen={dialogState.isCatalogModalOpen}
+      setIsCatalogModalOpen={dialogState.setIsCatalogModalOpen}
+      showBulkStatusModal={dialogState.showBulkStatusModal}
+      setShowBulkStatusModal={dialogState.setShowBulkStatusModal}
+      modalAssetTarget={dialogState.modalAssetTarget}
+      setModalAssetTarget={dialogState.setModalAssetTarget}
+      selectedAssetIds={selectedAssetIds}
+      onSelectedAssetIdsChange={(ids) => setSelectedKeys(new Set(ids.map((id) => `asset-${id}`)))}
+      showIssueModal={dialogState.showIssueModal}
+      setShowIssueModal={dialogState.setShowIssueModal}
+      showAdjustModal={dialogState.showAdjustModal}
+      setShowAdjustModal={dialogState.setShowAdjustModal}
+      activeItemTarget={dialogState.activeItemTarget}
+      setActiveItemTarget={dialogState.setActiveItemTarget}
+      onRefresh={loadData}
+    />
+  );
+
   if (selectedAsset) {
     return (
-      <AssetDetailView
-        asset={selectedAsset}
-        locations={locations}
-        onBack={() => setSelectedAsset(null)}
-        onMount={dialogState.openMount}
-        onRelocate={dialogState.openRelocate}
-        onEdit={(ast) => {
-          setEditingAsset(ast);
-          setIsAssetFormOpen(true);
-        }}
-        onDelete={handleDeleteAsset}
-      />
+      <>
+        <AssetDetailView
+          asset={selectedAsset}
+          locations={locations}
+          onBack={() => setSelectedAsset(null)}
+          onMount={dialogState.openMount}
+          onRelocate={dialogState.openRelocate}
+          onEdit={(ast) => {
+            setEditingAsset(ast);
+            setIsAssetFormOpen(true);
+          }}
+          onDelete={handleDeleteAsset}
+        />
+        {modalsHost}
+      </>
     );
   }
 
   if (selectedItem) {
     return (
-      <ItemDetailView
-        item={selectedItem}
-        onBack={() => setSelectedItem(null)}
-        onAdjustStock={dialogState.openAdjust}
-        onIssueStock={dialogState.openIssue}
-        onIntakeStock={() => navigateToView('procurement')}
-      />
+      <>
+        <ItemDetailView
+          item={selectedItem}
+          onBack={() => setSelectedItem(null)}
+          onAdjustStock={dialogState.openAdjust}
+          onIssueStock={dialogState.openIssue}
+          onIntakeStock={() => navigateToView('procurement')}
+        />
+        {modalsHost}
+      </>
     );
   }
 
   return (
     <div className="space-y-3.5">
-      <UnifiedInventoryHeader
+      <InventoryAssetToolbar
         totalCount={filteredRecords.length}
         assetCount={assets.length}
         itemCount={items.length}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         activeFilterCount={activeFilterCount}
-        onOpenFilterDialog={() => {}}
         onRefresh={loadData}
-        onNewAsset={() => {
-          setEditingAsset(null);
-          setIsAssetFormOpen(true);
-        }}
+        onNewAsset={() => { setEditingAsset(null); setIsAssetFormOpen(true); }}
         onNewConsumable={() => navigateToView('procurement')}
         onOpenCatalog={() => dialogState.setIsCatalogModalOpen(true)}
-      />
-
-      <UnifiedInventoryKpi
-        totalAssets={kpis.totalAssets}
-        deployedAssets={kpis.deployedAssets}
-        totalConsumables={kpis.totalConsumables}
-        lowStockCount={kpis.lowStockCount}
-        outOfStockCount={kpis.outOfStockCount}
-      />
-
-      <UnifiedInventoryFilterBar
+        kpis={kpis}
         filters={filters}
         setFilters={setFilters}
         categories={categories}
         locations={locations}
-        onReset={() => setFilters(DEFAULT_UNIFIED_FILTERS)}
       />
 
       <UnifiedInventoryTable
@@ -236,10 +231,7 @@ export const InventoryAssetsView: React.FC = () => {
         onSelectAll={toggleSelectAll}
         onInspectRecord={handleInspectRecord}
         onRelocateAsset={dialogState.openRelocate}
-        onEditAsset={(ast) => {
-          setEditingAsset(ast);
-          setIsAssetFormOpen(true);
-        }}
+        onEditAsset={(ast) => { setEditingAsset(ast); setIsAssetFormOpen(true); }}
         onDeleteAsset={(ast) => handleDeleteAsset(ast.id, ast.asset_tag)}
         onAdjustConsumable={dialogState.openAdjust}
         onIssueConsumable={dialogState.openIssue}
@@ -254,36 +246,7 @@ export const InventoryAssetsView: React.FC = () => {
         onBulkChangeStatus={() => dialogState.setShowBulkStatusModal(true)}
       />
 
-      <UnifiedModalsHost
-        locations={locations}
-        categories={categories}
-        assets={assets}
-        items={items}
-        matchCount={filteredRecords.length}
-        showMountModal={dialogState.showMountModal}
-        setShowMountModal={dialogState.setShowMountModal}
-        showRelocateModal={dialogState.showRelocateModal}
-        setShowRelocateModal={dialogState.setShowRelocateModal}
-        showPOInboundModal={dialogState.showPOInboundModal}
-        setShowPOInboundModal={dialogState.setShowPOInboundModal}
-        isCatalogModalOpen={dialogState.isCatalogModalOpen}
-        setIsCatalogModalOpen={dialogState.setIsCatalogModalOpen}
-        showBulkStatusModal={dialogState.showBulkStatusModal}
-        setShowBulkStatusModal={dialogState.setShowBulkStatusModal}
-        modalAssetTarget={dialogState.modalAssetTarget}
-        setModalAssetTarget={dialogState.setModalAssetTarget}
-        selectedAssetIds={selectedAssetIds}
-        onSelectedAssetIdsChange={(ids) => {
-          setSelectedKeys(new Set(ids.map((id) => `asset-${id}`)));
-        }}
-        showIssueModal={dialogState.showIssueModal}
-        setShowIssueModal={dialogState.setShowIssueModal}
-        showAdjustModal={dialogState.showAdjustModal}
-        setShowAdjustModal={dialogState.setShowAdjustModal}
-        activeItemTarget={dialogState.activeItemTarget}
-        setActiveItemTarget={dialogState.setActiveItemTarget}
-        onRefresh={loadData}
-      />
+      {modalsHost}
     </div>
   );
 };

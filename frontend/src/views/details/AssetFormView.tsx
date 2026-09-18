@@ -4,8 +4,8 @@ import { Asset, Location, Category } from '../../types';
 import { api } from '../../lib/api';
 import { categoryApi } from '../../lib/categoryApi';
 import { ViewHeaderBreadcrumbs } from '../../components/common/ViewHeaderBreadcrumbs';
-import { AssetIdentityFields } from '../../components/asset/AssetIdentityFields';
-import { AssetNetworkSpecsFields } from '../../components/asset/AssetNetworkSpecsFields';
+import { AssetIdentitySection } from '../../components/asset/AssetIdentitySection';
+import { AssetNetworkSpecSection } from '../../components/asset/AssetNetworkSpecSection';
 import { useAuth } from '../../context/AuthContext';
 import { useDepartment } from '../../context/DepartmentContext';
 
@@ -171,7 +171,7 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
           </div>
 
           <div className="text-xs space-y-3">
-            <AssetIdentityFields
+            <AssetIdentitySection
               assetTag={assetTag}
               setAssetTag={setAssetTag}
               serialNumber={serialNumber}
@@ -207,7 +207,7 @@ export const AssetFormView: React.FC<AssetFormViewProps> = ({
           </div>
 
           <div className="text-xs space-y-3">
-            <AssetNetworkSpecsFields
+            <AssetNetworkSpecSection
               primaryIP={primaryIP}
               setPrimaryIP={setPrimaryIP}
               primaryMAC={primaryMAC}

@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Asset, Location } from '../types';
 import { request } from '../lib/api';
-import { MapPin, AlertCircle, ArrowRightLeft, Search, CheckSquare, Square } from 'lucide-react';
+import { MapPin, AlertCircle, ArrowRightLeft } from 'lucide-react';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
+import { RelocateAssetSelector } from './RelocateAssetSelector';
 import { useI18n } from '../i18n/useI18n';
 
 interface RelocateAssetModalProps {
@@ -200,78 +201,16 @@ export const RelocateAssetModal: React.FC<RelocateAssetModalProps> = ({
         </div>
 
         {/* Asset Multi-Selection Box */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider text-[10px]">
-              Select Assets to Place ({selectedAssetIds.length}/{availableAssets.length})
-            </label>
-            <div className="flex items-center space-x-2 text-[11px]">
-              <button
-                type="button"
-                onClick={selectAllFiltered}
-                className="text-sky-400 hover:underline font-semibold"
-              >
-                Select Filtered
-              </button>
-              <span className="text-slate-600">|</span>
-              <button
-                type="button"
-                onClick={clearSelection}
-                className="text-slate-400 hover:text-foreground font-semibold"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-
-          <div className="relative mb-2">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-400" />
-            <input
-              type="text"
-              value={assetSearch}
-              onChange={(e) => setAssetSearch(e.target.value)}
-              placeholder={t('assets.searchDevicePlaceholder')}
-              className="w-full bg-surface border border-border rounded-lg pl-8 pr-3 py-1.5 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-sky-500 transition"
-            />
-          </div>
-
-          {/* Scrollable Asset List */}
-          <div className="max-h-[160px] overflow-y-auto border border-border rounded-xl divide-y divide-border bg-surface custom-scrollbar">
-            {filteredAssets.length === 0 ? (
-              <div className="p-4 text-center text-slate-400 text-xs">No assets match your search.</div>
-            ) : (
-              filteredAssets.map((asset) => {
-                const isSelected = selectedAssetIds.includes(asset.id);
-                return (
-                  <div
-                    key={asset.id}
-                    onClick={() => toggleSelectAsset(asset.id)}
-                    className={`flex items-center justify-between p-2.5 cursor-pointer text-xs transition ${
-                      isSelected ? 'bg-sky-500/10 text-sky-300' : 'hover:bg-surface-elevated text-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center space-x-2.5 truncate">
-                      {isSelected ? (
-                        <CheckSquare className="w-4 h-4 text-sky-400 shrink-0" />
-                      ) : (
-                        <Square className="w-4 h-4 text-slate-500 shrink-0" />
-                      )}
-                      <div className="truncate">
-                        <span className="font-mono font-bold block truncate">{asset.asset_tag}</span>
-                        <span className="text-[10px] text-slate-400 block truncate">
-                          {asset.manufacturer} {asset.model_name} • SN: {asset.serial_number}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-surface-elevated border border-border shrink-0 ml-2">
-                      {asset.status}
-                    </span>
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
+        <RelocateAssetSelector
+          selectedAssetIds={selectedAssetIds}
+          totalAvailableCount={availableAssets.length}
+          filteredAssets={filteredAssets}
+          assetSearch={assetSearch}
+          onSearchChange={setAssetSearch}
+          onToggleAsset={toggleSelectAsset}
+          onSelectAllFiltered={selectAllFiltered}
+          onClearSelection={clearSelection}
+        />
 
         {/* Reason / Notes */}
         <div>

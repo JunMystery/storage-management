@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Asset, Item, Location } from '../../types';
+import { Location } from '../../types';
 import { api, request } from '../../lib/api';
 import { useAppNavigation } from '../../context/NavigationContext';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
@@ -12,12 +12,14 @@ import { TransferPrintModal } from '../../components/logistics/TransferPrintModa
 import { audioAlert } from '../../lib/audioAlert';
 import { useI18n } from '../../i18n/useI18n';
 import { flattenLocations } from '../../lib/locationFlattener';
+import { buildDispatchCatalog, useDispatchStagedItems } from './DispatchItemRow';
+import { executeBatchTransfer } from './DispatchTransferExecutor';
 
 export const DispatchTransferView: React.FC = () => {
   const { t } = useI18n();
   const { navigateToView } = useAppNavigation();
+
   const [catalog, setCatalog] = useState<TransferRow[]>([]);
-  const [stagedItems, setStagedItems] = useState<TransferRow[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -26,16 +28,40 @@ export const DispatchTransferView: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const {
+    stagedItems,
+    handleStageItem,
+    toggleSelect,
+    handleSelectAll,
+    handleApplyBulkDestination,
+    updateDestination,
+    updateQty,
+    handleRemoveRow,
+    updateSerials,
+    handleClearStaged,
+    selectedRows,
+    selectedCount,
+  } = useDispatchStagedItems(soundEnabled);
+
   // Missing Barcode & Disambiguation State
   const [missingCode, setMissingCode] = useState<string | null>(null);
-  const [collisionState, setCollisionState] = useState<{ isOpen: boolean; searchCode: string; candidates: TransferRow[] }>({
+  const [collisionState, setCollisionState] = useState<{
+    isOpen: boolean;
+    searchCode: string;
+    candidates: TransferRow[];
+  }>({
     isOpen: false,
     searchCode: '',
     candidates: [],
   });
 
   // Printable Document Modal State
-  const [printDoc, setPrintDoc] = useState<{ isOpen: boolean; transferNumber: string; xmlContent: string; printHtml: string }>({
+  const [printDoc, setPrintDoc] = useState<{
+    isOpen: boolean;
+    transferNumber: string;
+    xmlContent: string;
+    printHtml: string;
+  }>({
     isOpen: false,
     transferNumber: '',
     xmlContent: '',
@@ -54,46 +80,7 @@ export const DispatchTransferView: React.FC = () => {
 
         const flatLocs = flattenLocations(locTree || []);
         setLocations(flatLocs);
-
-        const rows: TransferRow[] = [];
-
-        if (assets && assets.length > 0) {
-          assets.forEach((a: Asset) => {
-            rows.push({
-              id: a.id,
-              entityId: a.id,
-              type: 'asset',
-              identifier: a.asset_tag,
-              name: `${a.manufacturer || ''} ${a.model_name || 'Hardware Asset'}`.trim(),
-              originLocation: a.location_id || t('transactions.origin'),
-              availableStock: 1,
-              unit: 'unit',
-              selected: true,
-              transferQty: 1,
-              destinationLocationId: flatLocs[0]?.id || '',
-            });
-          });
-        }
-
-        if (itemsRes && itemsRes.length > 0) {
-          itemsRes.forEach((i: Item) => {
-            rows.push({
-              id: i.id,
-              entityId: i.id,
-              type: 'consumable',
-              identifier: i.sku,
-              name: i.name,
-              originLocation: t('transactions.origin'),
-              availableStock: i.total_on_hand || 100,
-              unit: i.unit_of_measure || 'units',
-              selected: true,
-              transferQty: 1,
-              destinationLocationId: flatLocs[1]?.id || flatLocs[0]?.id || '',
-            });
-          });
-        }
-
-        setCatalog(rows);
+        setCatalog(buildDispatchCatalog(assets, itemsRes, flatLocs, t('transactions.origin')));
       } catch (err) {
         console.error('Failed to load dispatch catalog:', err);
       } finally {
@@ -102,20 +89,12 @@ export const DispatchTransferView: React.FC = () => {
     };
 
     fetchData();
-  }, []);
-
-  const handleStageItem = (item: TransferRow) => {
-    if (soundEnabled) {
-      audioAlert.playSuccess();
-    }
-    setStagedItems((prev) => [item, ...prev]);
-  };
+  }, [t]);
 
   const handleScanNotFound = (code: string) => {
     if (soundEnabled) {
       audioAlert.playError();
     }
-    // Visual red border flash on scanner failure
     setIsRedFlashing(true);
     setTimeout(() => setIsRedFlashing(false), 800);
     setMissingCode(code);
@@ -129,55 +108,6 @@ export const DispatchTransferView: React.FC = () => {
     });
   };
 
-  const toggleSelect = (id: string) => {
-    setStagedItems((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, selected: !row.selected } : row))
-    );
-  };
-
-  const handleSelectAll = (select: boolean) => {
-    setStagedItems((prev) => prev.map((row) => ({ ...row, selected: select })));
-  };
-
-  const handleApplyBulkDestination = (destId: string) => {
-    setStagedItems((prev) =>
-      prev.map((row) => (row.selected ? { ...row, destinationLocationId: destId } : row))
-    );
-  };
-
-  const updateDestination = (id: string, locId: string) => {
-    setStagedItems((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, destinationLocationId: locId } : row))
-    );
-  };
-
-  const updateQty = (id: string, qty: number) => {
-    setStagedItems((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const validQty = Math.max(1, Math.min(qty, row.availableStock || 99999));
-        return { ...row, transferQty: validQty };
-      })
-    );
-  };
-
-  const handleRemoveRow = (id: string) => {
-    setStagedItems((prev) => prev.filter((r) => r.id !== id));
-  };
-
-  const updateSerials = (id: string, serials: string[]) => {
-    setStagedItems((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, serial_numbers: serials } : row))
-    );
-  };
-
-  const handleClearStaged = () => {
-    setStagedItems([]);
-  };
-
-  const selectedRows = stagedItems.filter((i) => i.selected);
-  const selectedCount = selectedRows.length;
-
   const handleExecuteTransfer = async () => {
     if (selectedRows.length === 0) return;
 
@@ -186,31 +116,21 @@ export const DispatchTransferView: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      // Execute as a single atomic batch relocation under one transaction ID
-      const res = await api.batchTransfer({
-        items: selectedRows.map((r) => ({
-          entity_type: r.type,
-          entity_id: r.entityId || r.id,
-          dest_location_id: r.destinationLocationId || locations[0]?.id || '',
-          quantity: r.type === 'asset' ? 1 : r.transferQty,
-          serial_numbers: r.type === 'consumable' && r.serial_numbers && r.serial_numbers.length > 0 ? r.serial_numbers : undefined,
-        })),
-        reason: t('transactions.relocation'),
-      });
+      const res = await executeBatchTransfer(selectedRows, locations, t('transactions.relocation'));
 
       if (soundEnabled) {
         audioAlert.playSuccess();
       }
 
-      setSuccessMessage(t('transactions.batchTransferCommitted', { count: res.total_items, code: res.reference_ticket }));
+      setSuccessMessage(t('transactions.batchTransferCommitted', { count: res.totalItems, code: res.referenceTicket }));
 
-      if (res.requires_dispatch_note && res.transfer_id) {
-        try {
-          const docData = await request<{ xml_content: string; print_html: string }>(`/api/v1/transfers/${res.transfer_id}/document`);
-          setPrintDoc({ isOpen: true, transferNumber: res.reference_ticket, xmlContent: docData.xml_content, printHtml: docData.print_html });
-        } catch {
-          setTimeout(() => navigateToView('transactions'), 1500);
-        }
+      if (res.requiresDispatchNote && res.xmlContent && res.printHtml) {
+        setPrintDoc({
+          isOpen: true,
+          transferNumber: res.referenceTicket,
+          xmlContent: res.xmlContent,
+          printHtml: res.printHtml,
+        });
       } else {
         setTimeout(() => navigateToView('transactions'), 1500);
       }

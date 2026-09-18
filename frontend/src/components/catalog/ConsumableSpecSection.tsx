@@ -3,7 +3,7 @@ import { ComboBox } from '../common/ComboBox';
 import { UOM_OPTIONS } from './catalogConstants';
 import { useI18n } from '../../i18n/useI18n';
 
-export interface ConsumableFieldsProps {
+export interface ConsumableSpecSectionProps {
   unitOfMeasure: string;
   setUnitOfMeasure: (val: string) => void;
   minStockAlert: number;
@@ -12,7 +12,7 @@ export interface ConsumableFieldsProps {
   setMaxStockLevel: (val: number) => void;
 }
 
-export const ConsumableFields: React.FC<ConsumableFieldsProps> = ({
+export const ConsumableSpecSection: React.FC<ConsumableSpecSectionProps> = ({
   unitOfMeasure,
   setUnitOfMeasure,
   minStockAlert,

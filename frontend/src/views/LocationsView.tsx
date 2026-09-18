@@ -1,13 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Location, Asset } from '../types';
 import { request, api } from '../lib/api';
-import { RackElevation } from '../components/RackElevation';
-import { LocationAssetsTable } from '../components/LocationAssetsTable';
 import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
 import { LocationModalsHost } from '../components/location/LocationModalsHost';
-import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
-import { RoomAisleMatrix } from '../components/location/RoomAisleMatrix';
+import { LocationTreePanel } from './LocationTreePanel';
 import { dialog } from '../context/DialogContext';
 import { useI18n } from '../i18n/useI18n';
 import { useAuth } from '../context/AuthContext';
@@ -55,8 +52,7 @@ export const LocationsView: React.FC = () => {
         request<Location[]>('/api/v1/locations/tree'),
         request<Asset[]>('/api/v1/assets'),
       ]);
-      const locList = locsRes || [];
-      setLocations(locList);
+      setLocations(locsRes || []);
       setAllAssets(assetsRes || []);
     } catch (err) {
       console.error('Failed to load locations & assets:', err);
@@ -104,15 +100,10 @@ export const LocationsView: React.FC = () => {
 
   const handleDeleteLocation = async (e: React.MouseEvent | null, loc: Location) => {
     if (e) e.stopPropagation();
-    const ok = await dialog.confirm(t('locations.deleteConfirmPrompt', { name: loc.name }), 'danger');
-    if (!ok) {
-      return;
-    }
+    if (!await dialog.confirm(t('locations.deleteConfirmPrompt', { name: loc.name }), 'danger')) return;
     try {
       await api.deleteLocation(loc.id);
-      if (selectedLocation?.id === loc.id) {
-        setSelectedLocation(null);
-      }
+      if (selectedLocation?.id === loc.id) setSelectedLocation(null);
       loadData();
     } catch (err: any) {
       dialog.alert(err.message || t('locations.deleteError'), 'error');
@@ -149,13 +140,27 @@ export const LocationsView: React.FC = () => {
   const openMountZeroU = (side: 'left' | 'right') => {
     const faceKey = side === 'left' ? 'zero_u_left' : 'zero_u_right';
     const existing = rackAssets.filter((a) => a.rack_face === faceKey);
-    const nextSlot = existing.length + 1;
-    openMountSlot(nextSlot, undefined, undefined, faceKey, 'mount');
+    openMountSlot(existing.length + 1, undefined, undefined, faceKey, 'mount');
   };
 
   const openRelocate = (asset?: Asset) => {
     setRelocateAssetTarget(asset || null);
     setShowRelocateModal(true);
+  };
+
+  const handleRackMutationSuccess = () => {
+    if (selectedLocation?.location_type === 'rack') {
+      loadRackElevation(selectedLocation.id);
+    }
+    loadData();
+  };
+
+  const handleCloseMountModal = () => {
+    setShowMountModal(false);
+    setMountAssetTarget(null);
+    setTargetRackForMount(null);
+    setMountFace('front');
+    setMountMode('mount');
   };
 
   return (
@@ -170,58 +175,27 @@ export const LocationsView: React.FC = () => {
         onDeleteLocation={isAdmin ? handleDeleteLocation : undefined}
       />
 
-      <div className="lg:col-span-2 h-full flex flex-col min-w-0">
-        {selectedLocation?.location_type === 'rack' ? (
-          <RackElevation
-            rack={selectedLocation}
-            assets={rackAssets}
-            onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onMountSlot={canOperate ? (u) => openMountSlot(u) : undefined}
-            onMountZeroU={canOperate ? openMountZeroU : undefined}
-            onOpenShiftModal={canOperate ? (asset) => openShiftModal(asset) : undefined}
-            onRefresh={() => {
-              if (selectedLocation?.id) loadRackElevation(selectedLocation.id);
-              loadData();
-            }}
-          />
-        ) : selectedLocation?.location_type === 'room' ? (
-          <RoomAisleMatrix
-            room={selectedLocation}
-            racks={locations.filter(
-              (l) =>
-                l.location_type === 'rack' &&
-                (l.parent_id === selectedLocation.id || l.id_path?.includes(selectedLocation.id))
-            )}
-            allAssets={allAssets}
-            onSelectRack={(rack) => setSelectedLocation(rack)}
-            onOpenAddRack={canManage ? (roomId) => openAddModal(roomId) : undefined}
-          />
-        ) : selectedLocation ? (
-          <LocationAssetsTable
-            location={selectedLocation}
-            childLocations={childLocations}
-            allLocations={locations}
-            allAssets={allAssets}
-            onSelectLocation={(loc) => setSelectedLocation(loc)}
-            onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onOpenRelocate={canOperate ? (asset) => openRelocate(asset) : undefined}
-            onOpenMount={canOperate ? (asset, rack) => openMountSlot(1, asset, rack) : undefined}
-            onEditLocation={canManage ? () => openEditModal(null, selectedLocation) : undefined}
-            onDeleteLocation={isAdmin ? () => handleDeleteLocation(null, selectedLocation) : undefined}
-            onRefresh={loadData}
-          />
-        ) : (
-          <LocationLandingOverview
-            locations={locations}
-            allAssets={allAssets}
-            onSelectLocation={(loc) => setSelectedLocation(loc)}
-            onSelectAsset={(asset) => setSelectedAsset(asset)}
-            onOpenAddModal={canManage ? openAddModal : undefined}
-            onOpenMount={canOperate ? (asset, rack) => openMountSlot(1, asset, rack) : undefined}
-            onOpenRelocate={canOperate ? (asset) => openRelocate(asset) : undefined}
-          />
-        )}
-      </div>
+      <LocationTreePanel
+        selectedLocation={selectedLocation}
+        locations={locations}
+        allAssets={allAssets}
+        rackAssets={rackAssets}
+        childLocations={childLocations}
+        canManage={canManage}
+        canOperate={canOperate}
+        isAdmin={isAdmin}
+        onSelectLocation={(loc) => setSelectedLocation(loc)}
+        onSelectAsset={(asset) => setSelectedAsset(asset)}
+        onMountSlot={openMountSlot}
+        onMountZeroU={openMountZeroU}
+        onOpenShiftModal={openShiftModal}
+        onOpenRelocate={openRelocate}
+        onOpenAddModal={openAddModal}
+        onOpenEditModal={openEditModal}
+        onDeleteLocation={handleDeleteLocation}
+        loadRackElevation={loadRackElevation}
+        loadData={loadData}
+      />
 
       <AssetDetailDrawer
         asset={selectedAsset}
@@ -245,44 +219,17 @@ export const LocationsView: React.FC = () => {
         mountSlot={mountSlot}
         mountFace={mountFace}
         mountMode={mountMode}
-        onCloseMountModal={() => {
-          setShowMountModal(false);
-          setMountAssetTarget(null);
-          setTargetRackForMount(null);
-          setMountFace('front');
-          setMountMode('mount');
-        }}
-        onMountSuccess={() => {
-          if (selectedLocation?.location_type === 'rack') {
-            loadRackElevation(selectedLocation.id);
-          }
-          loadData();
-        }}
+        onCloseMountModal={handleCloseMountModal}
+        onMountSuccess={handleRackMutationSuccess}
         showRelocateModal={showRelocateModal}
         relocateAssetTarget={relocateAssetTarget}
-        onCloseRelocateModal={() => {
-          setShowRelocateModal(false);
-          setRelocateAssetTarget(null);
-        }}
-        onRelocateSuccess={() => {
-          if (selectedLocation?.location_type === 'rack') {
-            loadRackElevation(selectedLocation.id);
-          }
-          loadData();
-        }}
+        onCloseRelocateModal={() => { setShowRelocateModal(false); setRelocateAssetTarget(null); }}
+        onRelocateSuccess={handleRackMutationSuccess}
         showShiftModal={showShiftModal}
         shiftAssetTarget={shiftAssetTarget}
         rackAssets={rackAssets}
-        onCloseShiftModal={() => {
-          setShowShiftModal(false);
-          setShiftAssetTarget(null);
-        }}
-        onShiftSuccess={() => {
-          if (selectedLocation?.location_type === 'rack') {
-            loadRackElevation(selectedLocation.id);
-          }
-          loadData();
-        }}
+        onCloseShiftModal={() => { setShowShiftModal(false); setShiftAssetTarget(null); }}
+        onShiftSuccess={handleRackMutationSuccess}
       />
     </div>
   );

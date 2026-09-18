@@ -3,10 +3,10 @@ import { Lock, Info, Server, Package } from 'lucide-react';
 import { Item } from '../../types';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
-import { CategoryAttributeFields } from './CategoryAttributeFields';
+import { CategoryAttributeSection } from './CategoryAttributeSection';
 import { useI18n } from '../../i18n/useI18n';
-import { HardwareModelFields } from './HardwareModelFields';
-import { ConsumableFields } from './ConsumableFields';
+import { HardwareModelSpecSection } from './HardwareModelSpecSection';
+import { ConsumableSpecSection } from './ConsumableSpecSection';
 
 export interface EditCatalogItemModalProps {
   isOpen: boolean;
@@ -177,7 +177,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
             />
           </div>
 
-          <CategoryAttributeFields
+          <CategoryAttributeSection
             selectedCategoryId={categoryId}
             onCategoryChange={(catId, catPath) => {
               setCategoryId(catId);
@@ -193,7 +193,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
 
         {/* Dynamic Context Fields */}
         {isSerialized ? (
-          <HardwareModelFields
+          <HardwareModelSpecSection
             manufacturer={manufacturer}
             setManufacturer={setManufacturer}
             modelName={modelName}
@@ -211,7 +211,7 @@ export const EditCatalogItemModal: React.FC<EditCatalogItemModalProps> = ({
             presetFields={categoryPresets}
           />
         ) : (
-          <ConsumableFields
+          <ConsumableSpecSection
             unitOfMeasure={unitOfMeasure}
             setUnitOfMeasure={setUnitOfMeasure}
             minStockAlert={minStockAlert}

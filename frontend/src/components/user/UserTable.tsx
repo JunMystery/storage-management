@@ -4,7 +4,7 @@ import { Edit3, Trash2, Shield, Key, Smartphone } from 'lucide-react';
 import { Pagination } from '../common/Pagination';
 import { TableSkeleton } from '../common/TableSkeleton';
 import { TableEmptyState } from '../common/TableEmptyState';
-import { AVAILABLE_VIEWS } from '../UserModals';
+import { AVAILABLE_VIEWS } from './constants';
 import { useI18n } from '../../i18n/useI18n';
 
 interface UserTableProps {

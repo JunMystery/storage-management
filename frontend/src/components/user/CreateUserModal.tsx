@@ -3,7 +3,7 @@ import { AlertCircle, UserPlus } from 'lucide-react';
 import { User, Role } from '../../types';
 import { request } from '../../lib/api';
 import { Modal } from '../common/Modal';
-import { AVAILABLE_VIEWS } from '../UserModals';
+import { AVAILABLE_VIEWS } from './constants';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';

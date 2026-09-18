@@ -2,7 +2,7 @@ import React from 'react';
 import { DynamicSpecsEditor, PresetFieldItem } from '../common/DynamicSpecsEditor';
 import { useI18n } from '../../i18n/useI18n';
 
-interface AssetNetworkSpecsFieldsProps {
+export interface AssetNetworkSpecSectionProps {
   primaryIP: string;
   setPrimaryIP: (v: string) => void;
   primaryMAC: string;
@@ -17,7 +17,7 @@ interface AssetNetworkSpecsFieldsProps {
   readOnlySpecs?: boolean;
 }
 
-export const AssetNetworkSpecsFields: React.FC<AssetNetworkSpecsFieldsProps> = ({
+export const AssetNetworkSpecSection: React.FC<AssetNetworkSpecSectionProps> = ({
   primaryIP,
   setPrimaryIP,
   primaryMAC,

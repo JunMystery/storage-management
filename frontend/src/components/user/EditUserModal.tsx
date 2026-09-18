@@ -4,10 +4,10 @@ import { User, Role, PermissionGroup } from '../../types';
 import { request } from '../../lib/api';
 import { getPermissionsCatalog } from '../../lib/api_users';
 import { Modal } from '../common/Modal';
-import { AVAILABLE_VIEWS } from '../UserModals';
+import { AVAILABLE_VIEWS } from './constants';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
 import { UserGranularPermissionsEditor } from './UserGranularPermissionsEditor';
-import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { EditUserFormPanel } from './EditUserFormPanel';
 import { useI18n } from '../../i18n/useI18n';
 import { dialog } from '../../context/DialogContext';
 
@@ -17,18 +17,6 @@ interface EditUserModalProps {
   onClose: () => void;
   onSuccess: () => void;
 }
-
-const ROLE_OPTIONS: ComboBoxOption[] = [
-  { value: 'admin', label: 'Administrator', sublabel: 'Full Access' },
-  { value: 'manager', label: 'Manager', sublabel: 'Approve & Audit' },
-  { value: 'operator', label: 'Operator', sublabel: 'Operations' },
-  { value: 'viewer', label: 'Viewer', sublabel: 'Read-Only' },
-];
-
-const STATUS_OPTIONS: ComboBoxOption[] = [
-  { value: 'true', label: 'Active Account', sublabel: 'Allowed to Login' },
-  { value: 'false', label: 'Disabled / Revoked', sublabel: 'Access Blocked' },
-];
 
 export const EditUserModal: React.FC<EditUserModalProps> = ({ isOpen, user, onClose, onSuccess }) => {
   const { t } = useI18n();
@@ -178,51 +166,16 @@ const getRolePresetPerms = (r: Role, all: string[]): string[] => {
         )}
 
         {/* Basic Information */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
-            <input
-              type="text"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address *</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
-            <ComboBox
-              options={ROLE_OPTIONS}
-              value={role}
-              onChange={(v) => handleRoleChange(v as Role)}
-              placeholder={t('users.selectRole')}
-              searchPlaceholder={t('users.searchRole')}
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.accountStatus')}</label>
-            <ComboBox
-              options={STATUS_OPTIONS}
-              value={String(isActive)}
-              onChange={(v) => setIsActive(v === 'true')}
-              placeholder={t('users.accountStatus')}
-              searchPlaceholder={t('users.searchStatus')}
-            />
-          </div>
-        </div>
+        <EditUserFormPanel
+          fullName={fullName}
+          onFullNameChange={setFullName}
+          email={email}
+          onEmailChange={setEmail}
+          role={role}
+          onRoleChange={handleRoleChange}
+          isActive={isActive}
+          onIsActiveChange={setIsActive}
+        />
 
         {/* Tab Navigation for Access Control */}
         <div className="pt-2 border-t border-border">

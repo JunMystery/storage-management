@@ -5,7 +5,7 @@ import { useI18n } from '../../../i18n/useI18n';
 import { ComboBox, ComboBoxOption } from '../../../components/common/ComboBox';
 import { DialogPortal } from '../../../components/common/Modal';
 import { X, UploadCloud, Link as LinkIcon, Loader2, AlertCircle, FileText } from 'lucide-react';
-import { POInvoiceUploadFormFields } from './POInvoiceUploadFormFields';
+import { POInvoiceUploadFormSection } from './POInvoiceUploadFormSection';
 
 interface POInvoiceUploadModalProps {
   isOpen: boolean;
@@ -176,7 +176,7 @@ export const POInvoiceUploadModal: React.FC<POInvoiceUploadModalProps> = ({
           )}
 
           {mode === 'upload' ? (
-            <POInvoiceUploadFormFields
+            <POInvoiceUploadFormSection
               file={file}
               setFile={setFile}
               invoiceNumber={invoiceNumber}

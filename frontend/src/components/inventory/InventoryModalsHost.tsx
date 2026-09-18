@@ -1,6 +1,6 @@
 import React from 'react';
 import { Item, Location, Category } from '../../types';
-import { AdjustStockModal } from '../InventoryModals';
+import { AdjustStockModal } from './AdjustStockModal';
 import { IssueConsumableModal } from './IssueConsumableModal';
 import { BatchConsumableModal } from './BatchConsumableModal';
 import {

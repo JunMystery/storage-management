@@ -76,7 +76,9 @@ export interface AssetsTranslations {
   serialNumberRequired: string;
   manufacturerRequired: string;
   modelRequired: string;
+  primaryIp: string;
   primaryMac: string;
+  currentLocation: string;
   mgmtIp: string;
   mgmtMac: string;
   hardwareSpecs: string;

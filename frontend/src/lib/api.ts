@@ -1,7 +1,11 @@
 import { ApiResponse } from '../types';
 import { createOrdersApi } from './ordersApi';
+import { createAuditApi } from './api/auditApi';
+import { createDocumentApi } from './api/documentApi';
 
 export * from './ordersApi';
+export * from './api/auditApi';
+export * from './api/documentApi';
 
 let inMemoryToken: string | null = null;
 
@@ -53,56 +57,13 @@ export async function request<T>(endpoint: string, options: RequestInit = {}): P
 }
 
 const ordersApi = createOrdersApi(request, getAccessToken);
+const auditApi = createAuditApi(request);
+const documentApi = createDocumentApi(request);
 
 export const api = {
   ...ordersApi,
-
-  // Cycle Counts & Audits
-  listAudits: (status?: string) => {
-    const qs = status ? `?status=${status}` : '';
-    return request<import('../types').CycleCount[]>(`/api/v1/audits${qs}`);
-  },
-  getAudit: (id: string) => request<import('../types').CycleCount>(`/api/v1/audits/${id}`),
-  startAudit: (input: { target_location_id?: string; scope_type?: string; scope_category_id?: string; is_blind?: boolean; notes?: string; assigned_user_ids?: string[] }) =>
-    request<import('../types').CycleCount>('/api/v1/audits', {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-  assignAuditUsers: (auditId: string, userIds: string[]) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/assignees`, {
-      method: 'PUT',
-      body: JSON.stringify({ user_ids: userIds }),
-    }),
-  deleteAudit: (id: string) =>
-
-    request<{ message: string }>(`/api/v1/audits/${id}`, { method: 'DELETE' }),
-  recordAuditScan: (auditId: string, barcode: string, locationId?: string, notes?: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/scan`, {
-      method: 'POST',
-      body: JSON.stringify({ barcode, location_id: locationId, notes: notes || '' }),
-    }),
-  updateAuditItem: (auditId: string, itemId: string, countedQty: number, notes?: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/items/${itemId}`, {
-      method: 'PUT',
-      body: JSON.stringify({ counted_qty: countedQty, notes: notes || '' }),
-    }),
-  deleteAuditItem: (auditId: string, itemId: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/items/${itemId}`, {
-      method: 'DELETE',
-    }),
-  startReconcileAudit: (auditId: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/start-reconcile`, {
-      method: 'POST',
-    }),
-  reopenAudit: (auditId: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/reopen`, {
-      method: 'POST',
-    }),
-  completeAudit: (auditId: string, notes?: string) =>
-    request<import('../types').CycleCount>(`/api/v1/audits/${auditId}/complete`, {
-      method: 'POST',
-      body: JSON.stringify({ notes: notes || '' }),
-    }),
+  ...auditApi,
+  ...documentApi,
 
   // Locations & Topology
   listLocations: () => request<import('../types').Location[]>('/api/v1/locations'),
@@ -223,11 +184,7 @@ export const api = {
     const qs = params.toString();
     return request<import('../types').DeltaSyncResponse>(`/api/v1/sync/delta${qs ? '?' + qs : ''}`);
   },
-  batchTransfer: (req: import('../types').BatchTransferRequest) =>
-    request<import('../types').BatchTransferResponse>('/api/v1/transfers/batch', {
-      method: 'POST',
-      body: JSON.stringify(req),
-    }),
+
   pullSync: (req: { since?: string; entities?: string[]; limit?: number }) =>
     request<import('../types').DeltaSyncResponse>('/api/v1/sync/pull', {
       method: 'POST',
@@ -272,13 +229,6 @@ export const api = {
   removeDepartmentMember: (id: string, userId: string) =>
     request<{ message: string }>(`/api/v1/departments/${id}/members/${userId}`, { method: 'DELETE' }),
   getMyDepartments: () => request<import('../types').UserDepartment[]>('/api/v1/departments/my'),
-  getPendingDeptTransfers: (deptId?: string) =>
-    request<import('../types').Transfer[]>(`/api/v1/transfers/dept/pending${deptId ? `?dept_id=${deptId}` : ''}`),
-  acceptDeptTransfer: (id: string) =>
-    request<{ message: string }>(`/api/v1/transfers/dept/${id}/accept`, { method: 'POST' }),
-  rejectDeptTransfer: (id: string, reason?: string) =>
-    request<{ message: string }>(`/api/v1/transfers/dept/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) }),
-  getItemSerials: (itemId: string, locationId?: string) =>
-    request<import('../types').Asset[]>(`/api/v1/items/${itemId}/serials${locationId ? `?location_id=${locationId}` : ''}`),
+
 };
 

@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { ArrowDownToLine, AlertCircle } from 'lucide-react';
 import { Order, Location } from '../../types';
 import { api, BatchPOIntakeRequest } from '../../lib/api';
@@ -9,6 +8,7 @@ import { POStagingHeader } from '../../components/logistics/POStagingHeader';
 import { POStagingTable, StagedLineItem } from '../../components/logistics/POStagingTable';
 import { POSerialAllocationModal } from '../../components/logistics/POSerialAllocationModal';
 import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging/stagingDataTransform';
+import { buildStagedLines, POStagingConfirmModal } from './POStagingItemCard';
 
 export const POStagingView: React.FC = () => {
   const { t, formatCurrency } = useI18n();
@@ -79,32 +79,7 @@ export const POStagingView: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (!selectedOrder || !selectedOrder.items) {
-      setStagedLines([]);
-      return;
-    }
-    const lines: StagedLineItem[] = selectedOrder.items.map((it) => {
-      const remaining = Math.max(0, it.quantity_requested - it.quantity_fulfilled);
-      const isSerialized = Boolean(it.is_serialized);
-      const preSerials = (it.serial_numbers || []).slice(it.quantity_fulfilled, it.quantity_requested);
-      const serials = isSerialized
-        ? (preSerials.length === remaining ? preSerials : Array.from({ length: remaining }, (_, i) => preSerials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`))
-        : [];
-      return {
-        orderItemId: it.id,
-        itemId: it.item_id,
-        sku: it.item_sku || it.item_name || 'SKU',
-        name: it.item_name || '',
-        isSerialized,
-        orderedQty: it.quantity_requested,
-        fulfilledQty: it.quantity_fulfilled,
-        receivingQty: remaining,
-        targetLocationId: SYSTEM_STAGING_LOCATION_ID,
-        serials,
-        unitPrice: it.unit_price || 0,
-      };
-    });
-    setStagedLines(lines);
+    setStagedLines(buildStagedLines(selectedOrder));
   }, [selectedOrder]);
 
   const handleUpdateQuantity = (idx: number, qty: number) => {
@@ -112,9 +87,13 @@ export const POStagingView: React.FC = () => {
       const updated = [...prev];
       const target = updated[idx];
       const clamped = Math.max(0, Math.min(target.orderedQty - target.fulfilledQty, qty));
-      const serials = target.isSerialized && target.serials.length !== clamped
-        ? Array.from({ length: clamped }, (_, i) => target.serials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`)
-        : target.serials;
+      const serials =
+        target.isSerialized && target.serials.length !== clamped
+          ? Array.from(
+              { length: clamped },
+              (_, i) => target.serials[i] || `SN-${Date.now().toString().slice(-4)}-${i + 1}`
+            )
+          : target.serials;
       updated[idx] = { ...target, receivingQty: clamped, serials };
       return updated;
     });
@@ -122,7 +101,11 @@ export const POStagingView: React.FC = () => {
 
   const handleSaveSerials = (serials: string[]) => {
     if (activeSerialIndex !== null) {
-      setStagedLines((prev) => prev.map((l, i) => (i === activeSerialIndex ? { ...l, serials, receivingQty: serials.length } : l)));
+      setStagedLines((prev) =>
+        prev.map((l, i) =>
+          i === activeSerialIndex ? { ...l, serials, receivingQty: serials.length } : l
+        )
+      );
       setActiveSerialIndex(null);
     }
   };
@@ -187,7 +170,7 @@ export const POStagingView: React.FC = () => {
           notification.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
         }`}>
           <span>{notification.message}</span>
-          <button onClick={() => setNotification(null)} className="underline ml-4 text-[11px]">{t('common.dismiss')}</button>
+          <button onClick={() => setNotification(null)} className="underline ml-4 text-[11px] cursor-pointer">{t('common.dismiss')}</button>
         </div>
       )}
 
@@ -229,7 +212,7 @@ export const POStagingView: React.FC = () => {
           <button
             onClick={() => setShowConfirmDialog(true)}
             disabled={!!validationError || isSubmitting}
-            className="flex items-center justify-center space-x-2 px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white shadow-lg shadow-emerald-900/30 transition-all"
+            className="flex items-center justify-center space-x-2 px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white shadow-lg shadow-emerald-900/30 transition-all cursor-pointer"
           >
             <ArrowDownToLine className="w-4 h-4" />
             <span>{isSubmitting ? t('common.loading') : t('procurement.finalizeInbound')}</span>
@@ -237,41 +220,16 @@ export const POStagingView: React.FC = () => {
         </div>
       )}
 
-      {/* Confirmation Modal */}
-      {showConfirmDialog && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-fade-in">
-          <div className="bg-surface border border-border rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl space-y-4">
-            <h2 className="text-base font-bold text-foreground flex items-center gap-2">
-              <ArrowDownToLine className="w-5 h-5 text-emerald-400" />
-              <span>{t('procurement.confirmIntakeTitle')}</span>
-            </h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              {t('procurement.confirmIntakePrompt')}
-            </p>
-            <div className="p-3 bg-surface-elevated rounded-xl border border-border/60 text-xs space-y-1">
-              <div>{t('procurement.orderNumber')}: <span className="font-mono font-bold text-foreground">{selectedOrder?.order_number}</span></div>
-              <div>{t('procurement.totalUnits')}: <span className="font-mono font-bold text-emerald-400">{totalReceivingCount}</span></div>
-              <div>{t('procurement.totalCost')}: <span className="font-mono font-bold text-slate-200">{formatCurrency(totalReceivingValue, selectedOrder?.currency || 'USD')}</span></div>
-            </div>
-            <div className="flex justify-end space-x-2 pt-2">
-              <button
-                onClick={() => setShowConfirmDialog(false)}
-                className="px-4 py-2 text-xs font-semibold rounded-lg bg-surface-elevated hover:bg-slate-700 text-slate-300"
-              >
-                {t('common.cancel')}
-              </button>
-              <button
-                onClick={handleConfirmIntake}
-                disabled={isSubmitting}
-                className="px-4 py-2 text-xs font-bold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white shadow"
-              >
-                {isSubmitting ? t('common.loading') : t('common.confirm')}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <POStagingConfirmModal
+        isOpen={showConfirmDialog}
+        onClose={() => setShowConfirmDialog(false)}
+        onConfirm={handleConfirmIntake}
+        isSubmitting={isSubmitting}
+        orderNumber={selectedOrder?.order_number}
+        totalUnits={totalReceivingCount}
+        totalValue={totalReceivingValue}
+        currency={selectedOrder?.currency}
+      />
 
       {/* Serial Numbers Modal */}
       {activeModalLine && (

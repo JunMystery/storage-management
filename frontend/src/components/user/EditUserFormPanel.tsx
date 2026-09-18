@@ -1,0 +1,90 @@
+import React from 'react';
+import { Role } from '../../types';
+import { ComboBox, ComboBoxOption } from '../common/ComboBox';
+import { useI18n } from '../../i18n/useI18n';
+
+export const ROLE_OPTIONS: ComboBoxOption[] = [
+  { value: 'admin', label: 'Administrator', sublabel: 'Full Access' },
+  { value: 'manager', label: 'Manager', sublabel: 'Approve & Audit' },
+  { value: 'operator', label: 'Operator', sublabel: 'Operations' },
+  { value: 'viewer', label: 'Viewer', sublabel: 'Read-Only' },
+];
+
+export const STATUS_OPTIONS: ComboBoxOption[] = [
+  { value: 'true', label: 'Active Account', sublabel: 'Allowed to Login' },
+  { value: 'false', label: 'Disabled / Revoked', sublabel: 'Access Blocked' },
+];
+
+interface EditUserFormPanelProps {
+  fullName: string;
+  onFullNameChange: (val: string) => void;
+  email: string;
+  onEmailChange: (val: string) => void;
+  role: Role;
+  onRoleChange: (val: Role) => void;
+  isActive: boolean;
+  onIsActiveChange: (val: boolean) => void;
+}
+
+export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
+  fullName,
+  onFullNameChange,
+  email,
+  onEmailChange,
+  role,
+  onRoleChange,
+  isActive,
+  onIsActiveChange,
+}) => {
+  const { t } = useI18n();
+
+  return (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
+          <input
+            type="text"
+            value={fullName}
+            onChange={(e) => onFullNameChange(e.target.value)}
+            required
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address *</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            required
+            className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
+          <ComboBox
+            options={ROLE_OPTIONS}
+            value={role}
+            onChange={(v) => onRoleChange(v as Role)}
+            placeholder={t('users.selectRole')}
+            searchPlaceholder={t('users.searchRole')}
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.accountStatus')}</label>
+          <ComboBox
+            options={STATUS_OPTIONS}
+            value={String(isActive)}
+            onChange={(v) => onIsActiveChange(v === 'true')}
+            placeholder={t('users.accountStatus')}
+            searchPlaceholder={t('users.searchStatus')}
+          />
+        </div>
+      </div>
+    </>
+  );
+};
