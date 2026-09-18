@@ -77,5 +77,8 @@ export interface AuditsTranslations {
   auditorsCount: string;
   auditNamePlaceholder: string;
   deleteError: string;
+  snAmbiguousTitle: string;
+  snAmbiguousDesc: string;
+  selectSkuBtn: string;
 }
 

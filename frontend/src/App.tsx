@@ -26,6 +26,7 @@ import { OrderQuickModal } from './components/details/OrderQuickModal';
 import { TransactionQuickModal } from './components/details/TransactionQuickModal';
 import { DepartmentProvider } from './context/DepartmentContext';
 import { DepartmentHeaderSwitcher } from './components/layout/DepartmentHeaderSwitcher';
+import { AuditKioskView } from './views/audit/AuditKioskView';
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -33,6 +34,14 @@ export const AppContent: React.FC = () => {
   const { currentView, navigateToView } = useAppNavigation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const kioskToken = searchParams.get('audit_token') || searchParams.get('token');
+  const isKiosk = window.location.pathname.includes('audit-kiosk') || (!!kioskToken && searchParams.has('token'));
+
+  if (isKiosk && kioskToken) {
+    return <AuditKioskView token={kioskToken} />;
+  }
 
   if (isLoading) {
     return (

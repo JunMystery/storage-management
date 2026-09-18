@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/JunMystery/storage-management/backend/internal/domain"
@@ -18,6 +19,8 @@ func (h *AuditHandler) RecordScan(w http.ResponseWriter, r *http.Request) {
 		LocationID        *string `json:"location_id,omitempty"`
 		ScannedLocationID *string `json:"scanned_location_id,omitempty"`
 		Notes             string  `json:"notes"`
+		AssetID           *string `json:"asset_id,omitempty"`
+		ItemID            *string `json:"item_id,omitempty"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		Error(w, domain.ErrInvalidInput)
@@ -41,8 +44,20 @@ func (h *AuditHandler) RecordScan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	cc, err := h.auditService.RecordScan(r.Context(), id, barcode, locID, req.Notes)
+	cc, err := h.auditService.RecordScan(r.Context(), id, barcode, locID, req.Notes, req.AssetID, req.ItemID)
 	if err != nil {
+		var ambigErr *service.AmbiguousSKUError
+		if errors.As(err, &ambigErr) {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusConflict)
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"error":      "multiple_skus_found",
+				"message":    ambigErr.Error(),
+				"barcode":    ambigErr.Barcode,
+				"candidates": ambigErr.Candidates,
+			})
+			return
+		}
 		Error(w, err)
 		return
 	}

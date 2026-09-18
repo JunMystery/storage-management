@@ -28,6 +28,10 @@ type RouterDependencies struct {
 	VendorService      *service.VendorService
 	PhotoService       *service.PhotoService
 	DepartmentService  *service.DepartmentService
+	DocService         *service.DocumentTemplateService
+	WarrantyService    *service.WarrantyService
+	TmplRepo           domain.DocumentTemplateRepository
+	PresetRepo         domain.DocumentTemplatePresetRepository
 	AllowedOrigins     []string
 }
 
@@ -75,22 +79,21 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 		syncH = NewSyncHandler(deps.SyncService)
 	}
 	var categoryH *CategoryHandler
-	if deps.CategoryService != nil {
-		categoryH = NewCategoryHandler(deps.CategoryService)
-	}
-
+	if deps.CategoryService != nil { categoryH = NewCategoryHandler(deps.CategoryService) }
 	var vendorH *VendorHandler
-	if deps.VendorService != nil {
-		vendorH = NewVendorHandler(deps.VendorService)
-	}
-
+	if deps.VendorService != nil { vendorH = NewVendorHandler(deps.VendorService) }
 	var photoH *PhotoHandler
-	if deps.PhotoService != nil {
-		photoH = NewPhotoHandler(deps.PhotoService)
-	}
+	if deps.PhotoService != nil { photoH = NewPhotoHandler(deps.PhotoService) }
 	var deptH *DepartmentHandler
-	if deps.DepartmentService != nil {
-		deptH = NewDepartmentHandler(deps.DepartmentService)
+	if deps.DepartmentService != nil { deptH = NewDepartmentHandler(deps.DepartmentService) }
+	var docH *DocumentHandler
+	if deps.DocService != nil && deps.TransferService != nil && deps.WarrantyService != nil {
+		docH = NewDocumentHandler(deps.DocService, deps.TransferService, deps.WarrantyService)
+	}
+	var tmplH *DocumentTemplateHandler
+	if deps.TmplRepo != nil {
+		previewSvc := service.NewDocumentPreviewService(deps.DocService, deps.WarrantyService, deps.TmplRepo)
+		tmplH = NewDocumentTemplateHandler(deps.TmplRepo, deps.PresetRepo, previewSvc)
 	}
 
 	// 3. Health & Static Uploads Endpoint
@@ -144,6 +147,9 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/relocate", assetH.Relocate)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/shift", assetH.Shift)
 				ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/reserve", assetH.Reserve)
+				if docH != nil {
+					ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/warranty", docH.SendAssetToWarranty)
+				}
 				if photoH != nil {
 					ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/photo", photoH.UploadAssetPhoto)
 					ast.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/photo", photoH.DeleteAssetPhoto)
@@ -217,21 +223,8 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				inv.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/", orderH.CreateInvoice)
 			})
 
-			// Cycle Counts & Auditing
-			protected.Route("/audits", func(aud chi.Router) {
-				aud.Get("/", auditH.List)
-				aud.Get("/{id}", auditH.Get)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/", auditH.Start)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}/assignees", auditH.AssignUsers)
-				aud.With(mw.RequireRoles(domain.RoleAdmin)).Delete("/{id}", auditH.Delete)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/scan", auditH.RecordScan)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Put("/{id}/items/{itemId}", auditH.UpdateItem)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Delete("/{id}/items/{itemId}", auditH.DeleteItem)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/{id}/reconcile", auditH.StartReconcile)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/start-reconcile", auditH.StartReconcile)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/reopen", auditH.Reopen)
-				aud.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Post("/{id}/complete", auditH.Complete)
-			})
+			// Cycle Counts & Auditing (Protected & Kiosk)
+			auditH.RegisterRoutes(protected, api, mw)
 
 			// Vendors & Suppliers
 			if vendorH != nil {
@@ -250,6 +243,25 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 				protected.Route("/transfers", func(trf chi.Router) {
 					trf.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Post("/batch", transferH.BatchTransfer)
 					trf.Get("/{id}", transferH.GetByID)
+					if docH != nil {
+						trf.Get("/{id}/document", docH.GetTransferDocument)
+						trf.Get("/{id}/print", docH.GetTransferPrint)
+					}
+				})
+			}
+
+			// Dynamic Document Templates
+			if tmplH != nil {
+				protected.Route("/document-templates", func(dt chi.Router) {
+					dt.Get("/", tmplH.List)
+					dt.Get("/{code}", tmplH.GetByCode)
+					dt.Get("/{code}/presets", tmplH.ListPresets)
+					adm := dt.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager))
+					adm.Put("/{code}", tmplH.UpdateXML)
+					adm.Post("/{code}/preview", tmplH.Preview)
+					adm.Post("/{code}/restore-default", tmplH.RestoreDefault)
+					adm.Post("/{code}/presets/{slot}", tmplH.SavePreset)
+					adm.Delete("/{code}/presets/{slot}", tmplH.DeletePreset)
 				})
 			}
 

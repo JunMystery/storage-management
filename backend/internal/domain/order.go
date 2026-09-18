@@ -155,13 +155,16 @@ type BatchTransferRequest struct {
 }
 
 type BatchTransferResponse struct {
-	TransferID      string   `json:"transfer_id"`
-	ReferenceTicket string   `json:"reference_ticket"`
-	TotalItems      int      `json:"total_items"`
-	AssetCount      int      `json:"asset_count"`
-	ConsumableCount int      `json:"consumable_count"`
-	TargetLocations []string `json:"target_locations"`
-	PerformedBy     string   `json:"performed_by,omitempty"`
+	TransferID           string   `json:"transfer_id"`
+	ReferenceTicket      string   `json:"reference_ticket"`
+	TotalItems           int      `json:"total_items"`
+	AssetCount           int      `json:"asset_count"`
+	ConsumableCount      int      `json:"consumable_count"`
+	TargetLocations      []string `json:"target_locations"`
+	PerformedBy          string   `json:"performed_by,omitempty"`
+	RequiresDispatchNote bool     `json:"requires_dispatch_note"`
+	PrintURL             string   `json:"print_url,omitempty"`
+	XMLURL               string   `json:"xml_url,omitempty"`
 }
 
 type BatchReceiveAssetsRequest struct {

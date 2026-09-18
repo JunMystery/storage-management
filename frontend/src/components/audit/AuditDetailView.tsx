@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Barcode, EyeOff, AlertCircle } from 'lucide-react';
 import { CycleCount, Location, User } from '../../types';
-import { request } from '../../lib/api';
+import { request, getAccessToken } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
 import { useAuth } from '../../context/AuthContext';
 import { dialog } from '../../context/DialogContext';
@@ -9,6 +9,7 @@ import { AuditHeaderBar } from './AuditHeaderBar';
 import { AuditActiveLocationBar } from './AuditActiveLocationBar';
 import { AuditItemsTable } from './AuditItemsTable';
 import { AssignAuditorsModal } from './AssignAuditorsModal';
+import { AuditSkuDisambiguationModal, AuditSkuCandidate } from './AuditSkuDisambiguationModal';
 
 interface AuditDetailViewProps {
   audit: CycleCount;
@@ -39,23 +40,44 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
     audit.target_location_id || (locations.length > 0 ? locations[0].id : '')
   );
 
+  const [disambigCandidates, setDisambigCandidates] = useState<AuditSkuCandidate[]>([]);
+  const [disambigCode, setDisambigCode] = useState<string>('');
+
   const isInProgress = audit.status === 'in_progress' || audit.status === 'draft';
   const isReconciling = audit.status === 'reconciling';
   const isCompleted = audit.status === 'completed';
 
-  const handleScanSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!scanCode.trim()) return;
+  const executeScan = async (code: string, candidate?: AuditSkuCandidate) => {
+    if (!code.trim()) return;
     setIsScanning(true);
     setError(null);
     try {
-      await request(`/api/v1/audits/${audit.id}/scan`, {
+      const authToken = getAccessToken();
+      const res = await fetch(`/api/v1/audits/${audit.id}/scan`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
         body: JSON.stringify({
-          code: scanCode.trim(),
+          code: code.trim(),
           scanned_location_id: activeLocationId || undefined,
+          asset_id: candidate?.asset_id,
+          item_id: candidate?.item_id,
         }),
       });
+
+      const rawJson = await res.json().catch(() => ({}));
+      if (res.status === 409 && rawJson.error === 'multiple_skus_found' && rawJson.candidates?.length > 1) {
+        setDisambigCandidates(rawJson.candidates);
+        setDisambigCode(code.trim());
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error(rawJson.error?.message || rawJson.error || 'Scan error');
+      }
+
       setScanCode('');
       onRefresh();
     } catch (err: any) {
@@ -63,6 +85,16 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
     } finally {
       setIsScanning(false);
     }
+  };
+
+  const handleScanSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    executeScan(scanCode);
+  };
+
+  const handleSelectCandidate = (cand: AuditSkuCandidate) => {
+    setDisambigCandidates([]);
+    executeScan(disambigCode, cand);
   };
 
   const handleUpdateCountedQty = async (itemId: string, countedQty: number) => {
@@ -141,12 +173,7 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
   const misplacedCount = items.filter((i) => i.is_misplaced).length;
 
   const isViewer = user?.role === 'viewer';
-  const canAssign =
-    !isViewer && (
-      isAdmin ||
-      user?.role === 'manager' ||
-      audit.audited_by_user_id === user?.id
-    );
+  const canAssign = !isViewer && (isAdmin || user?.role === 'manager' || audit.audited_by_user_id === user?.id);
 
   return (
     <div className="space-y-4">
@@ -163,7 +190,6 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         onComplete={handleComplete}
         onOpenAssignModal={() => setIsAssignModalOpen(true)}
       />
-
 
       {error && (
         <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center space-x-2">
@@ -248,6 +274,14 @@ export const AuditDetailView: React.FC<AuditDetailViewProps> = ({
         onSuccess={onRefresh}
         audit={audit}
         users={users}
+      />
+
+      <AuditSkuDisambiguationModal
+        isOpen={disambigCandidates.length > 0}
+        onClose={() => setDisambigCandidates([])}
+        serialNumber={disambigCode}
+        candidates={disambigCandidates}
+        onSelectCandidate={handleSelectCandidate}
       />
     </div>
   );

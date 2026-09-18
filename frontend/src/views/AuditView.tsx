@@ -6,6 +6,7 @@ import { searchCollection } from '../lib/searchEngine';
 import { AuditDetailView } from '../components/audit/AuditDetailView';
 import { StartAuditModal } from '../components/audit/StartAuditModal';
 import { AuditSessionsGrid } from '../components/audit/AuditSessionsGrid';
+import { AuditShareLinkModal } from '../components/audit/AuditShareLinkModal';
 import { useI18n } from '../i18n/useI18n';
 import { useAuth } from '../context/AuthContext';
 import { dialog } from '../context/DialogContext';
@@ -31,6 +32,7 @@ export const AuditView: React.FC = () => {
   const [isStartModalOpen, setIsStartModalOpen] = useState<boolean>(false);
   const [selectedAuditId, setSelectedAuditId] = useState<string | null>(null);
   const [activeAuditDetail, setActiveAuditDetail] = useState<CycleCount | null>(null);
+  const [shareAudit, setShareAudit] = useState<CycleCount | null>(null);
 
   const [scopeType, setScopeType] = useState<'all' | 'category' | 'zone' | 'custom'>('all');
   const [scopeCategoryId, setScopeCategoryId] = useState<string>('');
@@ -224,7 +226,16 @@ export const AuditView: React.FC = () => {
         isLoading={isLoading}
         onSelectAudit={(audit) => setSelectedAuditId(audit.id)}
         onDeleteAudit={handleDeleteAudit}
+        onShareAudit={(audit) => setShareAudit(audit)}
         isAdmin={isAdmin}
+      />
+
+      {/* Share Modal */}
+      <AuditShareLinkModal
+        isOpen={!!shareAudit}
+        onClose={() => setShareAudit(null)}
+        cycleCountId={shareAudit?.id || ''}
+        countNumber={shareAudit?.count_number || ''}
       />
 
       {/* Start Modal */}

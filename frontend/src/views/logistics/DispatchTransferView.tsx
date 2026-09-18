@@ -8,6 +8,7 @@ import { DispatchTransferTable, TransferRow } from '../../components/logistics/D
 import { DispatchTransferHeader } from '../../components/logistics/DispatchTransferHeader';
 import { ItemDisambiguationModal } from '../../components/logistics/ItemDisambiguationModal';
 import { ScanNotFoundModal } from '../../components/logistics/ScanNotFoundModal';
+import { TransferPrintModal } from '../../components/logistics/TransferPrintModal';
 import { audioAlert } from '../../lib/audioAlert';
 import { useI18n } from '../../i18n/useI18n';
 import { flattenLocations } from '../../lib/locationFlattener';
@@ -25,18 +26,20 @@ export const DispatchTransferView: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Missing Barcode Modal State
+  // Missing Barcode & Disambiguation State
   const [missingCode, setMissingCode] = useState<string | null>(null);
-
-  // Disambiguation Modal State
-  const [collisionState, setCollisionState] = useState<{
-    isOpen: boolean;
-    searchCode: string;
-    candidates: TransferRow[];
-  }>({
+  const [collisionState, setCollisionState] = useState<{ isOpen: boolean; searchCode: string; candidates: TransferRow[] }>({
     isOpen: false,
     searchCode: '',
     candidates: [],
+  });
+
+  // Printable Document Modal State
+  const [printDoc, setPrintDoc] = useState<{ isOpen: boolean; transferNumber: string; xmlContent: string; printHtml: string }>({
+    isOpen: false,
+    transferNumber: '',
+    xmlContent: '',
+    printHtml: '',
   });
 
   useEffect(() => {
@@ -199,19 +202,21 @@ export const DispatchTransferView: React.FC = () => {
         audioAlert.playSuccess();
       }
 
-      setSuccessMessage(t('transactions.batchTransferCommitted', {
-        count: res.total_items,
-        code: res.reference_ticket,
-      }));
+      setSuccessMessage(t('transactions.batchTransferCommitted', { count: res.total_items, code: res.reference_ticket }));
 
-      setTimeout(() => {
-        navigateToView('transactions');
-      }, 1500);
+      if (res.requires_dispatch_note && res.transfer_id) {
+        try {
+          const docData = await request<{ xml_content: string; print_html: string }>(`/api/v1/transfers/${res.transfer_id}/document`);
+          setPrintDoc({ isOpen: true, transferNumber: res.reference_ticket, xmlContent: docData.xml_content, printHtml: docData.print_html });
+        } catch {
+          setTimeout(() => navigateToView('transactions'), 1500);
+        }
+      } else {
+        setTimeout(() => navigateToView('transactions'), 1500);
+      }
     } catch (err: any) {
       console.error('Transfer execution failed:', err);
-      if (soundEnabled) {
-        audioAlert.playError();
-      }
+      if (soundEnabled) audioAlert.playError();
       setErrorMessage(err?.message || 'Transfer execution failed. Please check item stock or target locations.');
     } finally {
       setIsSubmitting(false);
@@ -284,6 +289,18 @@ export const DispatchTransferView: React.FC = () => {
           onSelectCandidate={handleStageItem}
         />
       )}
+
+      {/* Printable Transfer Document Modal */}
+      <TransferPrintModal
+        isOpen={printDoc.isOpen}
+        onClose={() => {
+          setPrintDoc((prev) => ({ ...prev, isOpen: false }));
+          navigateToView('transactions');
+        }}
+        transferNumber={printDoc.transferNumber}
+        xmlContent={printDoc.xmlContent}
+        printHtml={printDoc.printHtml}
+      />
     </div>
   );
 };

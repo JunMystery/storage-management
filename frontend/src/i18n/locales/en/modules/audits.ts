@@ -79,5 +79,8 @@ export const enAudits: AuditsTranslations = {
   auditorsCount: '{count} Auditors',
   auditNamePlaceholder: 'e.g. Q3 Physical Floor Audit',
   deleteError: 'Failed to delete audit session',
+  snAmbiguousTitle: 'Serial Number SKU Conflict',
+  snAmbiguousDesc: 'Serial number "{sn}" matches multiple distinct SKUs. Please select the SKU you are auditing:',
+  selectSkuBtn: 'Select this SKU',
 };
 

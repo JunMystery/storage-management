@@ -91,5 +91,54 @@ type AuditRepository interface {
 	AssignUsers(ctx context.Context, cycleCountID string, userIDs []string, assignedByUserID string) error
 	GetAssignees(ctx context.Context, cycleCountID string) ([]AuditAssignee, error)
 	GetAssigneesByCycleCountIDs(ctx context.Context, cycleCountIDs []string) (map[string][]AuditAssignee, error)
+	CreateShareToken(ctx context.Context, token *AuditShareToken) error
+	GetShareTokenByHash(ctx context.Context, tokenHash string) (*AuditShareToken, error)
+	ListShareTokens(ctx context.Context, cycleCountID string) ([]AuditShareToken, error)
+	RevokeShareToken(ctx context.Context, tokenID string) error
+	ClaimShareToken(ctx context.Context, tokenID string, claimedByUserID string) error
+	RecordScanLog(ctx context.Context, record *AuditScanRecord) error
+	ListScanRecords(ctx context.Context, cycleCountID string, limit int) ([]AuditScanRecord, error)
+}
+
+type AuditTokenType string
+
+const (
+	AuditTokenTypeBlind         AuditTokenType = "blind"
+	AuditTokenTypeSpecificUser  AuditTokenType = "specific_user"
+	AuditTokenTypeWorkerSublink AuditTokenType = "worker_sublink"
+)
+
+type AuditShareToken struct {
+	ID               string         `json:"id"`
+	CycleCountID     string         `json:"cycle_count_id"`
+	TokenType        AuditTokenType `json:"token_type"`
+	TokenHash        string         `json:"-"`
+	RawToken         string         `json:"raw_token,omitempty"`
+	AssignedUserID   *string        `json:"assigned_user_id,omitempty"`
+	AssignedUserName string         `json:"assigned_user_name,omitempty"`
+	WorkerName       *string        `json:"worker_name,omitempty"`
+	CreatedByUserID  string         `json:"created_by_user_id"`
+	CreatedByName    string         `json:"created_by_name,omitempty"`
+	ClaimedByUserID  *time.Time     `json:"-"`
+	ClaimedUserID    *string        `json:"claimed_by_user_id,omitempty"`
+	ClaimedByName    string         `json:"claimed_by_name,omitempty"`
+	ExpiresAt        time.Time      `json:"expires_at"`
+	RevokedAt        *time.Time     `json:"revoked_at,omitempty"`
+	CreatedAt        time.Time      `json:"created_at"`
+	UpdatedAt        time.Time      `json:"updated_at"`
+}
+
+type AuditScanRecord struct {
+	ID                string    `json:"id"`
+	CycleCountID      string    `json:"cycle_count_id"`
+	CycleCountItemID  *string   `json:"cycle_count_item_id,omitempty"`
+	AssetID           *string   `json:"asset_id,omitempty"`
+	ItemID            *string   `json:"item_id,omitempty"`
+	ScannedByType     string    `json:"scanned_by_type"` // "staff" | "worker"
+	ScannedByName     string    `json:"scanned_by_name"`
+	ScannedLocationID *string   `json:"scanned_location_id,omitempty"`
+	CountedQty        int       `json:"counted_qty"`
+	Barcode           string    `json:"barcode"`
+	CreatedAt         time.Time `json:"created_at"`
 }
 

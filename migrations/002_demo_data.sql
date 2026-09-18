@@ -1,8 +1,15 @@
 -- ============================================================================
 -- 002_DEMO_DATA.SQL
 -- Comprehensive Realistic Datacenter & Warehouse Test Dataset
--- Hanoi (HAN-01) & Saigon (SGN-02) Topology, Racks, Catalog, Assets, Stock, POs, Audits
+-- Hanoi (HAN-01) & Saigon (SGN-02) Topology, Racks, Catalog, Assets, Stock, POs, Audits, Templates, Presets
+-- TACH BIET RO RANG VOI KHUNG DB
 -- ============================================================================
+
+-- 0. DEFAULT DEPARTMENTS SEED
+INSERT OR IGNORE INTO departments (id, code, name, description, is_active) VALUES
+('dept-infra', 'DEPT-INFRA', 'Infrastructure & Cloud Ops', 'Core server compute, virtualization clusters, and SAN storage systems', 1),
+('dept-net', 'DEPT-NET', 'Network Engineering', 'Datacenter fabric, spine-leaf switches, border gateways, and edge connectivity', 1),
+('dept-sec', 'DEPT-SEC', 'Information Security', 'Dedicated HSM appliances, NGFW security clusters, and boundary inspection taps', 1);
 
 -- 1. USERS & OPERATORS
 -- Passwords: admin123, manager123, operator123, auditor123 (argon2id hash)
@@ -149,23 +156,23 @@ INSERT OR IGNORE INTO assets (id, item_id, category_id, asset_tag, serial_number
 ('ast-han-114', 'item-sec-1', 'cat-sec-fw', 'TAG-HAN-10014', 'SN-FG100F-HAN-01', 'BC-AST-10014', 'Fortinet', 'FortiGate 100F', 'firewall', 1, '10.20.0.1', '00:09:0F:1A:2B:3C', '10.20.99.254', '00:09:0F:99:2B:3C', 'loc-rck-a01', 42, 1, 'front', 1, '{"Threat Prevention Throughput":"1 Gbps","Interfaces":"2x 10GE SFP+, 18x GE RJ45, 4x GE SFP"}', 45, 'deployed', 'new', '2025-02-15', 4800.00, '2028-02-15', 'Perimeter Security', 'SecOps Team', 'Primary Datacenter Edge Firewall Cluster Node A');
 
 -- 7. CONSUMABLE BALANCES IN HANOI STAGING DEPOT
-INSERT OR IGNORE INTO consumable_balances (id, item_id, location_id, quantity_on_hand, quantity_reserved) VALUES
+INSERT OR IGNORE INTO consumable_balances (id, item_id, location_id, department_id, quantity_on_hand, quantity_reserved) VALUES
 -- Shelf S1 (Optical Transceivers)
-('bal-101', 'item-c-101', 'loc-sh-01', 52, 0),
-('bal-102', 'item-c-102', 'loc-sh-01', 8, 0),   -- Low stock alert (min: 15)
-('bal-103', 'item-c-103', 'loc-sh-01', 16, 0),
+('bal-101', 'item-c-101', 'loc-sh-01', 'dept-infra', 52, 0),
+('bal-102', 'item-c-102', 'loc-sh-01', 'dept-infra', 8, 0),   -- Low stock alert (min: 15)
+('bal-103', 'item-c-103', 'loc-sh-01', 'dept-infra', 16, 0),
 
 -- Shelf S2 (Storage Drives & Memory)
-('bal-104', 'item-c-106', 'loc-sh-02', 6, 0),   -- Low stock alert (min: 8)
-('bal-105', 'item-c-107', 'loc-sh-02', 24, 0),
+('bal-104', 'item-c-106', 'loc-sh-02', 'dept-infra', 6, 0),   -- Low stock alert (min: 8)
+('bal-105', 'item-c-107', 'loc-sh-02', 'dept-infra', 24, 0),
 
 -- Bin B01 (Cables)
-('bal-106', 'item-c-104', 'loc-bin-01', 90, 0),
-('bal-107', 'item-c-105', 'loc-bin-01', 18, 0),  -- Low stock alert (min: 30)
+('bal-106', 'item-c-104', 'loc-bin-01', 'dept-net', 90, 0),
+('bal-107', 'item-c-105', 'loc-bin-01', 'dept-net', 18, 0),  -- Low stock alert (min: 30)
 
 -- Bin B02 (Power & Mounting)
-('bal-108', 'item-c-108', 'loc-bin-02', 65, 0),
-('bal-109', 'item-c-109', 'loc-bin-02', 12, 0);
+('bal-108', 'item-c-108', 'loc-bin-02', 'dept-infra', 65, 0),
+('bal-109', 'item-c-109', 'loc-bin-02', 'dept-infra', 12, 0);
 
 -- 8. INVOICES & BILLS
 INSERT OR IGNORE INTO invoices (id, invoice_number, invoice_type, entity_name, vendor_id, total_amount, tax_amount, currency, payment_status, issue_date, due_date, paid_date, notes) VALUES
@@ -174,12 +181,12 @@ INSERT OR IGNORE INTO invoices (id, invoice_number, invoice_type, entity_name, v
 ('inv-103', 'INV-CSCO-2025-201', 'vendor_purchase', 'Cisco Systems, Inc.', 'vend-cisco-002', 9000.00, 0.00, 'USD', 'unpaid', '2025-08-20', '2025-09-20', NULL, 'Invoice for 2x Catalyst 9300 access switches');
 
 -- 9. PROCUREMENT ORDERS (Purchase Orders)
-INSERT OR IGNORE INTO orders (id, order_number, order_type, status, currency, invoice_id, created_by_user_id, assigned_user_id, approved_by_user_id, target_location_id, reference_ticket, notes) VALUES
-('po-101', 'PO-2025-001', 'inbound_po', 'completed', 'USD', 'inv-101', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-01', 'Q2 Kubernetes expansion compute nodes procurement'),
-('po-102', 'PO-2025-002', 'inbound_po', 'in_progress', 'USD', 'inv-102', 'usr-mgr-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-02', 'Replenishment of high-speed 25G optics and fiber patch cords'),
-('po-103', 'PO-2025-003', 'inbound_po', 'approved', 'USD', 'inv-103', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-03', 'Access switching refresh order for Row A and DR site'),
-('po-104', 'PO-2025-004', 'inbound_po', 'draft', 'USD', NULL, 'usr-op-1', 'usr-op-1', NULL, 'loc-rm-han-stg', 'PR-2025-04', 'Draft requisition for spare 960GB SATA SSDs and DDR4 RAM modules'),
-('po-105', 'DISP-2025-001', 'outbound_dispatch', 'in_progress', 'USD', NULL, 'usr-op-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-sgn-201', 'DISP-HAN-SGN-01', 'Inter-DC emergency dispatch of transceivers and cables to Saigon DR');
+INSERT OR IGNORE INTO orders (id, order_number, order_type, status, currency, department_id, invoice_id, created_by_user_id, assigned_user_id, approved_by_user_id, target_location_id, reference_ticket, vendor_po_number, notes) VALUES
+('po-101', 'PO-2025-001', 'inbound_po', 'completed', 'USD', 'dept-infra', 'inv-101', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-01', 'VPO-DELL-001', 'Q2 Kubernetes expansion compute nodes procurement'),
+('po-102', 'PO-2025-002', 'inbound_po', 'in_progress', 'USD', 'dept-net', 'inv-102', 'usr-mgr-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-02', 'VPO-FPT-002', 'Replenishment of high-speed 25G optics and fiber patch cords'),
+('po-103', 'PO-2025-003', 'inbound_po', 'approved', 'USD', 'dept-net', 'inv-103', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-han-stg', 'PR-2025-03', 'VPO-CSCO-003', 'Access switching refresh order for Row A and DR site'),
+('po-104', 'PO-2025-004', 'inbound_po', 'draft', 'USD', 'dept-infra', NULL, 'usr-op-1', 'usr-op-1', NULL, 'loc-rm-han-stg', 'PR-2025-04', NULL, 'Draft requisition for spare 960GB SATA SSDs and DDR4 RAM modules'),
+('po-105', 'DISP-2025-001', 'outbound_dispatch', 'in_progress', 'USD', 'dept-net', NULL, 'usr-op-1', 'usr-op-1', 'usr-mgr-1', 'loc-rm-sgn-201', 'DISP-HAN-SGN-01', NULL, 'Inter-DC emergency dispatch of transceivers and cables to Saigon DR');
 
 -- PO Line Items
 INSERT OR IGNORE INTO order_items (id, order_id, item_id, quantity_requested, quantity_fulfilled, unit_price, subtotal, is_serialized, serial_numbers, status) VALUES
@@ -228,9 +235,9 @@ INSERT OR IGNORE INTO cycle_count_items (id, cycle_count_id, asset_id, item_id, 
 ('aui-107', 'aud-102', NULL, 'item-c-102', 'loc-sh-01', 'loc-sh-01', 0, 10, 8, -2, 'discrepancy', 'Missing 2 modules from tray - Physical count discrepancy flagged');
 
 -- 11. TRANSFERS & BATCH RELOCATIONS
-INSERT OR IGNORE INTO transfers (id, transfer_number, source_location_id, dest_location_id, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at) VALUES
-('trf-201', 'RELOC-250820250001', 'loc-rm-han-stg', 'loc-rck-a01', 'completed', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'Mounting primary Kubernetes worker nodes and spine switch into Rack A01', '2025-08-24 09:30:00', '2025-08-24 10:15:00'),
-('trf-202', 'RELOC-250820250002', 'loc-rm-han-stg', 'loc-rck-b01', 'completed', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'Mounting NetApp SAN all-flash array into Rack B01', '2025-08-25 14:00:00', '2025-08-25 14:35:00');
+INSERT OR IGNORE INTO transfers (id, transfer_number, source_location_id, dest_location_id, source_department_id, dest_department_id, transfer_type, status, requested_by_user_id, transferred_by_user_id, approved_by_user_id, reason, created_at, completed_at) VALUES
+('trf-201', 'RELOC-250820250001', 'loc-rm-han-stg', 'loc-rck-a01', 'dept-infra', 'dept-infra', 'intra_dept', 'completed', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'Mounting primary Kubernetes worker nodes and spine switch into Rack A01', '2025-08-24 09:30:00', '2025-08-24 10:15:00'),
+('trf-202', 'RELOC-250820250002', 'loc-rm-han-stg', 'loc-rck-b01', 'dept-infra', 'dept-infra', 'intra_dept', 'completed', 'usr-admin-1', 'usr-op-1', 'usr-mgr-1', 'Mounting NetApp SAN all-flash array into Rack B01', '2025-08-25 14:00:00', '2025-08-25 14:35:00');
 
 INSERT OR IGNORE INTO transfer_items (id, transfer_id, entity_type, asset_id, item_id, source_location_id, dest_location_id, quantity, created_at) VALUES
 ('tfi-201', 'trf-201', 'asset', 'ast-han-101', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 1, '2025-08-24 09:30:00'),
@@ -239,16 +246,16 @@ INSERT OR IGNORE INTO transfer_items (id, transfer_id, entity_type, asset_id, it
 ('tfi-204', 'trf-202', 'asset', 'ast-han-108', NULL, 'loc-rm-han-stg', 'loc-rck-b01', 1, '2025-08-25 14:00:00');
 
 -- 12. MOVEMENT LEDGER (Permanent Audit Trail)
-INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, source_location_id, dest_location_id, quantity, order_id, transfer_id, invoice_id, reference_ticket, performed_by_user_id, notes, timestamp) VALUES
-('led-101', 'inbound', 'ast-han-101', NULL, NULL, 'loc-rm-han-stg', 1, 'po-101', NULL, 'inv-101', 'IN-150820250001', 'usr-op-1', 'Inbound intake of Dell PowerEdge R750 from PO-2025-001', '2025-08-15 10:15:00'),
-('led-102', 'inbound', 'ast-han-102', NULL, NULL, 'loc-rm-han-stg', 1, 'po-101', NULL, 'inv-101', 'IN-150820250002', 'usr-op-1', 'Inbound intake of Dell PowerEdge R750 from PO-2025-001', '2025-08-15 10:15:00'),
-('led-103', 'deployment', 'ast-han-101', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 1, NULL, 'trf-201', NULL, 'RACK-240820250001', 'usr-op-1', 'Mounted TAG-HAN-10001 into Rack A01 (U1-U2)', '2025-08-24 10:00:00'),
-('led-104', 'deployment', 'ast-han-102', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 1, NULL, 'trf-201', NULL, 'RACK-240820250002', 'usr-op-1', 'Mounted TAG-HAN-10002 into Rack A01 (U3-U4)', '2025-08-24 10:15:00'),
-('led-105', 'deployment', 'ast-han-104', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 1, NULL, 'trf-201', NULL, 'RACK-240820250003', 'usr-op-1', 'Installed Arista ToR Switch at Rack A01 (U41)', '2025-08-24 10:30:00'),
-('led-106', 'deployment', 'ast-han-108', NULL, 'loc-rm-han-stg', 'loc-rck-b01', 1, NULL, 'trf-202', NULL, 'RACK-250820250001', 'usr-op-1', 'Mounted NetApp AFF A400 SAN controller into Rack B01 (U1-U4)', '2025-08-25 14:20:00'),
-('led-107', 'inbound', NULL, 'item-c-101', NULL, 'loc-sh-01', 52, 'po-102', NULL, 'inv-102', 'IN-220820250001', 'usr-op-1', 'Received 52x 10G SFP+ modules from PO-2025-002', '2025-08-22 11:10:00'),
-('led-108', 'inbound', NULL, 'item-c-104', NULL, 'loc-bin-01', 90, 'po-102', NULL, 'inv-102', 'IN-220820250002', 'usr-op-1', 'Received 90x LC-LC OM4 fiber patch cords from PO-2025-002', '2025-08-22 11:20:00'),
-('led-109', 'adjustment', NULL, 'item-c-102', 'loc-sh-01', NULL, -2, NULL, NULL, NULL, 'ADJ-250820250001', 'usr-op-1', 'Inventory discrepancy adjustment from audit AUD-HAN-2025-002', '2025-08-25 09:30:00');
+INSERT OR IGNORE INTO movement_ledger (id, movement_type, asset_id, item_id, source_location_id, dest_location_id, source_department_id, dest_department_id, quantity, order_id, transfer_id, invoice_id, reference_ticket, performed_by_user_id, notes, timestamp) VALUES
+('led-101', 'inbound', 'ast-han-101', NULL, NULL, 'loc-rm-han-stg', 'dept-infra', 'dept-infra', 1, 'po-101', NULL, 'inv-101', 'IN-150820250001', 'usr-op-1', 'Inbound intake of Dell PowerEdge R750 from PO-2025-001', '2025-08-15 10:15:00'),
+('led-102', 'inbound', 'ast-han-102', NULL, NULL, 'loc-rm-han-stg', 'dept-infra', 'dept-infra', 1, 'po-101', NULL, 'inv-101', 'IN-150820250002', 'usr-op-1', 'Inbound intake of Dell PowerEdge R750 from PO-2025-001', '2025-08-15 10:15:00'),
+('led-103', 'deployment', 'ast-han-101', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 'dept-infra', 'dept-infra', 1, NULL, 'trf-201', NULL, 'RACK-240820250001', 'usr-op-1', 'Mounted TAG-HAN-10001 into Rack A01 (U1-U2)', '2025-08-24 10:00:00'),
+('led-104', 'deployment', 'ast-han-102', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 'dept-infra', 'dept-infra', 1, NULL, 'trf-201', NULL, 'RACK-240820250002', 'usr-op-1', 'Mounted TAG-HAN-10002 into Rack A01 (U3-U4)', '2025-08-24 10:15:00'),
+('led-105', 'deployment', 'ast-han-104', NULL, 'loc-rm-han-stg', 'loc-rck-a01', 'dept-net', 'dept-net', 1, NULL, 'trf-201', NULL, 'RACK-240820250003', 'usr-op-1', 'Installed Arista ToR Switch at Rack A01 (U41)', '2025-08-24 10:30:00'),
+('led-106', 'deployment', 'ast-han-108', NULL, 'loc-rm-han-stg', 'loc-rck-b01', 'dept-infra', 'dept-infra', 1, NULL, 'trf-202', NULL, 'RACK-250820250001', 'usr-op-1', 'Mounted NetApp AFF A400 SAN controller into Rack B01 (U1-U4)', '2025-08-25 14:20:00'),
+('led-107', 'inbound', NULL, 'item-c-101', NULL, 'loc-sh-01', 'dept-infra', 'dept-infra', 52, 'po-102', NULL, 'inv-102', 'IN-220820250001', 'usr-op-1', 'Received 52x 10G SFP+ modules from PO-2025-002', '2025-08-22 11:10:00'),
+('led-108', 'inbound', NULL, 'item-c-104', NULL, 'loc-bin-01', 'dept-net', 'dept-net', 90, 'po-102', NULL, 'inv-102', 'IN-220820250002', 'usr-op-1', 'Received 90x LC-LC OM4 fiber patch cords from PO-2025-002', '2025-08-22 11:20:00'),
+('led-109', 'adjustment', NULL, 'item-c-102', 'loc-sh-01', NULL, 'dept-infra', 'dept-infra', -2, NULL, NULL, NULL, 'ADJ-250820250001', 'usr-op-1', 'Inventory discrepancy adjustment from audit AUD-HAN-2025-002', '2025-08-25 09:30:00');
 
 -- 13. USER DEPARTMENTS & DEPARTMENT ASSIGNMENTS
 INSERT OR IGNORE INTO user_departments (id, user_id, department_id, role, is_primary) VALUES
@@ -268,3 +275,146 @@ UPDATE assets SET department_id = 'dept-infra' WHERE department_id IS NULL;
 
 -- Tag consumable balances with default dept-infra
 UPDATE consumable_balances SET department_id = 'dept-infra' WHERE department_id IS NULL;
+
+-- 14. DEFAULT DOCUMENT TEMPLATES SEED
+INSERT OR IGNORE INTO document_templates (id, code, name, template_type, xml_content, description) VALUES
+('tmpl-transfer-001', 'transfer_note', 'Phiếu Điều Chuyển Thiết Bị / Vật Tư', 'transfer',
+'<?xml version="1.0" encoding="UTF-8"?>
+<document type="transfer_note" title="PHIẾU ĐIỀU CHUYỂN THIẾT BỊ / VẬT TƯ">
+  <metadata>
+    <field key="ticket_number" label="Số phiếu">{{.TransferNumber}}</field>
+    <field key="created_at" label="Ngày lập phiếu">{{.FormattedDate}}</field>
+    <field key="from_dept" label="Đơn vị chuyển">{{.SourceDeptName}}</field>
+    <field key="to_dept" label="Đơn vị nhận">{{.DestDeptName}}</field>
+    <field key="performed_by" label="Người thực hiện">{{.PerformedBy}}</field>
+    <field key="reason" label="Lý do điều chuyển">{{.Reason}}</field>
+  </metadata>
+  <table name="items">
+    <columns>
+      <col key="index" label="STT" align="center" width="5%"/>
+      <col key="name" label="Tên thiết bị / Vật tư" align="left" width="30%"/>
+      <col key="identifier" label="Mã TS / SKU" align="left" width="18%"/>
+      <col key="serial" label="Số Serial" align="left" width="18%"/>
+      <col key="quantity" label="SL" align="center" width="7%"/>
+      <col key="unit" label="ĐVT" align="center" width="7%"/>
+      <col key="destination" label="Vị trí đích" align="left" width="15%"/>
+    </columns>
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="index">{{add $i 1}}</cell>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="identifier">{{$item.Identifier}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="quantity">{{$item.Quantity}}</cell>
+        <cell key="unit">{{$item.Unit}}</cell>
+        <cell key="destination">{{$item.DestLocationName}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+  <signatures>
+    <signature role="creator" title="Người lập phiếu" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="sender" title="Người giao" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="receiver" title="Người nhận" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="approver" title="Thủ kho / Phê duyệt" sub="(Ký, ghi rõ họ tên)"/>
+  </signatures>
+</document>',
+'Mẫu phiếu điều chuyển thiết bị và vật tư giữa các phòng ban hoặc từ kho tổng'),
+('tmpl-warranty-001', 'warranty_note', 'Giấy Bàn Giao Thiết Bị Đi Bảo Hành', 'warranty',
+'<?xml version="1.0" encoding="UTF-8"?>
+<document type="warranty_note" title="GIẤY BÀN GIAO THIẾT BỊ ĐI BẢO HÀNH">
+  <metadata>
+    <field key="ticket_number" label="Số phiếu">{{.TicketNumber}}</field>
+    <field key="created_at" label="Ngày gửi">{{.FormattedDate}}</field>
+    <field key="vendor" label="Đơn vị bảo hành">{{.VendorName}}</field>
+    <field key="rma_number" label="Số RMA / Biên nhận">{{.RMANumber}}</field>
+    <field key="sender" label="Người gửi">{{.SenderName}}</field>
+    <field key="expected_return" label="Ngày hẹn trả dự kiến">{{.ExpectedReturnDate}}</field>
+    <field key="issue_description" label="Hiện trạng lỗi">{{.IssueDescription}}</field>
+  </metadata>
+  <table name="items">
+    <columns>
+      <col key="index" label="STT" align="center" width="5%"/>
+      <col key="name" label="Tên thiết bị" align="left" width="35%"/>
+      <col key="asset_tag" label="Mã tài sản" align="left" width="20%"/>
+      <col key="serial" label="Số Serial" align="left" width="25%"/>
+      <col key="notes" label="Ghi chú" align="left" width="15%"/>
+    </columns>
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="index">{{add $i 1}}</cell>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="asset_tag">{{$item.AssetTag}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="notes">{{$item.Notes}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+  <signatures>
+    <signature role="sender" title="Đại diện bên gửi" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="vendor" title="Đại diện bên nhận BH" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="approver" title="Trưởng bộ phận duyệt" sub="(Ký, ghi rõ họ tên)"/>
+  </signatures>
+</document>',
+'Mẫu giấy bàn giao thiết bị phần cứng gửi đi bảo hành cho đối tác/nhà cung cấp');
+
+-- 15. DEFAULT DOCUMENT TEMPLATE PRESETS SEED
+INSERT OR IGNORE INTO document_template_presets (id, template_code, slot_number, name, xml_content, updated_at) VALUES
+('preset-trf-1', 'transfer_note', 1, 'Mẫu chuyển kho chuẩn',
+'<?xml version="1.0" encoding="UTF-8"?>
+<document type="transfer_note" title="PHIẾU ĐIỀU CHUYỂN THIẾT BỊ / VẬT TƯ">
+  <metadata>
+    <field key="ticket_number" label="Số phiếu">{{.TransferNumber}}</field>
+    <field key="created_at" label="Ngày lập">{{.FormattedDate}}</field>
+    <field key="from_dept" label="Đơn vị chuyển">{{.SourceDeptName}}</field>
+    <field key="to_dept" label="Đơn vị nhận">{{.DestDeptName}}</field>
+    <field key="performed_by" label="Người thực hiện">{{.PerformedBy}}</field>
+    <field key="reason" label="Lý do">{{.Reason}}</field>
+  </metadata>
+  <table name="items">
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="index">{{add $i 1}}</cell>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="identifier">{{$item.Identifier}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="quantity">{{$item.Quantity}}</cell>
+        <cell key="unit">{{$item.Unit}}</cell>
+        <cell key="destination">{{$item.DestLocationName}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+  <signatures>
+    <role key="creator" label="Người lập phiếu">{{.PerformedBy}}</role>
+    <role key="sender" label="Bên giao"></role>
+    <role key="receiver" label="Bên nhận"></role>
+    <role key="approver" label="Thủ kho / Duyệt"></role>
+  </signatures>
+</document>',
+CURRENT_TIMESTAMP),
+('preset-trf-2', 'transfer_note', 2, 'Mẫu chuyển kho rút gọn',
+'<?xml version="1.0" encoding="UTF-8"?>
+<document type="transfer_note" title="PHIẾU GIAO NHẬN VẬT TƯ RÚT GỌN">
+  <metadata>
+    <field key="ticket_number" label="Mã">{{.TransferNumber}}</field>
+    <field key="created_at" label="Ngày">{{.FormattedDate}}</field>
+    <field key="route" label="Lộ trình">{{.SourceDeptName}} -> {{.DestDeptName}}</field>
+  </metadata>
+  <table name="items">
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="quantity">{{$item.Quantity}} {{$item.Unit}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+</document>',
+CURRENT_TIMESTAMP);

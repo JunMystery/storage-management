@@ -5,6 +5,7 @@ import { LocationBreadcrumbDisplay } from '../../components/common/LocationBread
 import { AssetIdentityCard } from './asset/AssetIdentityCard';
 import { PropertyRow, PropertyGroup } from '../../components/common/PropertyRow';
 import { AssetMovementHistory } from './AssetMovementHistory';
+import { AssetWarrantyModal } from '../../components/assets/AssetWarrantyModal';
 import {
   Server,
   Edit,
@@ -50,10 +51,13 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
 }) => {
   const { t, formatDate } = useI18n();
   const [activeTab, setActiveTab] = useState<'specs' | 'network' | 'history'>('specs');
+  const [isWarrantyOpen, setIsWarrantyOpen] = useState(false);
+  const [currentStatus, setCurrentStatus] = useState(asset.status);
 
-  const isDeployed = asset.status === 'deployed';
-  const isInStock = asset.status === 'in_stock';
-  const isInRepair = asset.status === 'in_repair';
+  const isDeployed = currentStatus === 'deployed';
+  const isInStock = currentStatus === 'in_stock';
+  const isInRepair = currentStatus === 'in_repair';
+  const isUnderWarranty = currentStatus === 'under_warranty';
   const isWarrantyExpired = Boolean(asset.warranty_expiry && new Date(asset.warranty_expiry) < new Date());
 
   const statusBadge = (
@@ -65,6 +69,8 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
           ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
           : isInRepair
           ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+          : isUnderWarranty
+          ? 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30'
           : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
       )}
     >
@@ -75,6 +81,14 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
       ) : isInStock ? (
         <>
           <Layers className="w-3.5 h-3.5" /> {t('assets.inStock')}
+        </>
+      ) : isUnderWarranty ? (
+        <>
+          <Shield className="w-3.5 h-3.5" /> {t('assets.underWarranty')}
+        </>
+      ) : isInRepair ? (
+        <>
+          <ShieldAlert className="w-3.5 h-3.5" /> {t('assets.inRepair')}
         </>
       ) : (
         <>
@@ -120,6 +134,13 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
             >
               <Layers className="w-3.5 h-3.5 text-purple-400" />
               <span>{t('details.relocateAsset')}</span>
+            </button>
+            <button
+              onClick={() => setIsWarrantyOpen(true)}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Bảo Hành</span>
             </button>
             <button
               onClick={() => onEdit(asset)}
@@ -261,6 +282,13 @@ export const AssetDetailView: React.FC<AssetDetailViewProps> = ({
           )}
         </div>
       </div>
+
+      <AssetWarrantyModal
+        isOpen={isWarrantyOpen}
+        onClose={() => setIsWarrantyOpen(false)}
+        asset={{ ...asset, status: currentStatus }}
+        onSuccess={(st) => setCurrentStatus(st as any)}
+      />
     </div>
   );
 };

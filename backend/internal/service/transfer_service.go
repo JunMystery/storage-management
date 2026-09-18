@@ -45,12 +45,14 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 	now := time.Now().UTC()
 
 	// 1. Resolve authoritative sequential Transaction ID (e.g. RELOC-070920260001)
-	txCode := domain.GenerateTransactionCode(domain.MovementRelocation, now, time.Now().Unix()%1000000)
+	txCode := domain.GenerateTransactionCode(domain.MovementRelocation, now, (time.Now().UnixNano()/1000)%1000000)
 
 	transfer := &domain.Transfer{
 		ID:                  transferID,
 		TransferNumber:      txCode,
 		Status:              domain.TransferStatusCompleted,
+		SourceDepartmentID:  input.SourceDepartmentID,
+		DestDepartmentID:    input.DestDepartmentID,
 		RequestedByUserID:   performedBy,
 		TransferredByUserID: &performedBy,
 		Reason:              input.Reason,
@@ -236,14 +238,39 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 		targetLocs = append(targetLocs, locID)
 	}
 
+	// Intra-department relocation exemption check
+	sourceDeptID := input.SourceDepartmentID
+	destDeptID := input.DestDepartmentID
+	if sourceDeptID == nil && len(input.Items) > 0 {
+		for _, it := range input.Items {
+			if it.EntityType == "asset" {
+				if a, err := s.assetRepo.GetByID(ctx, it.EntityID); err == nil && a != nil && a.DepartmentID != nil {
+					sourceDeptID = a.DepartmentID
+					break
+				}
+			}
+		}
+	}
+
+	isIntraDept := false
+	if sourceDeptID != nil && destDeptID != nil &&
+		*sourceDeptID != "" && *destDeptID != "" &&
+		*sourceDeptID == *destDeptID {
+		isIntraDept = true
+	}
+	requiresDispatchNote := !isIntraDept
+
 	return &domain.BatchTransferResponse{
-		TransferID:      transferID,
-		ReferenceTicket: txCode,
-		TotalItems:      len(input.Items),
-		AssetCount:      assetCount,
-		ConsumableCount: consumableCount,
-		TargetLocations: targetLocs,
-		PerformedBy:     performedBy,
+		TransferID:           transferID,
+		ReferenceTicket:      txCode,
+		TotalItems:           len(input.Items),
+		AssetCount:           assetCount,
+		ConsumableCount:      consumableCount,
+		TargetLocations:      targetLocs,
+		PerformedBy:          performedBy,
+		RequiresDispatchNote: requiresDispatchNote,
+		PrintURL:             fmt.Sprintf("/api/v1/transfers/%s/print", transferID),
+		XMLURL:               fmt.Sprintf("/api/v1/transfers/%s/document?format=xml", transferID),
 	}, nil
 }
 

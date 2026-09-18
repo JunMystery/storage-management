@@ -13,6 +13,7 @@ const (
 	AssetStatusDeployed       AssetStatus = "deployed"
 	AssetStatusInRepair       AssetStatus = "in_repair"
 	AssetStatusOnMaintenance  AssetStatus = "on_maintenance"
+	AssetStatusUnderWarranty  AssetStatus = "under_warranty"
 	AssetStatusBroken         AssetStatus = "broken"
 	AssetStatusReserved       AssetStatus = "reserved"
 	AssetStatusDecommissioned AssetStatus = "decommissioned"
@@ -79,6 +80,17 @@ type AssetFilter struct {
 	Offset       int
 }
 
+type AuditSkuCandidate struct {
+	AssetID      string  `json:"asset_id"`
+	ItemID       *string `json:"item_id,omitempty"`
+	SKU          string  `json:"sku"`
+	ItemName     string  `json:"item_name"`
+	AssetTag     string  `json:"asset_tag"`
+	SerialNumber string  `json:"serial_number"`
+	LocationID   *string `json:"location_id,omitempty"`
+	LocationName string  `json:"location_name,omitempty"`
+}
+
 type AssetRepository interface {
 	Create(ctx context.Context, asset *Asset) error
 	GetByID(ctx context.Context, id string) (*Asset, error)
@@ -87,6 +99,7 @@ type AssetRepository interface {
 	FindExistingItemSerials(ctx context.Context, itemID string, serials []string) ([]string, error)
 	GetItemSerials(ctx context.Context, itemID string, locationID *string) ([]Asset, error)
 	GetByBarcode(ctx context.Context, barcode string) (*Asset, error)
+	FindCandidatesByCode(ctx context.Context, code string) ([]AuditSkuCandidate, error)
 	List(ctx context.Context, filter AssetFilter) ([]Asset, int64, error)
 	ListByRack(ctx context.Context, rackLocationID string) ([]Asset, error)
 	GetRackCollisions(ctx context.Context, rackLocationID string, excludeAssetID string, uStart, uHeight int, face string, isFullDepth bool) ([]Asset, error)

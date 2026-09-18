@@ -126,6 +126,8 @@ func (s *AuditService) RecordScan(
 	barcode string,
 	scannedLocationID *string,
 	notes string,
+	targetAssetID *string,
+	targetItemID *string,
 ) (*domain.CycleCount, error) {
 	cc, err := s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
 	if err != nil {
@@ -135,25 +137,9 @@ func (s *AuditService) RecordScan(
 		return nil, errors.New("cannot record scan on a locked/completed cycle count")
 	}
 
-	var assetID *string
-	var itemID *string
-
-	if s.assetRepo != nil {
-		asset, err := s.assetRepo.GetByBarcode(ctx, barcode)
-		if err == nil && asset != nil {
-			assetID = &asset.ID
-		}
-	}
-
-	if assetID == nil && s.itemRepo != nil {
-		item, err := s.itemRepo.GetBySKU(ctx, barcode)
-		if err == nil && item != nil {
-			itemID = &item.ID
-		}
-	}
-
-	if assetID == nil && itemID == nil {
-		return nil, fmt.Errorf("barcode %q not recognized as asset or item SKU", barcode)
+	assetID, itemID, err := s.ResolveScanTarget(ctx, barcode, targetAssetID, targetItemID)
+	if err != nil {
+		return nil, err
 	}
 
 	if err := s.auditRepo.RecordScan(ctx, cycleCountID, assetID, itemID, scannedLocationID, 1, notes); err != nil {

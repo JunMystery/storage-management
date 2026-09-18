@@ -79,5 +79,8 @@ export const viAudits: AuditsTranslations = {
   auditorsCount: '{count} Nhân sự',
   auditNamePlaceholder: 'VD: Kiểm kê sàn vật lý Quý 3',
   deleteError: 'Xóa phiên kiểm kê thất bại',
+  snAmbiguousTitle: 'Trùng Số Serial Number (SN)',
+  snAmbiguousDesc: 'Số Serial "{sn}" khớp với nhiều mã SKU khác nhau. Vui lòng chọn SKU bạn đang kiểm kê:',
+  selectSkuBtn: 'Chọn SKU này',
 };
 

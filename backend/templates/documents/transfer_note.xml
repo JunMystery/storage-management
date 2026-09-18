@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="transfer_note" title="PHIẾU ĐIỀU CHUYỂN THIẾT BỊ / VẬT TƯ">
+  <metadata>
+    <field key="ticket_number" label="Số phiếu">{{.TransferNumber}}</field>
+    <field key="created_at" label="Ngày lập phiếu">{{.FormattedDate}}</field>
+    <field key="from_dept" label="Đơn vị chuyển">{{.SourceDeptName}}</field>
+    <field key="to_dept" label="Đơn vị nhận">{{.DestDeptName}}</field>
+    <field key="performed_by" label="Người thực hiện">{{.PerformedBy}}</field>
+    <field key="reason" label="Lý do điều chuyển">{{.Reason}}</field>
+  </metadata>
+  <table name="items">
+    <columns>
+      <col key="index" label="STT" align="center" width="5%"/>
+      <col key="name" label="Tên thiết bị / Vật tư" align="left" width="30%"/>
+      <col key="identifier" label="Mã TS / SKU" align="left" width="18%"/>
+      <col key="serial" label="Số Serial" align="left" width="18%"/>
+      <col key="quantity" label="SL" align="center" width="7%"/>
+      <col key="unit" label="ĐVT" align="center" width="7%"/>
+      <col key="destination" label="Vị trí đích" align="left" width="15%"/>
+    </columns>
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="index">{{add $i 1}}</cell>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="identifier">{{$item.Identifier}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="quantity">{{$item.Quantity}}</cell>
+        <cell key="unit">{{$item.Unit}}</cell>
+        <cell key="destination">{{$item.DestLocationName}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+  <signatures>
+    <signature role="creator" title="Người lập phiếu" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="sender" title="Người giao" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="receiver" title="Người nhận" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="approver" title="Thủ kho / Phê duyệt" sub="(Ký, ghi rõ họ tên)"/>
+  </signatures>
+</document>

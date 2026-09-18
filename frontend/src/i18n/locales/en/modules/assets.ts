@@ -39,6 +39,7 @@ export const enAssets: AssetsTranslations = {
   deployed: 'Deployed',
   inRepair: 'In Repair',
   onMaintenance: 'On Maintenance',
+  underWarranty: 'Under Warranty',
   broken: 'Broken',
   reserved: 'Reserved',
   decommissioned: 'Decommissioned',

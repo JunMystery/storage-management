@@ -86,23 +86,21 @@ func (r *AuditRepo) RecordScan(
 		return err
 	}
 
-	newCounted := currentCounted + countedQty
-	discrepancy := newCounted - expectedQty
-	resStatus := domain.CycleCountItemStatusMatched
-	if isMisplaced {
-		resStatus = domain.CycleCountItemStatusMisplaced
-	} else if discrepancy != 0 {
-		resStatus = domain.CycleCountItemStatusDiscrepant
-	}
-
 	updateQuery := `
 		UPDATE cycle_count_items
-		SET counted_qty = ?, discrepancy = ?, resolution_status = ?, adjustment_notes = ?,
+		SET counted_qty = counted_qty + ?,
+		    discrepancy = (counted_qty + ?) - expected_qty,
+		    resolution_status = CASE
+		        WHEN ? THEN 'misplaced'
+		        WHEN (counted_qty + ?) = expected_qty THEN 'matched'
+		        ELSE 'discrepancy'
+		    END,
+		    adjustment_notes = ?,
 		    scanned_location_id = COALESCE(?, scanned_location_id),
 		    is_misplaced = ?
 		WHERE id = ?
 	`
-	_, err = r.db.ExecContext(ctx, updateQuery, newCounted, discrepancy, resStatus, notes, scannedLocStr, isMisplaced, id)
+	_, err = r.db.ExecContext(ctx, updateQuery, countedQty, countedQty, isMisplaced, countedQty, notes, scannedLocStr, isMisplaced, id)
 	return err
 }
 

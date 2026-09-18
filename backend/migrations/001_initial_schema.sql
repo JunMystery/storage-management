@@ -1,7 +1,8 @@
--- ========================================================
+-- ============================================================================
 -- 001_INITIAL_SCHEMA.SQL
 -- Consolidated Master Database Schema (Dual SQLite WAL & PostgreSQL compatible)
--- ========================================================
+-- PURE DDL KHUNG DB - KHONG CHUA DU LIEU DEMO
+-- ============================================================================
 
 -- 1. SYSTEM SETTINGS
 CREATE TABLE IF NOT EXISTS system_settings (
@@ -45,7 +46,34 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON user_sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON user_sessions(refresh_token_hash);
 
--- 4. LOCATIONS HIERARCHY (Multi-Level Indexed Tree)
+-- 4. DEPARTMENTS TABLE (Master Entity)
+CREATE TABLE IF NOT EXISTS departments (
+    id VARCHAR(36) PRIMARY KEY,
+    code VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(128) NOT NULL,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_departments_code ON departments(code);
+CREATE INDEX IF NOT EXISTS idx_departments_active ON departments(is_active);
+
+-- 5. USER DEPARTMENTS MEMBERSHIP TABLE (Fine-grained per-department roles)
+CREATE TABLE IF NOT EXISTS user_departments (
+    id VARCHAR(36) PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    department_id VARCHAR(36) NOT NULL REFERENCES departments(id) ON DELETE CASCADE,
+    role VARCHAR(32) NOT NULL DEFAULT 'viewer',
+    is_primary BOOLEAN NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_user_dept UNIQUE(user_id, department_id),
+    CONSTRAINT chk_dept_role CHECK (role IN ('manager', 'operator', 'viewer'))
+);
+CREATE INDEX IF NOT EXISTS idx_user_dept_user ON user_departments(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_dept_dept ON user_departments(department_id);
+
+-- 6. LOCATIONS HIERARCHY (Multi-Level Indexed Tree)
 CREATE TABLE IF NOT EXISTS locations (
     id VARCHAR(36) PRIMARY KEY,
     parent_id VARCHAR(36) REFERENCES locations(id) ON DELETE CASCADE,
@@ -72,7 +100,7 @@ CREATE INDEX IF NOT EXISTS idx_locations_name_path ON locations(name_path);
 CREATE INDEX IF NOT EXISTS idx_locations_barcode ON locations(barcode);
 CREATE INDEX IF NOT EXISTS idx_locations_aisle ON locations(parent_id, aisle);
 
--- 5. PRODUCT CATEGORIES TAXONOMY
+-- 7. PRODUCT CATEGORIES TAXONOMY
 CREATE TABLE IF NOT EXISTS categories (
     id VARCHAR(36) PRIMARY KEY,
     parent_id VARCHAR(36) REFERENCES categories(id) ON DELETE RESTRICT,
@@ -96,7 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_categories_id_path ON categories(id_path);
 CREATE INDEX IF NOT EXISTS idx_categories_name_path ON categories(name_path);
 CREATE INDEX IF NOT EXISTS idx_categories_code ON categories(code);
 
--- 6. ITEM CATALOG & BLUEPRINTS (Hardware Models & Consumable SKUs)
+-- 8. ITEM CATALOG & BLUEPRINTS (Hardware Models & Consumable SKUs)
 CREATE TABLE IF NOT EXISTS items (
     id VARCHAR(36) PRIMARY KEY,
     sku VARCHAR(64) NOT NULL UNIQUE,
@@ -126,11 +154,12 @@ CREATE INDEX IF NOT EXISTS idx_items_sku ON items(sku);
 CREATE INDEX IF NOT EXISTS idx_items_category ON items(category);
 CREATE INDEX IF NOT EXISTS idx_items_category_id ON items(category_id);
 
--- 7. SERIALIZED ASSETS (Unique IT Hardware Units)
+-- 9. SERIALIZED ASSETS (Unique IT Hardware Units)
 CREATE TABLE IF NOT EXISTS assets (
     id VARCHAR(36) PRIMARY KEY,
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
     category_id VARCHAR(36) REFERENCES categories(id) ON DELETE SET NULL,
+    department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
     asset_tag VARCHAR(64) NOT NULL UNIQUE,
     serial_number VARCHAR(128) NOT NULL,
     barcode VARCHAR(64) UNIQUE,
@@ -161,7 +190,7 @@ CREATE TABLE IF NOT EXISTS assets (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT unq_item_serial UNIQUE (item_id, serial_number),
-    CONSTRAINT chk_asset_status CHECK (status IN ('in_stock', 'available', 'deployed', 'in_repair', 'on_maintenance', 'broken', 'reserved', 'decommissioned', 'disposed')),
+    CONSTRAINT chk_asset_status CHECK (status IN ('in_stock', 'available', 'deployed', 'in_repair', 'on_maintenance', 'under_warranty', 'broken', 'reserved', 'decommissioned', 'disposed')),
     CONSTRAINT chk_rack_face CHECK (rack_face IN ('front', 'rear', 'both', 'zero_u_left', 'zero_u_right'))
 );
 CREATE INDEX IF NOT EXISTS idx_assets_location_status ON assets(location_id, status);
@@ -170,12 +199,14 @@ CREATE INDEX IF NOT EXISTS idx_assets_tag ON assets(asset_tag);
 CREATE INDEX IF NOT EXISTS idx_assets_item_serial ON assets(item_id, serial_number);
 CREATE INDEX IF NOT EXISTS idx_assets_item_id ON assets(item_id);
 CREATE INDEX IF NOT EXISTS idx_assets_category_id ON assets(category_id);
+CREATE INDEX IF NOT EXISTS idx_assets_department ON assets(department_id);
 
--- 8. CONSUMABLE BALANCES (Bulk Stock Quantities per Location)
+-- 10. CONSUMABLE BALANCES (Bulk Stock Quantities per Location & Department)
 CREATE TABLE IF NOT EXISTS consumable_balances (
     id VARCHAR(36) PRIMARY KEY,
     item_id VARCHAR(36) NOT NULL REFERENCES items(id) ON DELETE CASCADE,
     location_id VARCHAR(36) NOT NULL REFERENCES locations(id) ON DELETE CASCADE,
+    department_id VARCHAR(36) REFERENCES departments(id) ON DELETE CASCADE,
     quantity_on_hand INT NOT NULL DEFAULT 0,
     quantity_reserved INT NOT NULL DEFAULT 0,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -184,8 +215,9 @@ CREATE TABLE IF NOT EXISTS consumable_balances (
     CONSTRAINT uq_item_location UNIQUE (item_id, location_id)
 );
 CREATE INDEX IF NOT EXISTS idx_balances_item_loc ON consumable_balances(item_id, location_id);
+CREATE INDEX IF NOT EXISTS idx_balances_department ON consumable_balances(department_id);
 
--- 9. VENDORS & SUPPLIERS
+-- 11. VENDORS & SUPPLIERS
 CREATE TABLE IF NOT EXISTS vendors (
     id VARCHAR(36) PRIMARY KEY,
     code VARCHAR(64) NOT NULL UNIQUE,
@@ -202,7 +234,7 @@ CREATE TABLE IF NOT EXISTS vendors (
 );
 CREATE INDEX IF NOT EXISTS idx_vendors_code ON vendors(code);
 
--- 10. INVOICES & BILLS
+-- 12. INVOICES & BILLS
 CREATE TABLE IF NOT EXISTS invoices (
     id VARCHAR(36) PRIMARY KEY,
     invoice_number VARCHAR(128) NOT NULL UNIQUE,
@@ -229,13 +261,14 @@ CREATE TABLE IF NOT EXISTS invoices (
 );
 CREATE INDEX IF NOT EXISTS idx_invoices_number ON invoices(invoice_number);
 
--- 11. ORDERS (Purchase Orders & Outbound Dispatch)
+-- 13. ORDERS (Purchase Orders & Outbound Dispatch)
 CREATE TABLE IF NOT EXISTS orders (
     id VARCHAR(36) PRIMARY KEY,
     order_number VARCHAR(128) NOT NULL UNIQUE,
     order_type VARCHAR(32) NOT NULL,
     status VARCHAR(32) NOT NULL DEFAULT 'draft',
     currency VARCHAR(8) NOT NULL DEFAULT 'USD',
+    department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
     invoice_id VARCHAR(36) REFERENCES invoices(id) ON DELETE SET NULL,
     created_by_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
     assigned_user_id VARCHAR(36) REFERENCES users(id) ON DELETE SET NULL,
@@ -251,8 +284,9 @@ CREATE TABLE IF NOT EXISTS orders (
     CONSTRAINT chk_order_status CHECK (status IN ('draft', 'pending_approval', 'approved', 'in_progress', 'completed', 'cancelled', 'rejected'))
 );
 CREATE INDEX IF NOT EXISTS idx_orders_type_status ON orders(order_type, status);
+CREATE INDEX IF NOT EXISTS idx_orders_department ON orders(department_id);
 
--- 12. ORDER ITEMS (Line Items)
+-- 14. ORDER ITEMS (Line Items)
 CREATE TABLE IF NOT EXISTS order_items (
     id VARCHAR(36) PRIMARY KEY,
     order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -270,7 +304,7 @@ CREATE TABLE IF NOT EXISTS order_items (
 );
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
 
--- 13. ORDER INVOICES (Many-to-Many Linking)
+-- 15. ORDER INVOICES (Many-to-Many Linking)
 CREATE TABLE IF NOT EXISTS order_invoices (
     order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
     invoice_id VARCHAR(36) NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
@@ -283,7 +317,7 @@ CREATE INDEX IF NOT EXISTS idx_order_invoices_order ON order_invoices(order_id);
 CREATE INDEX IF NOT EXISTS idx_order_invoices_invoice ON order_invoices(invoice_id);
 CREATE INDEX IF NOT EXISTS idx_order_invoices_invoice_id ON order_invoices(invoice_id);
 
--- 14. ORDER ACTIVITIES (Audit History Log)
+-- 16. ORDER ACTIVITIES (Audit History Log)
 CREATE TABLE IF NOT EXISTS order_activities (
     id VARCHAR(36) PRIMARY KEY,
     order_id VARCHAR(36) NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
@@ -295,12 +329,15 @@ CREATE TABLE IF NOT EXISTS order_activities (
 );
 CREATE INDEX IF NOT EXISTS idx_order_activities_order ON order_activities(order_id, created_at ASC);
 
--- 15. TRANSFERS & BATCH RELOCATIONS
+-- 17. TRANSFERS & BATCH RELOCATIONS
 CREATE TABLE IF NOT EXISTS transfers (
     id VARCHAR(36) PRIMARY KEY,
     transfer_number VARCHAR(128) NOT NULL UNIQUE,
     source_location_id VARCHAR(36) REFERENCES locations(id),
     dest_location_id VARCHAR(36) REFERENCES locations(id),
+    source_department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
+    dest_department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
+    transfer_type VARCHAR(32) NOT NULL DEFAULT 'intra_dept',
     status VARCHAR(32) NOT NULL DEFAULT 'completed',
     requested_by_user_id VARCHAR(36) NOT NULL REFERENCES users(id),
     transferred_by_user_id VARCHAR(36) REFERENCES users(id),
@@ -313,7 +350,7 @@ CREATE TABLE IF NOT EXISTS transfers (
 CREATE INDEX IF NOT EXISTS idx_transfers_status ON transfers(status);
 CREATE INDEX IF NOT EXISTS idx_transfers_number ON transfers(transfer_number);
 
--- 16. TRANSFER ITEMS
+-- 18. TRANSFER ITEMS
 CREATE TABLE IF NOT EXISTS transfer_items (
     id VARCHAR(36) PRIMARY KEY,
     transfer_id VARCHAR(36) NOT NULL REFERENCES transfers(id) ON DELETE CASCADE,
@@ -330,7 +367,7 @@ CREATE INDEX IF NOT EXISTS idx_transfer_items_transfer ON transfer_items(transfe
 CREATE INDEX IF NOT EXISTS idx_transfer_items_asset ON transfer_items(asset_id);
 CREATE INDEX IF NOT EXISTS idx_transfer_items_item ON transfer_items(item_id);
 
--- 17. CYCLE COUNTS (Auditing)
+-- 19. CYCLE COUNTS (Auditing)
 CREATE TABLE IF NOT EXISTS cycle_counts (
     id VARCHAR(36) PRIMARY KEY,
     count_number VARCHAR(128) NOT NULL UNIQUE,
@@ -349,7 +386,7 @@ CREATE TABLE IF NOT EXISTS cycle_counts (
 );
 CREATE INDEX IF NOT EXISTS idx_cycle_counts_status ON cycle_counts(status);
 
--- 18. CYCLE COUNT ITEMS
+-- 20. CYCLE COUNT ITEMS
 CREATE TABLE IF NOT EXISTS cycle_count_items (
     id VARCHAR(36) PRIMARY KEY,
     cycle_count_id VARCHAR(36) NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
@@ -366,7 +403,7 @@ CREATE TABLE IF NOT EXISTS cycle_count_items (
 );
 CREATE INDEX IF NOT EXISTS idx_cycle_count_items_count ON cycle_count_items(cycle_count_id);
 
--- 19. CYCLE COUNT ASSIGNEES
+-- 21. CYCLE COUNT ASSIGNEES
 CREATE TABLE IF NOT EXISTS cycle_count_assignees (
     id VARCHAR(36) PRIMARY KEY,
     cycle_count_id VARCHAR(36) NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
@@ -378,7 +415,41 @@ CREATE TABLE IF NOT EXISTS cycle_count_assignees (
 CREATE INDEX IF NOT EXISTS idx_cca_cycle_count ON cycle_count_assignees(cycle_count_id);
 CREATE INDEX IF NOT EXISTS idx_cca_user ON cycle_count_assignees(user_id);
 
--- 20. MOVEMENT LEDGER (Audit Trail for Physical Movements)
+-- 22. AUDIT SHARE TOKENS
+CREATE TABLE IF NOT EXISTS audit_share_tokens (
+    id TEXT PRIMARY KEY,
+    cycle_count_id TEXT NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
+    token_type TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    assigned_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    worker_name TEXT,
+    created_by_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    claimed_by_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    expires_at TIMESTAMP NOT NULL,
+    revoked_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_audit_share_tokens_cycle_count ON audit_share_tokens(cycle_count_id);
+CREATE INDEX IF NOT EXISTS idx_audit_share_tokens_hash ON audit_share_tokens(token_hash);
+
+-- 23. AUDIT SCAN RECORDS
+CREATE TABLE IF NOT EXISTS audit_scan_records (
+    id TEXT PRIMARY KEY,
+    cycle_count_id TEXT NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
+    cycle_count_item_id TEXT REFERENCES cycle_count_items(id) ON DELETE SET NULL,
+    asset_id TEXT REFERENCES assets(id) ON DELETE SET NULL,
+    item_id TEXT REFERENCES items(id) ON DELETE SET NULL,
+    scanned_by_type TEXT NOT NULL,
+    scanned_by_name TEXT NOT NULL,
+    scanned_location_id TEXT REFERENCES locations(id) ON DELETE SET NULL,
+    counted_qty INTEGER NOT NULL DEFAULT 1,
+    barcode TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_audit_scan_records_cycle_count ON audit_scan_records(cycle_count_id);
+
+-- 24. MOVEMENT LEDGER (Audit Trail for Physical Movements)
 CREATE TABLE IF NOT EXISTS movement_ledger (
     id VARCHAR(36) PRIMARY KEY,
     movement_type VARCHAR(32) NOT NULL,
@@ -386,6 +457,8 @@ CREATE TABLE IF NOT EXISTS movement_ledger (
     item_id VARCHAR(36) REFERENCES items(id) ON DELETE SET NULL,
     source_location_id VARCHAR(36) REFERENCES locations(id) ON DELETE SET NULL,
     dest_location_id VARCHAR(36) REFERENCES locations(id) ON DELETE SET NULL,
+    source_department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
+    dest_department_id VARCHAR(36) REFERENCES departments(id) ON DELETE SET NULL,
     quantity DECIMAL(12, 2) NOT NULL DEFAULT 1,
     order_id VARCHAR(36) REFERENCES orders(id) ON DELETE SET NULL,
     transfer_id VARCHAR(36) REFERENCES transfers(id) ON DELETE SET NULL,
@@ -404,7 +477,7 @@ CREATE INDEX IF NOT EXISTS idx_ledger_dest ON movement_ledger(dest_location_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_user ON movement_ledger(performed_by_user_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_ticket ON movement_ledger(reference_ticket);
 
--- 21. DELETED RECORDS (Soft Deletes / Offline Sync Tracking)
+-- 25. DELETED RECORDS (Soft Deletes / Offline Sync Tracking)
 CREATE TABLE IF NOT EXISTS deleted_records (
     id VARCHAR(36) PRIMARY KEY,
     entity_type VARCHAR(32) NOT NULL,
@@ -412,3 +485,29 @@ CREATE TABLE IF NOT EXISTS deleted_records (
     deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_deleted_records_since ON deleted_records(deleted_at);
+
+-- 26. DYNAMIC XML SYSTEM DOCUMENT TEMPLATES
+CREATE TABLE IF NOT EXISTS document_templates (
+    id VARCHAR(36) PRIMARY KEY,
+    code VARCHAR(64) NOT NULL UNIQUE,
+    name VARCHAR(128) NOT NULL,
+    template_type VARCHAR(32) NOT NULL,
+    xml_content TEXT NOT NULL,
+    description TEXT,
+    is_active BOOLEAN NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_document_templates_code ON document_templates(code);
+
+-- 27. DOCUMENT TEMPLATE PRESETS (Max 3 manual slots per template)
+CREATE TABLE IF NOT EXISTS document_template_presets (
+    id TEXT PRIMARY KEY,
+    template_code TEXT NOT NULL REFERENCES document_templates(code) ON DELETE CASCADE,
+    slot_number INTEGER NOT NULL CHECK(slot_number BETWEEN 1 AND 3),
+    name TEXT NOT NULL,
+    xml_content TEXT NOT NULL,
+    updated_at DATETIME NOT NULL,
+    UNIQUE(template_code, slot_number)
+);
+CREATE INDEX IF NOT EXISTS idx_dt_presets_code ON document_template_presets(template_code);

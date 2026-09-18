@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="warranty_note" title="GIẤY BÀN GIAO THIẾT BỊ ĐI BẢO HÀNH">
+  <metadata>
+    <field key="ticket_number" label="Số phiếu">{{.TicketNumber}}</field>
+    <field key="created_at" label="Ngày gửi">{{.FormattedDate}}</field>
+    <field key="vendor" label="Đơn vị bảo hành">{{.VendorName}}</field>
+    <field key="rma_number" label="Số RMA / Biên nhận">{{.RMANumber}}</field>
+    <field key="sender" label="Người gửi">{{.SenderName}}</field>
+    <field key="expected_return" label="Ngày hẹn trả dự kiến">{{.ExpectedReturnDate}}</field>
+    <field key="issue_description" label="Hiện trạng lỗi">{{.IssueDescription}}</field>
+  </metadata>
+  <table name="items">
+    <columns>
+      <col key="index" label="STT" align="center" width="5%"/>
+      <col key="name" label="Tên thiết bị" align="left" width="35%"/>
+      <col key="asset_tag" label="Mã tài sản" align="left" width="20%"/>
+      <col key="serial" label="Số Serial" align="left" width="25%"/>
+      <col key="notes" label="Ghi chú" align="left" width="15%"/>
+    </columns>
+    <rows>
+      {{range $i, $item := .Items}}
+      <row>
+        <cell key="index">{{add $i 1}}</cell>
+        <cell key="name">{{$item.Name}}</cell>
+        <cell key="asset_tag">{{$item.AssetTag}}</cell>
+        <cell key="serial">{{$item.SerialNumber}}</cell>
+        <cell key="notes">{{$item.Notes}}</cell>
+      </row>
+      {{end}}
+    </rows>
+  </table>
+  <signatures>
+    <signature role="sender" title="Đại diện bên gửi" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="vendor" title="Đại diện bên nhận BH" sub="(Ký, ghi rõ họ tên)"/>
+    <signature role="approver" title="Trưởng bộ phận duyệt" sub="(Ký, ghi rõ họ tên)"/>
+  </signatures>
+</document>

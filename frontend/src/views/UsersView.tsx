@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Users, UserPlus, Search, RefreshCw, Shield, Key, Smartphone, Lock, Building2 } from 'lucide-react';
+import { Users, UserPlus, Search, RefreshCw, Shield, Key, Smartphone, Lock, Building2, FileCode } from 'lucide-react';
 import { User } from '../types';
 import { request } from '../lib/api';
 import { searchCollection } from '../lib/searchEngine';
@@ -8,6 +8,7 @@ import { UserTable } from '../components/user/UserTable';
 import { RolePresetsView } from '../components/user/RolePresetsView';
 import { PermissionMatrixModal } from '../components/user/PermissionMatrixModal';
 import { UserSessionsModal } from '../components/user/UserSessionsModal';
+import { DocumentTemplatesModal } from './admin/DocumentTemplatesModal';
 import { useI18n } from '../i18n/useI18n';
 import { dialog } from '../context/DialogContext';
 import { useAppNavigation } from '../context/NavigationContext';
@@ -57,6 +58,7 @@ export const UsersView: React.FC = () => {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [matrixUser, setMatrixUser] = useState<User | null>(null);
   const [sessionUser, setSessionUser] = useState<User | null>(null);
+  const [isTemplatesOpen, setIsTemplatesOpen] = useState<boolean>(false);
 
   const loadUsers = async () => {
     setIsLoading(true);
@@ -114,6 +116,14 @@ export const UsersView: React.FC = () => {
             </div>
 
             <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setIsTemplatesOpen(true)}
+                title="Quản lý cấu trúc mẫu phiếu XML hệ thống"
+                className="flex items-center space-x-1.5 px-3 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+              >
+                <FileCode className="w-4 h-4 text-purple-400" />
+                <span>Mẫu Phiếu XML</span>
+              </button>
               <button
                 onClick={loadUsers}
                 title={t('common.refresh')}
@@ -258,37 +268,11 @@ export const UsersView: React.FC = () => {
           )}
 
           {/* Modals */}
-          <CreateUserModal
-            isOpen={isCreateOpen}
-            onClose={() => setIsCreateOpen(false)}
-            onSuccess={loadUsers}
-          />
-
-          {editingUser && (
-            <EditUserModal
-              isOpen={true}
-              user={editingUser}
-              onClose={() => setEditingUser(null)}
-              onSuccess={loadUsers}
-            />
-          )}
-
-          {matrixUser && (
-            <PermissionMatrixModal
-              isOpen={true}
-              user={matrixUser}
-              onClose={() => setMatrixUser(null)}
-              onSuccess={loadUsers}
-            />
-          )}
-
-          {sessionUser && (
-            <UserSessionsModal
-              isOpen={true}
-              user={sessionUser}
-              onClose={() => setSessionUser(null)}
-            />
-          )}
+          <CreateUserModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={loadUsers} />
+          {editingUser && <EditUserModal isOpen={true} user={editingUser} onClose={() => setEditingUser(null)} onSuccess={loadUsers} />}
+          {matrixUser && <PermissionMatrixModal isOpen={true} user={matrixUser} onClose={() => setMatrixUser(null)} onSuccess={loadUsers} />}
+          {sessionUser && <UserSessionsModal isOpen={true} user={sessionUser} onClose={() => setSessionUser(null)} />}
+          <DocumentTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
         </>
       )}
     </div>

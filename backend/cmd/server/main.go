@@ -42,20 +42,12 @@ func main() {
 		}
 	}
 	if migrationDir != "" {
-		schemaFiles := []string{
-			"001_initial_schema.sql",
-			"003_add_photos.sql",
-			"004_add_departments.sql",
-			"005_add_vendor_po_number.sql",
-		}
-		for _, sf := range schemaFiles {
-			mPath := filepath.Join(migrationDir, sf)
-			if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
-				if err := db.Migrate(context.Background(), string(bytes)); err != nil {
-					log.Printf("Migration %s notice: %v", sf, err)
-				} else {
-					log.Printf("Applied schema migration: %s", sf)
-				}
+		mPath := filepath.Join(migrationDir, "001_initial_schema.sql")
+		if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
+			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+				log.Printf("Migration 001_initial_schema.sql notice: %v", err)
+			} else {
+				log.Printf("Applied schema migration: 001_initial_schema.sql")
 			}
 		}
 	}
@@ -73,24 +65,22 @@ func main() {
 	vendorRepo := sqlite.NewVendorRepo(db)
 	syncRepo := sqlite.NewSyncRepo(db)
 	deptRepo := sqlite.NewDepartmentRepo(db)
+	tmplRepo := sqlite.NewDocumentTemplateRepo(db)
+	presetRepo := sqlite.NewDocumentTemplatePresetRepository(db)
 
 	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
 	userService := service.NewUserService(userRepo, authService)
 
 	// 4. Apply Demo Seed (with users available for FK resolution)
-	seedFiles := []string{
-		"migrations/002_demo_data.sql",
-		"backend/migrations/002_demo_data.sql",
-	}
-	for _, sFile := range seedFiles {
-		if bytes, err := os.ReadFile(sFile); err == nil && len(bytes) > 0 {
+	if migrationDir != "" {
+		seedPath := filepath.Join(migrationDir, "002_demo_data.sql")
+		if bytes, err := os.ReadFile(seedPath); err == nil && len(bytes) > 0 {
 			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
-				log.Printf("Seed warning (%s): %v", sFile, err)
+				log.Printf("Seed warning (%s): %v", seedPath, err)
 			} else {
-				log.Printf("Applied demo data seed: %s", sFile)
+				log.Printf("Applied demo data seed: %s", seedPath)
 			}
-			break
 		}
 	}
 
@@ -114,6 +104,8 @@ func main() {
 	syncService := service.NewSyncService(syncRepo)
 	photoService := service.NewPhotoService(assetRepo, itemRepo)
 	deptService := service.NewDepartmentService(deptRepo, userRepo, assetRepo, ledgerRepo, orderRepo)
+	docService := service.NewDocumentTemplateService(tmplRepo, locRepo, deptRepo, assetRepo)
+	warrantyService := service.NewWarrantyService(assetRepo, vendorRepo, tmplRepo)
 
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
@@ -132,6 +124,10 @@ func main() {
 		SyncService:        syncService,
 		PhotoService:       photoService,
 		DepartmentService:  deptService,
+		DocService:         docService,
+		WarrantyService:    warrantyService,
+		TmplRepo:           tmplRepo,
+		PresetRepo:         presetRepo,
 		AllowedOrigins:     cfg.AllowedOrigins,
 	})
 

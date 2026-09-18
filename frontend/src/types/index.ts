@@ -16,6 +16,7 @@ export interface User {
 }
 
 export * from './permission';
+export * from './document';
 
 export interface AuthTokens {
   access_token: string;
@@ -50,6 +51,7 @@ export type AssetStatus =
   | 'deployed'
   | 'in_repair'
   | 'on_maintenance'
+  | 'under_warranty'
   | 'broken'
   | 'reserved'
   | 'decommissioned'
@@ -252,6 +254,9 @@ export interface BatchTransferResponse {
   consumable_count: number;
   target_locations: string[];
   performed_by?: string;
+  requires_dispatch_note?: boolean;
+  print_url?: string;
+  xml_url?: string;
 }
 
 export * from './audit';

@@ -37,6 +37,7 @@ export interface AssetsTranslations {
   deployed: string;
   inRepair: string;
   onMaintenance: string;
+  underWarranty: string;
   broken: string;
   reserved: string;
   decommissioned: string;

@@ -3,7 +3,7 @@ import { CycleCount } from '../../types';
 import { usePagination } from '../../hooks/usePagination';
 import { dialog } from '../../context/DialogContext';
 import { Pagination } from '../common/Pagination';
-import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers, Users, UserCheck } from 'lucide-react';
+import { ClipboardCheck, Clock, ArrowRight, Trash2, EyeOff, Layers, Users, UserCheck, Link as LinkIcon } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 
 interface AuditSessionsGridProps {
@@ -11,6 +11,7 @@ interface AuditSessionsGridProps {
   isLoading: boolean;
   onSelectAudit: (audit: CycleCount) => void;
   onDeleteAudit?: (audit: CycleCount) => void;
+  onShareAudit?: (audit: CycleCount) => void;
   isAdmin?: boolean;
 }
 
@@ -19,6 +20,7 @@ export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
   isLoading,
   onSelectAudit,
   onDeleteAudit,
+  onShareAudit,
   isAdmin,
 }) => {
   const { t, formatDate } = useI18n();
@@ -90,6 +92,19 @@ export const AuditSessionsGrid: React.FC<AuditSessionsGridProps> = ({
                 </span>
                 <div className="flex items-center space-x-1.5">
                   {getStatusBadge(audit.status)}
+                  {onShareAudit && audit.status !== 'completed' && audit.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      title={t('locations.shareSession')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onShareAudit(audit);
+                      }}
+                      className="p-1 rounded-lg text-slate-400 hover:text-emerald-400 hover:bg-emerald-500/10 transition"
+                    >
+                      <LinkIcon className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                   {isAdmin && onDeleteAudit && (
                     <button
                       type="button"

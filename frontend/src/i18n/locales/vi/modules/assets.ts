@@ -39,6 +39,7 @@ export const viAssets: AssetsTranslations = {
   deployed: 'Đang Triển Khai',
   inRepair: 'Đang Sửa Chữa',
   onMaintenance: 'Đang Bảo Trì',
+  underWarranty: 'Bảo Hành (Gửi Bảo Hành)',
   broken: 'Hỏng Hóc',
   reserved: 'Đã Giữ Chỗ',
   decommissioned: 'Đã Thu Hồi / Hủy',
