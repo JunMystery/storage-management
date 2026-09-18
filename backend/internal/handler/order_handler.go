@@ -28,8 +28,12 @@ func (h *OrderHandler) ListOrders(w http.ResponseWriter, r *http.Request) {
 		s := domain.OrderStatus(st)
 		status = &s
 	}
+	var departmentID *string
+	if dt := r.URL.Query().Get("department_id"); dt != "" {
+		departmentID = &dt
+	}
 
-	orders, err := h.procurementService.ListOrders(r.Context(), orderType, status)
+	orders, err := h.procurementService.ListOrders(r.Context(), orderType, status, departmentID)
 	if err != nil {
 		Error(w, err)
 		return

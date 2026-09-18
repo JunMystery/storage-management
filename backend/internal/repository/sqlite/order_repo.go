@@ -54,9 +54,9 @@ func (r *OrderRepo) CreateOrder(ctx context.Context, order *domain.Order) error 
 		}
 	}
 
-	query := `INSERT INTO orders (id, order_number, order_type, status, currency, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, vendor_po_number, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	query := `INSERT INTO orders (id, order_number, order_type, status, currency, department_id, invoice_id, assigned_user_id, created_by_user_id, approved_by_user_id, target_location_id, reference_ticket, vendor_po_number, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	_, err = tx.ExecContext(ctx, query,
-		order.ID, order.OrderNumber, order.OrderType, order.Status, order.Currency,
+		order.ID, order.OrderNumber, order.OrderType, order.Status, order.Currency, order.DepartmentID,
 		order.InvoiceID, order.AssignedUserID, order.CreatedByUserID, order.ApprovedByUserID,
 		order.TargetLocationID, order.ReferenceTicket, order.VendorPONumber, order.Notes, order.CreatedAt, order.UpdatedAt,
 	)

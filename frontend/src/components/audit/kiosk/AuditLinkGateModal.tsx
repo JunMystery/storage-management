@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Shield, User, HardHat, AlertCircle, ArrowRight } from 'lucide-react';
 import { useI18n } from '../../../i18n/useI18n';
 import { setAccessToken } from '../../../lib/api';
+import { DialogPortal } from '../../common/Modal';
 
 export interface KioskIdentity {
   type: 'staff' | 'worker';
@@ -118,8 +119,11 @@ export const AuditLinkGateModal: React.FC<AuditLinkGateModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+    <DialogPortal isOpen={isOpen} preventBackdropClose backdropClassName="bg-black/80 backdrop-blur-md">
+      <div
+        className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="p-6 text-center border-b border-border bg-muted/20 space-y-2">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 mx-auto flex items-center justify-center">
@@ -233,6 +237,6 @@ export const AuditLinkGateModal: React.FC<AuditLinkGateModalProps> = ({
           )}
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

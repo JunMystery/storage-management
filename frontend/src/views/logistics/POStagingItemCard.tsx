@@ -1,10 +1,10 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
 import { ArrowDownToLine } from 'lucide-react';
 import { Order } from '../../types';
 import { StagedLineItem } from '../../components/logistics/POStagingTable';
 import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging/stagingDataTransform';
 import { useI18n } from '../../i18n/useI18n';
+import { DialogPortal } from '../../components/common/Modal';
 
 export const buildStagedLines = (order: Order | null): StagedLineItem[] => {
   if (!order || !order.items) return [];
@@ -60,11 +60,12 @@ export const POStagingConfirmModal: React.FC<POStagingConfirmModalProps> = ({
 }) => {
   const { t, formatCurrency } = useI18n();
 
-  if (!isOpen || typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-md p-4 animate-fade-in">
-      <div className="bg-surface border border-border rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl space-y-4">
+  return (
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        className="bg-surface border border-border rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl space-y-4"
+        onClick={(e) => e.stopPropagation()}
+      >
         <h2 className="text-base font-bold text-foreground flex items-center gap-2">
           <ArrowDownToLine className="w-5 h-5 text-emerald-400" />
           <span>{t('procurement.confirmIntakeTitle')}</span>
@@ -104,7 +105,6 @@ export const POStagingConfirmModal: React.FC<POStagingConfirmModalProps> = ({
           </button>
         </div>
       </div>
-    </div>,
-    document.body
+    </DialogPortal>
   );
 };

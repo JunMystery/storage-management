@@ -8,6 +8,13 @@ import (
 )
 
 func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]domain.Item, error) {
+	balanceJoin := "LEFT JOIN consumable_balances b ON i.id = b.item_id"
+	var args []interface{}
+	if filter.DepartmentID != nil && *filter.DepartmentID != "" {
+		balanceJoin = "LEFT JOIN consumable_balances b ON i.id = b.item_id AND b.department_id = ?"
+		args = append(args, *filter.DepartmentID)
+	}
+
 	query := `
 		SELECT i.id, i.category_id, COALESCE(c.name_path, i.category), i.sku, i.name, i.description,
 		       i.category, i.is_serialized, i.unit_of_measure, i.package_unit, COALESCE(i.package_size, 0),
@@ -20,10 +27,9 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 		       i.created_at
 		FROM items i
 		LEFT JOIN categories c ON i.category_id = c.id
-		LEFT JOIN consumable_balances b ON i.id = b.item_id
+		` + balanceJoin + `
 		WHERE 1=1
 	`
-	var args []interface{}
 
 	if filter.CategoryID != nil && *filter.CategoryID != "" {
 		if filter.IncludeSubcategories {
@@ -44,8 +50,18 @@ func (r *ItemRepo) List(ctx context.Context, filter domain.ItemListFilter) ([]do
 
 	query += " GROUP BY i.id"
 
+	var havingClauses []string
+	if filter.DepartmentID != nil && *filter.DepartmentID != "" {
+		havingClauses = append(havingClauses, "(COALESCE(SUM(b.quantity_on_hand), 0) > 0 OR COALESCE(SUM(b.quantity_reserved), 0) > 0)")
+	}
 	if filter.LowStockOnly {
-		query += " HAVING COALESCE(SUM(b.quantity_on_hand), 0) <= i.min_stock_alert"
+		havingClauses = append(havingClauses, "COALESCE(SUM(b.quantity_on_hand), 0) <= i.min_stock_alert")
+	}
+	if len(havingClauses) > 0 {
+		query += " HAVING " + havingClauses[0]
+		for i := 1; i < len(havingClauses); i++ {
+			query += " AND " + havingClauses[i]
+		}
 	}
 
 	query += " ORDER BY i.name ASC"

@@ -23,21 +23,28 @@ func (s *TransferService) relocateConsumable(
 	}
 
 	sourceLoc := it.SourceLocationID
+	sourceDeptID := transfer.SourceDepartmentID
 	if sourceLoc == nil || *sourceLoc == "" {
 		topBal, err := s.itemRepo.GetTopStockBalance(ctx, it.EntityID)
 		if err != nil {
 			return fmt.Errorf("no stock available for consumable item %s: %w", it.EntityID, err)
 		}
 		sourceLoc = &topBal.LocationID
+		if sourceDeptID == nil {
+			sourceDeptID = topBal.DepartmentID
+		}
 	}
 
-	bal, err := s.itemRepo.GetBalance(ctx, it.EntityID, *sourceLoc)
+	bal, err := s.itemRepo.GetBalanceDept(ctx, it.EntityID, *sourceLoc, sourceDeptID)
 	if err != nil || bal == nil || bal.QuantityOnHand < it.Quantity {
 		currQty := 0.0
 		if bal != nil {
 			currQty = bal.QuantityOnHand
 		}
 		return fmt.Errorf("insufficient stock for item %s at source location (requested %.0f, available %.0f)", it.EntityID, it.Quantity, currQty)
+	}
+	if sourceDeptID == nil && bal.DepartmentID != nil {
+		sourceDeptID = bal.DepartmentID
 	}
 
 	existingSerials, _ := s.assetRepo.GetItemSerials(ctx, it.EntityID, sourceLoc)
@@ -74,19 +81,27 @@ func (s *TransferService) relocateConsumable(
 	}
 
 	destLocID := it.DestLocationID
+	destDeptID := transfer.DestDepartmentID
+	if destDeptID == nil {
+		destDeptID = sourceDeptID
+	}
+
 	for _, ast := range assetsToRelocate {
 		ast.LocationID = &destLocID
+		if destDeptID != nil && *destDeptID != "" {
+			ast.DepartmentID = destDeptID
+		}
 		ast.UpdatedAt = now
 		if err := s.assetRepo.Update(ctx, ast); err != nil {
 			return fmt.Errorf("failed to relocate serialized unit %s: %w", ast.SerialNumber, err)
 		}
 	}
 
-	if err := s.itemRepo.AdjustBalance(ctx, it.EntityID, *sourceLoc, -it.Quantity); err != nil {
+	if err := s.itemRepo.AdjustBalanceDept(ctx, it.EntityID, *sourceLoc, sourceDeptID, -it.Quantity); err != nil {
 		return fmt.Errorf("failed to deduct stock from source location: %w", err)
 	}
 
-	if err := s.itemRepo.AdjustBalance(ctx, it.EntityID, it.DestLocationID, it.Quantity); err != nil {
+	if err := s.itemRepo.AdjustBalanceDept(ctx, it.EntityID, it.DestLocationID, destDeptID, it.Quantity); err != nil {
 		return fmt.Errorf("failed to add stock to destination location: %w", err)
 	}
 
@@ -102,17 +117,19 @@ func (s *TransferService) relocateConsumable(
 	})
 
 	*ledgerEntries = append(*ledgerEntries, domain.MovementLedgerEntry{
-		ID:               uuid.NewString(),
-		MovementType:     domain.MovementRelocation,
-		ItemID:           &it.EntityID,
-		SourceLocationID: sourceLoc,
-		DestLocationID:   &it.DestLocationID,
-		Quantity:         it.Quantity,
-		TransferID:       &transferID,
-		ReferenceTicket:  txCode,
-		PerformedBy:      performedBy,
-		Notes:            reason,
-		Timestamp:        now,
+		ID:                 uuid.NewString(),
+		MovementType:       domain.MovementRelocation,
+		ItemID:             &it.EntityID,
+		SourceLocationID:   sourceLoc,
+		DestLocationID:     &it.DestLocationID,
+		SourceDepartmentID: sourceDeptID,
+		DestDepartmentID:   destDeptID,
+		Quantity:           it.Quantity,
+		TransferID:         &transferID,
+		ReferenceTicket:    txCode,
+		PerformedBy:        performedBy,
+		Notes:              reason,
+		Timestamp:          now,
 	})
 
 	return nil

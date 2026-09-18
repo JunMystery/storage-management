@@ -86,10 +86,11 @@ export const createOrdersApi = (
       method: 'POST',
       body: JSON.stringify(data),
     }),
-  listOrders: (type?: string, status?: string) => {
+  listOrders: (type?: string, status?: string, department_id?: string) => {
     const params = new URLSearchParams();
     if (type) params.append('type', type);
     if (status) params.append('status', status);
+    if (department_id) params.append('department_id', department_id);
     const qs = params.toString() ? `?${params.toString()}` : '';
     return request<Order[]>(`/api/v1/orders${qs}`);
   },

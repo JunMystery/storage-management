@@ -31,12 +31,17 @@ func (h *ItemHandler) List(w http.ResponseWriter, r *http.Request) {
 	if cid := r.URL.Query().Get("category_id"); cid != "" {
 		categoryID = &cid
 	}
+	var departmentID *string
+	if did := r.URL.Query().Get("department_id"); did != "" {
+		departmentID = &did
+	}
 	includeSub := r.URL.Query().Get("include_subcategories") == "true"
 	lowStockOnly := r.URL.Query().Get("low_stock") == "true"
 
 	filter := domain.ItemListFilter{
 		Category:             category,
 		CategoryID:           categoryID,
+		DepartmentID:         departmentID,
 		IncludeSubcategories: includeSub,
 		LowStockOnly:         lowStockOnly,
 	}

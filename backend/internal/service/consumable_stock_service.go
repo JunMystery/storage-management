@@ -20,7 +20,7 @@ func (s *ConsumableService) AdjustStock(ctx context.Context, itemID, locationID 
 		return domain.ErrInsufficientBalance
 	}
 
-	if err := s.itemRepo.AdjustBalance(ctx, itemID, locationID, deltaQty); err != nil {
+	if err := s.itemRepo.AdjustBalanceDept(ctx, itemID, locationID, bal.DepartmentID, deltaQty); err != nil {
 		return err
 	}
 
@@ -29,7 +29,7 @@ func (s *ConsumableService) AdjustStock(ctx context.Context, itemID, locationID 
 		mType = domain.MovementOutbound
 	}
 
-	_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
+	entry := &domain.MovementLedgerEntry{
 		ID:             uuid.New().String(),
 		MovementType:   mType,
 		ItemID:         &itemID,
@@ -38,7 +38,13 @@ func (s *ConsumableService) AdjustStock(ctx context.Context, itemID, locationID 
 		PerformedBy:    performedBy,
 		Notes:          fmt.Sprintf("Stock adjustment: %s (%+.2f)", reason, deltaQty),
 		Timestamp:      time.Now().UTC(),
-	})
+	}
+	if mType == domain.MovementInbound {
+		entry.DestDepartmentID = bal.DepartmentID
+	} else {
+		entry.SourceDepartmentID = bal.DepartmentID
+	}
+	_ = s.ledgerRepo.Record(ctx, entry)
 
 	return nil
 }

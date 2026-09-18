@@ -3,9 +3,10 @@ import { FileCode, X, CheckCircle2, AlertCircle, Eye, Code2 } from 'lucide-react
 import { DocumentTemplate } from '../../types/document';
 import { request } from '../../lib/api';
 import { dialog } from '../../context/DialogContext';
+import { DialogPortal } from '../../components/common/Modal';
 import { DocumentTemplatePreview, PreviewResult } from './DocumentTemplatePreview';
 import { DocumentTemplatePresets } from './DocumentTemplatePresets';
-import { DocumentTemplateSidebar } from './DocumentTemplateSidebar';
+import { DocumentTemplateSelector } from './DocumentTemplateSelector';
 import { DocumentTemplateFooter } from './DocumentTemplateFooter';
 
 interface DocumentTemplatesModalProps {
@@ -115,8 +116,11 @@ export const DocumentTemplatesModal: React.FC<DocumentTemplatesModalProps> = ({ 
   const currentTmpl = templates.find((t) => t.code === selectedCode);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="bg-surface border border-border rounded-2xl w-full max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-modal-pop">
+    <DialogPortal isOpen={isOpen} onClose={onClose}>
+      <div
+        className="bg-surface border border-border rounded-2xl w-full max-w-5xl h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-modal-pop"
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="p-4 px-6 border-b border-border flex items-center justify-between bg-surface-hover/30">
           <div className="flex items-center gap-2.5">
@@ -133,92 +137,92 @@ export const DocumentTemplatesModal: React.FC<DocumentTemplatesModalProps> = ({ 
           </button>
         </div>
 
-        {/* Content Body */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Sidebar */}
-          <DocumentTemplateSidebar
+        {/* Workspace Toolbar: Template Dropdown & Sub-Tabs */}
+        <div className="p-3.5 px-6 border-b border-border/80 bg-surface-elevated/30 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <DocumentTemplateSelector
             templates={templates}
             selectedCode={selectedCode}
             isLoading={isLoading}
             onSelectTemplate={handleSelectTemplate}
           />
 
-          {/* Editor & Preview Workspace */}
-          <div className="flex-1 flex flex-col p-4 bg-slate-950/40 overflow-hidden">
-            {message && (
-              <div className={`p-2.5 mb-2.5 rounded-xl text-xs flex items-center gap-2 ${message.type === 'success' ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'}`}>
-                {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-                <span>{message.text}</span>
-              </div>
-            )}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 bg-surface p-1 rounded-xl border border-border">
+              <button
+                type="button"
+                onClick={() => handleSwitchTab('editor')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'editor' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Code2 className="w-3.5 h-3.5" />
+                <span>Mã Nguồn XML</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchTab('preview')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                  activeTab === 'preview' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>Debug Trực Quan</span>
+              </button>
+            </div>
 
-            {currentTmpl ? (
-              <div className="flex-1 flex flex-col min-h-0">
-                {/* Sub-Tabs: Editor vs Visual Debug */}
-                <div className="flex items-center justify-between mb-2.5 border-b border-border/70 pb-2">
-                  <div className="flex items-center gap-1.5 bg-surface p-1 rounded-xl border border-border">
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchTab('editor')}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        activeTab === 'editor' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <Code2 className="w-3.5 h-3.5" />
-                      <span>Mã Nguồn XML</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchTab('preview')}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                        activeTab === 'preview' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'
-                      }`}
-                    >
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Debug Trực Quan</span>
-                    </button>
-                  </div>
-
-                  <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
-                    Mã: <strong>{currentTmpl.code}</strong>
-                  </span>
-                </div>
-
-                <div className="mb-2">
-                  <DocumentTemplatePresets
-                    templateCode={selectedCode}
-                    currentXml={xmlContent}
-                    onApply={(xml) => {
-                      setXmlContent(xml);
-                      if (activeTab === 'preview') runPreview(selectedCode, xml);
-                    }}
-                  />
-                </div>
-
-                {/* View Switcher */}
-                <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-border/80">
-                  {activeTab === 'editor' ? (
-                    <textarea
-                      value={xmlContent}
-                      onChange={(e) => setXmlContent(e.target.value)}
-                      spellCheck={false}
-                      className="w-full h-full p-4 bg-slate-900 text-emerald-300 font-mono text-xs focus:outline-none resize-none leading-relaxed"
-                    />
-                  ) : (
-                    <DocumentTemplatePreview
-                      isLoading={isPreviewLoading}
-                      result={previewResult}
-                      onRefresh={() => runPreview()}
-                    />
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
-                Chọn một mẫu phiếu bên trái để xem và chỉnh sửa layout XML.
-              </div>
+            {currentTmpl && (
+              <span className="text-[11px] text-slate-400 font-mono hidden md:inline">
+                Mã: <strong>{currentTmpl.code}</strong>
+              </span>
             )}
           </div>
+        </div>
+
+        {/* Content Body (Full Width) */}
+        <div className="flex-1 flex flex-col p-4 bg-slate-950/40 overflow-hidden min-h-0">
+          {message && (
+            <div className={`p-2.5 mb-2.5 rounded-xl text-xs flex items-center gap-2 ${message.type === 'success' ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400' : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'}`}>
+              {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+              <span>{message.text}</span>
+            </div>
+          )}
+
+          {currentTmpl ? (
+            <div className="flex-1 flex flex-col min-h-0">
+              <div className="mb-2">
+                <DocumentTemplatePresets
+                  templateCode={selectedCode}
+                  currentXml={xmlContent}
+                  onApply={(xml) => {
+                    setXmlContent(xml);
+                    if (activeTab === 'preview') runPreview(selectedCode, xml);
+                  }}
+                />
+              </div>
+
+              {/* View Switcher */}
+              <div className="flex-1 min-h-0 overflow-hidden rounded-xl border border-border/80">
+                {activeTab === 'editor' ? (
+                  <textarea
+                    value={xmlContent}
+                    onChange={(e) => setXmlContent(e.target.value)}
+                    spellCheck={false}
+                    className="w-full h-full p-4 bg-slate-900 text-emerald-300 font-mono text-xs focus:outline-none resize-none leading-relaxed"
+                  />
+                ) : (
+                  <DocumentTemplatePreview
+                    isLoading={isPreviewLoading}
+                    result={previewResult}
+                    onRefresh={() => runPreview()}
+                  />
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
+              {isLoading ? 'Đang tải danh sách mẫu phiếu...' : 'Vui lòng chọn một mẫu phiếu từ danh sách xổ xuống bên trên.'}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -232,6 +236,6 @@ export const DocumentTemplatesModal: React.FC<DocumentTemplatesModalProps> = ({ 
           onSave={handleSave}
         />
       </div>
-    </div>
+    </DialogPortal>
   );
 };

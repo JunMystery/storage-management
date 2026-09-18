@@ -212,7 +212,7 @@ CREATE TABLE IF NOT EXISTS consumable_balances (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_qty_positive CHECK (quantity_on_hand >= 0),
     CONSTRAINT chk_res_positive CHECK (quantity_reserved >= 0),
-    CONSTRAINT uq_item_location UNIQUE (item_id, location_id)
+    CONSTRAINT uq_item_location_dept UNIQUE (item_id, location_id, department_id)
 );
 CREATE INDEX IF NOT EXISTS idx_balances_item_loc ON consumable_balances(item_id, location_id);
 CREATE INDEX IF NOT EXISTS idx_balances_department ON consumable_balances(department_id);

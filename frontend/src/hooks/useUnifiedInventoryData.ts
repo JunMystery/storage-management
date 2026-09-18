@@ -37,10 +37,14 @@ export function useUnifiedInventoryData() {
         ? `/api/v1/assets?department_id=${currentDepartmentId}`
         : '/api/v1/assets';
 
+      const itemUrl = currentDepartmentId
+        ? `/api/v1/items?department_id=${currentDepartmentId}`
+        : '/api/v1/items';
+
       const [locRes, assetsRes, itemsRes, catsRes] = await Promise.all([
         request<Location[]>('/api/v1/locations/tree'),
         request<Asset[]>(assetUrl),
-        request<Item[]>('/api/v1/items'),
+        request<Item[]>(itemUrl),
         categoryApi.listFlat().catch(() => []),
       ]);
 

@@ -149,7 +149,7 @@ func TestProcurementAndAuditServices(t *testing.T) {
 		t.Fatalf("failed to start cycle count: %v", err)
 	}
 
-	scannedCC, err := auditService.RecordScan(ctx, cc.ID, "SFP-10G-SR", nil, "Box of 1 scanned")
+	scannedCC, err := auditService.RecordScan(ctx, cc.ID, "SFP-10G-SR", nil, "Box of 1 scanned", nil, nil)
 	if err != nil {
 		t.Fatalf("failed to record scan: %v", err)
 	}

@@ -14,7 +14,7 @@ export const filterProcurementOrders = (
   currentDepartmentId: string | null
 ): Order[] => {
   return orders.filter((o) => {
-    if (currentDepartmentId && o.department_id && o.department_id !== currentDepartmentId)
+    if (currentDepartmentId && o.department_id !== currentDepartmentId)
       return false;
     if (filters.status !== 'all' && o.status !== filters.status) return false;
     if (filters.orderType !== 'all' && o.order_type !== filters.orderType) return false;

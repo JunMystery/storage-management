@@ -118,6 +118,7 @@ func (s *ProcurementService) BatchReceiveAssets(
 		asset := &domain.Asset{
 			ID:             assetID,
 			ItemID:         &targetItem.ItemID,
+			DepartmentID:   order.DepartmentID,
 			AssetTag:       assetTag,
 			SerialNumber:   sn,
 			Barcode:        fmt.Sprintf("BC-%s", assetTag),
@@ -147,15 +148,16 @@ func (s *ProcurementService) BatchReceiveAssets(
 
 		if s.ledgerRepo != nil {
 			ledgerEntry := &domain.MovementLedgerEntry{
-				ID:             uuid.NewString(),
-				MovementType:   domain.MovementInbound,
-				AssetID:        &assetID,
-				DestLocationID: &locID,
-				Quantity:       1,
-				OrderID:        &order.ID,
-				PerformedBy:    userID,
-				Notes:          fmt.Sprintf("PO Inbound: %s (SN: %s, Tag: %s)", order.OrderNumber, sn, assetTag),
-				Timestamp:      now,
+				ID:               uuid.NewString(),
+				MovementType:     domain.MovementInbound,
+				AssetID:          &assetID,
+				DestLocationID:   &locID,
+				DestDepartmentID: order.DepartmentID,
+				Quantity:         1,
+				OrderID:          &order.ID,
+				PerformedBy:      userID,
+				Notes:            fmt.Sprintf("PO Inbound: %s (SN: %s, Tag: %s)", order.OrderNumber, sn, assetTag),
+				Timestamp:        now,
 			}
 			_ = s.ledgerRepo.Record(ctx, ledgerEntry)
 		}

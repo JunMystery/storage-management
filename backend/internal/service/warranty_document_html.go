@@ -48,9 +48,6 @@ func (s *WarrantyService) buildPrintableHTML(data WarrantyDocData) string {
 </style>
 </head>
 <body>
-  <div class="no-print" style="margin-bottom: 20px; text-align: right;">
-    <button onclick="window.print()" style="padding: 8px 16px; background: #0284c7; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">In Phiếu (Print)</button>
-  </div>
   <div class="header">
     <div class="company">HỆ THỐNG QUẢN LÝ KHO &amp; TÀI SẢN DOANH NGHIỆP</div>
     <div class="title">PHIẾU YÊU CẦU GỬI BẢO HÀNH THIẾT BỊ</div>

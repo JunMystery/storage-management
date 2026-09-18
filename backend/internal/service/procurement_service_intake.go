@@ -85,6 +85,7 @@ func (s *ProcurementService) BatchIntakePO(
 				asset := &domain.Asset{
 					ID:           assetID,
 					ItemID:       &item.ItemID,
+					DepartmentID: order.DepartmentID,
 					AssetTag:     assetTag,
 					SerialNumber: cleanSN,
 					Barcode:      assetTag,
@@ -104,15 +105,16 @@ func (s *ProcurementService) BatchIntakePO(
 				createdAssetIDs = append(createdAssetIDs, assetID)
 
 				ledger := &domain.MovementLedgerEntry{
-					ID:             uuid.New().String(),
-					MovementType:   domain.MovementInbound,
-					AssetID:        &assetID,
-					DestLocationID: &line.TargetLocationID,
-					Quantity:       1,
-					OrderID:        &req.OrderID,
-					PerformedBy:    performedBy,
-					Notes:          fmt.Sprintf("PO Intake Asset #%d (%s, SN: %s)", idx+1, order.OrderNumber, cleanSN),
-					Timestamp:      time.Now(),
+					ID:               uuid.New().String(),
+					MovementType:     domain.MovementInbound,
+					AssetID:          &assetID,
+					DestLocationID:   &line.TargetLocationID,
+					DestDepartmentID: order.DepartmentID,
+					Quantity:         1,
+					OrderID:          &req.OrderID,
+					PerformedBy:      performedBy,
+					Notes:            fmt.Sprintf("PO Intake Asset #%d (%s, SN: %s)", idx+1, order.OrderNumber, cleanSN),
+					Timestamp:        time.Now(),
 				}
 				_ = s.ledgerRepo.Record(ctx, ledger)
 			}
@@ -122,7 +124,7 @@ func (s *ProcurementService) BatchIntakePO(
 				return nil, fmt.Errorf("%w: serial numbers count (%d) cannot exceed receiving quantity (%d) for %s", domain.ErrInvalidInput, len(line.SerialNumbers), line.Quantity, item.ItemSKU)
 			}
 
-			if err := s.itemRepo.AdjustBalance(ctx, item.ItemID, line.TargetLocationID, float64(line.Quantity)); err != nil {
+			if err := s.itemRepo.AdjustBalanceDept(ctx, item.ItemID, line.TargetLocationID, order.DepartmentID, float64(line.Quantity)); err != nil {
 				return nil, err
 			}
 
@@ -143,6 +145,7 @@ func (s *ProcurementService) BatchIntakePO(
 				asset := &domain.Asset{
 					ID:           assetID,
 					ItemID:       &item.ItemID,
+					DepartmentID: order.DepartmentID,
 					AssetTag:     assetTag,
 					SerialNumber: cleanSN,
 					Barcode:      assetTag,
@@ -163,15 +166,16 @@ func (s *ProcurementService) BatchIntakePO(
 
 			qtyFloat := float64(line.Quantity)
 			ledger := &domain.MovementLedgerEntry{
-				ID:             uuid.New().String(),
-				MovementType:   domain.MovementInbound,
-				ItemID:         &item.ItemID,
-				DestLocationID: &line.TargetLocationID,
-				Quantity:       qtyFloat,
-				OrderID:        &req.OrderID,
-				PerformedBy:    performedBy,
-				Notes:          fmt.Sprintf("PO Intake Stock (%s, SKU: %s, Serials: %d)", order.OrderNumber, item.ItemSKU, len(line.SerialNumbers)),
-				Timestamp:      time.Now(),
+				ID:               uuid.New().String(),
+				MovementType:     domain.MovementInbound,
+				ItemID:           &item.ItemID,
+				DestLocationID:   &line.TargetLocationID,
+				DestDepartmentID: order.DepartmentID,
+				Quantity:         qtyFloat,
+				OrderID:          &req.OrderID,
+				PerformedBy:      performedBy,
+				Notes:            fmt.Sprintf("PO Intake Stock (%s, SKU: %s, Serials: %d)", order.OrderNumber, item.ItemSKU, len(line.SerialNumbers)),
+				Timestamp:        time.Now(),
 			}
 			_ = s.ledgerRepo.Record(ctx, ledger)
 		}

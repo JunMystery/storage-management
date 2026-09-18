@@ -3,6 +3,7 @@ import { Link, Copy, Check, X } from 'lucide-react';
 import { useI18n } from '../../i18n/useI18n';
 import { dialog } from '../../context/DialogContext';
 import { request } from '../../lib/api';
+import { DialogPortal } from '../common/Modal';
 import { ShareLinkCard, AuditShareLink } from './ShareLinkCard';
 import { AuditShareLinkForm } from './AuditShareLinkForm';
 
@@ -127,8 +128,11 @@ export const AuditShareLinkModal: React.FC<AuditShareLinkModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-surface border border-border w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+    <DialogPortal isOpen={isOpen} onClose={onClose} backdropClassName="bg-black/60 backdrop-blur-sm">
+      <div
+        className="bg-surface border border-border w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="px-5 py-4 border-b border-border flex items-center justify-between bg-surface-elevated">
           <div className="flex items-center space-x-2.5">
             <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
@@ -199,6 +203,6 @@ export const AuditShareLinkModal: React.FC<AuditShareLinkModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </DialogPortal>
   );
 };

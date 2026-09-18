@@ -199,7 +199,7 @@ html.light textarea::placeholder {
   .main-view-container .space-y-4 {
     --tw-space-y-reverse: 0;
   }
-  .main-view-container .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  .main-view-container .space-y-4 > :not([hidden]):not(.fixed) ~ :not([hidden]):not(.fixed) {
     margin-top: 10px !important;
     margin-bottom: 0px !important;
   }

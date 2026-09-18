@@ -163,7 +163,7 @@ type OrderRepository interface {
 	UpdateOrder(ctx context.Context, order *Order) error
 	AddOrderItem(ctx context.Context, orderID string, item *OrderItem) error
 	GetOrderByID(ctx context.Context, id string) (*Order, error)
-	ListOrders(ctx context.Context, orderType *OrderType, status *OrderStatus) ([]Order, error)
+	ListOrders(ctx context.Context, orderType *OrderType, status *OrderStatus, departmentID *string) ([]Order, error)
 	UpdateOrderStatus(ctx context.Context, id string, status OrderStatus) error
 	DeleteOrder(ctx context.Context, id string) error
 	ApproveOrderAndAssignNumber(ctx context.Context, id string, orderNumber string, approvedByUserID string) error

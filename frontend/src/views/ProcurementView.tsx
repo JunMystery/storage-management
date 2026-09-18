@@ -75,7 +75,7 @@ export const ProcurementView: React.FC = () => {
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const ordersRes = await api.listOrders();
+      const ordersRes = await api.listOrders(undefined, undefined, currentDepartmentId || undefined);
       setOrders(ordersRes || []);
       setError(null);
     } catch (err: any) {
@@ -83,7 +83,7 @@ export const ProcurementView: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [t]);
+  }, [t, currentDepartmentId]);
 
   const lifecycle = useOrderLifecycle({
     onRefresh: fetchData,

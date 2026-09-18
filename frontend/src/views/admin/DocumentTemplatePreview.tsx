@@ -91,7 +91,6 @@ export const DocumentTemplatePreview: React.FC<DocumentTemplatePreviewProps> = (
               title="Visual Debug Preview"
               srcDoc={result.print_html || ''}
               className="w-full h-full border-none"
-              sandbox="allow-same-origin allow-scripts"
             />
           </div>
         )}

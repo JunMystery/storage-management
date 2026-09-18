@@ -83,6 +83,9 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 
 			asset.LocationID = &destLoc
 			asset.RackUnitStart = nil // Reset U coordinate upon relocation
+			if input.DestDepartmentID != nil && *input.DestDepartmentID != "" {
+				asset.DepartmentID = input.DestDepartmentID
+			}
 			if err := s.assetRepo.Update(ctx, asset); err != nil {
 				return nil, fmt.Errorf("failed to relocate asset %s: %w", asset.AssetTag, err)
 			}
@@ -101,17 +104,19 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 
 			// Record in Ledger with the unified Transaction ID (reference_ticket)
 			ledgerEntries = append(ledgerEntries, domain.MovementLedgerEntry{
-				ID:               uuid.NewString(),
-				MovementType:     domain.MovementRelocation,
-				AssetID:          &asset.ID,
-				SourceLocationID: oldLoc,
-				DestLocationID:   &destLoc,
-				Quantity:         1,
-				TransferID:       &transferID,
-				ReferenceTicket:  txCode,
-				PerformedBy:      performedBy,
-				Notes:            input.Reason,
-				Timestamp:        now,
+				ID:                 uuid.NewString(),
+				MovementType:       domain.MovementRelocation,
+				AssetID:            &asset.ID,
+				SourceLocationID:   oldLoc,
+				DestLocationID:     &destLoc,
+				SourceDepartmentID: input.SourceDepartmentID,
+				DestDepartmentID:   input.DestDepartmentID,
+				Quantity:           1,
+				TransferID:         &transferID,
+				ReferenceTicket:    txCode,
+				PerformedBy:        performedBy,
+				Notes:              input.Reason,
+				Timestamp:          now,
 			})
 		} else {
 			// Consumable item

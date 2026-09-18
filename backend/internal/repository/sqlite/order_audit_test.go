@@ -116,7 +116,7 @@ func TestOrderAndAuditRepositories(t *testing.T) {
 	}
 
 	// Verify ListOrders populates line items
-	orders, err := orderRepo.ListOrders(ctx, nil, nil)
+	orders, err := orderRepo.ListOrders(ctx, nil, nil, nil)
 	if err != nil || len(orders) == 0 {
 		t.Fatalf("failed to list orders: %v", err)
 	}

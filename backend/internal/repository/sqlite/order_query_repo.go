@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -10,9 +11,9 @@ import (
 	"github.com/JunMystery/storage-management/backend/internal/domain"
 )
 
-func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus) ([]domain.Order, error) {
+func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus, departmentID *string) ([]domain.Order, error) {
 	query := `
-		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.invoice_id, o.assigned_user_id,
+		SELECT o.id, o.order_number, o.order_type, o.status, COALESCE(o.currency, 'USD'), o.department_id, o.invoice_id, o.assigned_user_id,
 		       o.created_by_user_id, COALESCE(u_cr.full_name, ''),
 		       o.approved_by_user_id, COALESCE(u_ap.full_name, ''),
 		       o.target_location_id, COALESCE(o.reference_ticket, ''), o.vendor_po_number, COALESCE(o.notes, ''), o.created_at, o.updated_at
@@ -30,6 +31,10 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 	if status != nil {
 		conditions = append(conditions, "o.status = ?")
 		args = append(args, string(*status))
+	}
+	if departmentID != nil && *departmentID != "" {
+		conditions = append(conditions, "o.department_id = ?")
+		args = append(args, *departmentID)
 	}
 
 	if len(conditions) > 0 {
@@ -50,15 +55,19 @@ func (r *OrderRepo) ListOrders(ctx context.Context, orderType *domain.OrderType,
 	var orders []domain.Order
 	for rows.Next() {
 		var o domain.Order
+		var deptID sql.NullString
 		if err := rows.Scan(
 			&o.ID, &o.OrderNumber, &o.OrderType, &o.Status, &o.Currency,
-			&o.InvoiceID, &o.AssignedUserID,
+			&deptID, &o.InvoiceID, &o.AssignedUserID,
 			&o.CreatedByUserID, &o.CreatedByName,
 			&o.ApprovedByUserID, &o.ApprovedByName,
 			&o.TargetLocationID, &o.ReferenceTicket, &o.VendorPONumber, &o.Notes,
 			&o.CreatedAt, &o.UpdatedAt,
 		); err != nil {
 			return nil, err
+		}
+		if deptID.Valid {
+			o.DepartmentID = &deptID.String
 		}
 		o.Items = []domain.OrderItem{}
 		orders = append(orders, o)

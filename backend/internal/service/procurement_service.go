@@ -46,8 +46,8 @@ func (s *ProcurementService) GetOrderByID(ctx context.Context, id string) (*doma
 	return s.orderRepo.GetOrderByID(ctx, id)
 }
 
-func (s *ProcurementService) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus) ([]domain.Order, error) {
-	return s.orderRepo.ListOrders(ctx, orderType, status)
+func (s *ProcurementService) ListOrders(ctx context.Context, orderType *domain.OrderType, status *domain.OrderStatus, departmentID *string) ([]domain.Order, error) {
+	return s.orderRepo.ListOrders(ctx, orderType, status, departmentID)
 }
 
 func (s *ProcurementService) ApproveOrder(ctx context.Context, orderID string, approverUserID string) error {
@@ -140,6 +140,7 @@ func (s *ProcurementService) ReceiveOrderItem(
 			newAsset := &domain.Asset{
 				ID:             uuid.NewString(),
 				ItemID:         &targetItem.ItemID,
+				DepartmentID:   order.DepartmentID,
 				AssetTag:       a.AssetTag,
 				SerialNumber:   a.SerialNumber,
 				Barcode:        bcode,
@@ -161,15 +162,16 @@ func (s *ProcurementService) ReceiveOrderItem(
 			}
 			if s.ledgerRepo != nil {
 				_ = s.ledgerRepo.Record(ctx, &domain.MovementLedgerEntry{
-					ID:             uuid.NewString(),
-					MovementType:   domain.MovementInbound,
-					AssetID:        &newAsset.ID,
-					DestLocationID: &locID,
-					Quantity:       1,
-					OrderID:        &order.ID,
-					PerformedBy:    userID,
-					Notes:          fmt.Sprintf("PO Receipt for %s (Tag: %s, SN: %s)", targetItem.ItemName, a.AssetTag, a.SerialNumber),
-					Timestamp:      time.Now().UTC(),
+					ID:               uuid.NewString(),
+					MovementType:     domain.MovementInbound,
+					AssetID:          &newAsset.ID,
+					DestLocationID:   &locID,
+					DestDepartmentID: order.DepartmentID,
+					Quantity:         1,
+					OrderID:          &order.ID,
+					PerformedBy:      userID,
+					Notes:            fmt.Sprintf("PO Receipt for %s (Tag: %s, SN: %s)", targetItem.ItemName, a.AssetTag, a.SerialNumber),
+					Timestamp:        time.Now().UTC(),
 				})
 			}
 		}
@@ -177,19 +179,20 @@ func (s *ProcurementService) ReceiveOrderItem(
 	} else {
 		// Bulk Consumable Receipt
 		entry := &domain.MovementLedgerEntry{
-			ID:             uuid.NewString(),
-			MovementType:   domain.MovementInbound,
-			ItemID:         &targetItem.ItemID,
-			DestLocationID: &locID,
-			Quantity:       float64(effectiveQty),
-			OrderID:        &order.ID,
-			PerformedBy:    userID,
-			Notes:          fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
-			Timestamp:      time.Now().UTC(),
+			ID:               uuid.NewString(),
+			MovementType:     domain.MovementInbound,
+			ItemID:           &targetItem.ItemID,
+			DestLocationID:   &locID,
+			DestDepartmentID: order.DepartmentID,
+			Quantity:         float64(effectiveQty),
+			OrderID:          &order.ID,
+			PerformedBy:      userID,
+			Notes:            fmt.Sprintf("PO Receipt for %s (SKU: %s)", targetItem.ItemName, targetItem.ItemSKU),
+			Timestamp:        time.Now().UTC(),
 		}
 		_ = s.orderRepo.IncrementItemFulfillment(ctx, orderItemID, effectiveQty)
 		if s.itemRepo != nil {
-			_ = s.itemRepo.AdjustBalance(ctx, targetItem.ItemID, locID, float64(effectiveQty))
+			_ = s.itemRepo.AdjustBalanceDept(ctx, targetItem.ItemID, locID, order.DepartmentID, float64(effectiveQty))
 		}
 		if s.ledgerRepo != nil {
 			_ = s.ledgerRepo.Record(ctx, entry)
