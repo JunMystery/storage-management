@@ -5,9 +5,8 @@ import { api, BatchPOIntakeRequest } from '../../lib/api';
 import { useI18n } from '../../i18n/useI18n';
 import { useAppNavigation } from '../../context/NavigationContext';
 import { POStagingHeader } from '../../components/logistics/POStagingHeader';
-import { POStagingTable, StagedLineItem } from '../../components/logistics/POStagingTable';
+import { POStagingTable, StagedLineItem, SYSTEM_STAGING_LOCATION_ID } from '../../components/logistics/POStagingTable';
 import { POSerialAllocationModal } from '../../components/logistics/POSerialAllocationModal';
-import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging/stagingDataTransform';
 import { buildStagedLines, POStagingConfirmModal } from './POStagingItemCard';
 
 export const POStagingView: React.FC = () => {

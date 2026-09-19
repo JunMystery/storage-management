@@ -43,8 +43,8 @@ func populatePermissions(u *domain.User, permJSON string) {
 
 func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 	query := `
-		INSERT INTO users (id, username, email, password_hash, full_name, role, is_active, permissions_json, failed_login_attempts, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO users (id, username, email, password_hash, full_name, role, is_active, must_change_password, permissions_json, failed_login_attempts, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	u.CreatedAt = now
@@ -65,13 +65,13 @@ func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 	u.AllowedViews = policy.AllowedViews
 	u.Permissions = policy.Permissions
 
-	_, err := r.db.ExecContext(ctx, query, u.ID, u.Username, u.Email, u.PasswordHash, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.FailedLoginAttempts, u.CreatedAt, u.UpdatedAt)
+	_, err := r.db.ExecContext(ctx, query, u.ID, u.Username, u.Email, u.PasswordHash, u.FullName, string(u.Role), u.IsActive, u.MustChangePassword, u.PermissionsJSON, u.FailedLoginAttempts, u.CreatedAt, u.UpdatedAt)
 	return err
 }
 
 func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
 		FROM users WHERE id = ?
 	`
 	var u domain.User
@@ -79,7 +79,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error)
 	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -91,7 +91,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error)
 
 func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
 		FROM users WHERE username = ? OR email = ?
 	`
 	var u domain.User
@@ -99,7 +99,7 @@ func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) 
 	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, identifier, identifier).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -111,7 +111,7 @@ func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) 
 
 func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
+		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
 		FROM users ORDER BY created_at ASC
 	`
 	rows, err := r.db.QueryContext(ctx, query)
@@ -127,7 +127,7 @@ func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
 		var permJSON string
 		if err := rows.Scan(
 			&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-			&u.IsActive, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+			&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -147,7 +147,7 @@ func (r *UserRepo) Count(ctx context.Context) (int64, error) {
 func (r *UserRepo) Update(ctx context.Context, u *domain.User) error {
 	query := `
 		UPDATE users
-		SET username = ?, email = ?, full_name = ?, role = ?, is_active = ?, permissions_json = ?, updated_at = ?
+		SET username = ?, email = ?, full_name = ?, role = ?, is_active = ?, must_change_password = ?, permissions_json = ?, updated_at = ?
 		WHERE id = ?
 	`
 	u.UpdatedAt = time.Now().UTC()
@@ -166,7 +166,7 @@ func (r *UserRepo) Update(ctx context.Context, u *domain.User) error {
 	u.AllowedViews = policy.AllowedViews
 	u.Permissions = policy.Permissions
 
-	_, err := r.db.ExecContext(ctx, query, u.Username, u.Email, u.FullName, string(u.Role), u.IsActive, u.PermissionsJSON, u.UpdatedAt, u.ID)
+	_, err := r.db.ExecContext(ctx, query, u.Username, u.Email, u.FullName, string(u.Role), u.IsActive, u.MustChangePassword, u.PermissionsJSON, u.UpdatedAt, u.ID)
 	return err
 }
 

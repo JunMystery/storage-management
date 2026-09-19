@@ -38,6 +38,7 @@ func setupTestServer(t *testing.T) http.Handler {
 	ledgerRepo := sqlite.NewLedgerRepo(db)
 
 	authService := service.NewAuthService(userRepo, "test-secret-key-1234567890", 24)
+	userService := service.NewUserService(userRepo, authService)
 	locService := service.NewLocationService(locRepo)
 	assetService := service.NewAssetService(assetRepo, locRepo, ledgerRepo)
 	itemService := service.NewConsumableService(itemRepo, ledgerRepo)
@@ -45,6 +46,7 @@ func setupTestServer(t *testing.T) http.Handler {
 
 	return NewRouter(RouterDependencies{
 		AuthService:       authService,
+		UserService:       userService,
 		LocationService:   locService,
 		AssetService:      assetService,
 		ConsumableService: itemService,

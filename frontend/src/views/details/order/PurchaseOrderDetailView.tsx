@@ -3,7 +3,7 @@ import { Order, Item, OrderItem } from '../../../types';
 import { api } from '../../../lib/api';
 import { useAuth } from '../../../context/AuthContext';
 import { OrderItemsTable } from '../OrderItemsTable';
-import { StagingSearchInput } from '../../../components/procurement/staging/StagingSearchInput';
+import { POItemSearchInput } from './POItemSearchInput';
 import { POItemAddModal } from './POItemAddModal';
 import { PurchaseOrderSidebar } from './PurchaseOrderSidebar';
 import { POInvoiceMatchingTab } from './POInvoiceMatchingTab';
@@ -197,7 +197,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
                     <PackagePlus className="w-4 h-4 text-emerald-400" />
                     <span>{t('procurement.addItemToPo')}</span>
                   </div>
-                  <StagingSearchInput
+                  <POItemSearchInput
                     items={availableItems}
                     placeholder={t('procurement.scanToAddItemToPo')}
                     onSelectItem={(it) => {

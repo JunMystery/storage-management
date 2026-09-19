@@ -24,6 +24,10 @@ interface EditUserFormPanelProps {
   onRoleChange: (val: Role) => void;
   isActive: boolean;
   onIsActiveChange: (val: boolean) => void;
+  newPassword?: string;
+  onNewPasswordChange?: (val: string) => void;
+  mustChangePassword?: boolean;
+  onMustChangePasswordChange?: (val: boolean) => void;
 }
 
 export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
@@ -35,6 +39,10 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
   onRoleChange,
   isActive,
   onIsActiveChange,
+  newPassword,
+  onNewPasswordChange,
+  mustChangePassword,
+  onMustChangePasswordChange,
 }) => {
   const { t } = useI18n();
 
@@ -42,7 +50,7 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1">Full Name *</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.fullName')} *</label>
           <input
             type="text"
             value={fullName}
@@ -52,7 +60,7 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-slate-400 mb-1">Email Address *</label>
+          <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.email')} *</label>
           <input
             type="email"
             value={email}
@@ -85,6 +93,34 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
           />
         </div>
       </div>
+
+      {onNewPasswordChange && (
+        <div className="pt-2 border-t border-border space-y-3">
+          <div>
+            <label className="block text-xs font-semibold text-slate-400 mb-1">
+              {t('users.resetPassword')}
+            </label>
+            <input
+              type="password"
+              value={newPassword || ''}
+              onChange={(e) => onNewPasswordChange(e.target.value)}
+              placeholder={t('auth.password')}
+              className="w-full bg-surface border border-border rounded-xl px-3 py-2 text-xs text-foreground placeholder-slate-400 focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          {newPassword && onMustChangePasswordChange && (
+            <label className="flex items-center space-x-2 text-xs text-foreground cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={mustChangePassword}
+                onChange={(e) => onMustChangePasswordChange(e.target.checked)}
+                className="rounded border-border text-emerald-600 focus:ring-emerald-500 bg-surface"
+              />
+              <span>{t('users.resetPassword')}</span>
+            </label>
+          )}
+        </div>
+      )}
     </>
   );
 };

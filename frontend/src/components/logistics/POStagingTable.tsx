@@ -4,6 +4,8 @@ import { Location } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { POStagingInlineSerialPanel } from './POStagingInlineSerialPanel';
 
+export const SYSTEM_STAGING_LOCATION_ID = 'loc-system-staging';
+
 export interface StagedLineItem {
   orderItemId: string;
   itemId: string;

@@ -11,6 +11,7 @@ import { CategoriesTranslations } from './modules/categories';
 import { VendorsTranslations } from './modules/vendors';
 import { PutawayTranslations } from './modules/putaway';
 import { DepartmentTranslations } from './modules/department';
+import { AccountTranslations } from './modules/account';
 
 export interface ModuleTranslations {
   assets: AssetsTranslations;
@@ -26,6 +27,7 @@ export interface ModuleTranslations {
   details: DetailsTranslations;
   putaway: PutawayTranslations;
   department: DepartmentTranslations;
+  account: AccountTranslations;
 }
 
 export * from './modules/assets';
@@ -41,3 +43,4 @@ export * from './modules/transactions';
 export * from './modules/details';
 export * from './modules/putaway';
 export * from './modules/department';
+export * from './modules/account';

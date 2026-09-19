@@ -12,6 +12,7 @@ import { enDetails } from './modules/details';
 import { enVendors } from './modules/vendors';
 import { enPutaway } from './modules/putaway';
 import { enDepartment } from './modules/department';
+import { enAccount } from './modules/account';
 
 export const enModules: ModuleTranslations = {
   assets: enAssets,
@@ -27,4 +28,5 @@ export const enModules: ModuleTranslations = {
   vendors: enVendors,
   putaway: enPutaway,
   department: enDepartment,
+  account: enAccount,
 };

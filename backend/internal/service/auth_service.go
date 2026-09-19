@@ -27,6 +27,7 @@ type AuthTokens struct {
 	AccessToken      string       `json:"access_token"`
 	RefreshToken     string       `json:"refresh_token"`
 	ExpiresInSeconds int64        `json:"expires_in_seconds"`
+	SessionID        string       `json:"session_id,omitempty"`
 	User             *domain.User `json:"user"`
 }
 
@@ -126,10 +127,10 @@ func (s *AuthService) SetupMasterAdmin(ctx context.Context, username, email, pas
 		return nil, err
 	}
 
-	return s.generateTokens(ctx, user, "Setup Wizard", "127.0.0.1")
+	return s.generateTokens(ctx, user, "Setup Wizard", "127.0.0.1", true)
 }
 
-func (s *AuthService) Login(ctx context.Context, usernameOrEmail, password, userAgent, ipAddress string) (*AuthTokens, error) {
+func (s *AuthService) Login(ctx context.Context, usernameOrEmail, password, userAgent, ipAddress string, rememberMe bool) (*AuthTokens, error) {
 	user, err := s.userRepo.GetByUsernameOrEmail(ctx, usernameOrEmail)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
@@ -158,7 +159,7 @@ func (s *AuthService) Login(ctx context.Context, usernameOrEmail, password, user
 	}
 
 	_ = s.userRepo.ResetFailedLogins(ctx, user.ID)
-	return s.generateTokens(ctx, user, userAgent, ipAddress)
+	return s.generateTokens(ctx, user, userAgent, ipAddress, rememberMe)
 }
 
 func (s *AuthService) RefreshTokens(ctx context.Context, refreshToken, userAgent, ipAddress string) (*AuthTokens, error) {
@@ -171,7 +172,6 @@ func (s *AuthService) RefreshTokens(ctx context.Context, refreshToken, userAgent
 	}
 
 	if session.RevokedAt != nil || session.ExpiresAt.Before(time.Now().UTC()) {
-		// Token reuse / theft detected: revoke all user sessions
 		_ = s.userRepo.RevokeAllUserSessions(ctx, session.UserID)
 		return nil, domain.ErrUnauthorized
 	}
@@ -183,7 +183,8 @@ func (s *AuthService) RefreshTokens(ctx context.Context, refreshToken, userAgent
 		return nil, domain.ErrUnauthorized
 	}
 
-	return s.generateTokens(ctx, user, userAgent, ipAddress)
+	rememberMe := session.ExpiresAt.Sub(session.CreatedAt) > 48*time.Hour
+	return s.generateTokens(ctx, user, userAgent, ipAddress, rememberMe)
 }
 
 func (s *AuthService) Logout(ctx context.Context, refreshToken string) error {
@@ -194,4 +195,58 @@ func (s *AuthService) Logout(ctx context.Context, refreshToken string) error {
 		return nil
 	}
 	return s.userRepo.RevokeSession(ctx, session.ID)
+}
+
+func (s *AuthService) ChangePassword(ctx context.Context, userID, currentPassword, newPassword string, revokeOtherSessions bool, currentSessionID, userAgent, ipAddress string) (*AuthTokens, error) {
+	user, err := s.userRepo.GetByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !s.VerifyPassword(currentPassword, user.PasswordHash) {
+		return nil, errors.New("current password is incorrect")
+	}
+	if len(newPassword) < 8 {
+		return nil, errors.New("password must be at least 8 characters")
+	}
+	hasUpper, hasLower, hasDigit, hasSymbol := false, false, false, false
+	for _, ch := range newPassword {
+		switch {
+		case ch >= 'A' && ch <= 'Z':
+			hasUpper = true
+		case ch >= 'a' && ch <= 'z':
+			hasLower = true
+		case ch >= '0' && ch <= '9':
+			hasDigit = true
+		default:
+			hasSymbol = true
+		}
+	}
+	if !hasUpper || !hasLower || !hasDigit || !hasSymbol {
+		return nil, errors.New("password must include uppercase, lowercase, number, and symbol")
+	}
+
+	newHash, err := s.HashPassword(newPassword)
+	if err != nil {
+		return nil, fmt.Errorf("failed to hash password: %w", err)
+	}
+	if err := s.userRepo.UpdatePassword(ctx, userID, newHash); err != nil {
+		return nil, err
+	}
+	_ = s.userRepo.SetMustChangePassword(ctx, userID, false)
+
+	tokens, err := s.generateTokens(ctx, user, userAgent, ipAddress, true)
+	if err != nil {
+		return nil, err
+	}
+
+	if revokeOtherSessions {
+		_ = s.userRepo.RevokeOtherUserSessions(ctx, userID, tokens.SessionID)
+	}
+	if currentSessionID != "" && currentSessionID != tokens.SessionID {
+		_ = s.userRepo.RevokeSession(ctx, currentSessionID)
+	}
+
+	user.MustChangePassword = false
+	tokens.User = user
+	return tokens, nil
 }

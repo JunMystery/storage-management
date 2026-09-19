@@ -1,7 +1,5 @@
 package service
 
-import "github.com/JunMystery/storage-management/backend/internal/domain"
-
 type PermissionItem struct {
 	ID          string `json:"id"`
 	Label       string `json:"label"`
@@ -128,12 +126,4 @@ var systemPermissionGroups = []PermissionGroup{
 
 func GetAllPermissionsCatalog() []PermissionGroup {
 	return systemPermissionGroups
-}
-
-func GetDefaultPermissionsForRole(role domain.Role) []string {
-	return domain.DefaultPermissionsForRole(role)
-}
-
-func GetDefaultViewsForRole(role domain.Role) []string {
-	return domain.DefaultViewsForRole(role)
 }

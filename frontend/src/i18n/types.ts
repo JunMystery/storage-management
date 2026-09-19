@@ -22,6 +22,7 @@ export interface TranslationSchema {
   transactions: ModuleTranslations['transactions'];
   details: ModuleTranslations['details'];
   vendors: ModuleTranslations['vendors'];
+  account: ModuleTranslations['account'];
 
   // Backward compatibility legacy wrappers
   core: CoreTranslations;

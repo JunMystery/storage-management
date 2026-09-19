@@ -38,10 +38,6 @@ func (s *ProcurementService) CreateOrder(ctx context.Context, order *domain.Orde
 	return s.CreateDraftOrder(ctx, order, "system", "System")
 }
 
-func (s *ProcurementService) AddOrderItem(ctx context.Context, orderID string, item *domain.OrderItem) (*domain.Order, error) {
-	return s.AddOrderItemWithAudit(ctx, orderID, item, "system", "System", domain.RoleAdmin)
-}
-
 func (s *ProcurementService) GetOrderByID(ctx context.Context, id string) (*domain.Order, error) {
 	return s.orderRepo.GetOrderByID(ctx, id)
 }

@@ -17,6 +17,7 @@ type JWTClaims struct {
 	Username    string      `json:"username"`
 	Role        domain.Role `json:"role"`
 	Permissions []string    `json:"permissions,omitempty"`
+	SessionID   string      `json:"session_id,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -38,15 +39,18 @@ func (s *AuthService) ValidateAccessToken(tokenString string) (*JWTClaims, error
 	return claims, nil
 }
 
-func (s *AuthService) generateTokens(ctx context.Context, user *domain.User, userAgent, ipAddress string) (*AuthTokens, error) {
+func (s *AuthService) generateTokens(ctx context.Context, user *domain.User, userAgent, ipAddress string, rememberMe bool) (*AuthTokens, error) {
 	now := time.Now().UTC()
 	accessExpiresAt := now.Add(s.tokenTTL)
+
+	sessionID := uuid.New().String()
 
 	claims := JWTClaims{
 		UserID:      user.ID,
 		Username:    user.Username,
 		Role:        user.Role,
 		Permissions: user.Permissions,
+		SessionID:   sessionID,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(accessExpiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -66,13 +70,18 @@ func (s *AuthService) generateTokens(ctx context.Context, user *domain.User, use
 	hashBytes := sha256.Sum256([]byte(rawRefreshToken))
 	tokenHash := hex.EncodeToString(hashBytes[:])
 
+	sessionTTL := 24 * time.Hour
+	if rememberMe {
+		sessionTTL = 30 * 24 * time.Hour
+	}
+
 	session := &domain.UserSession{
-		ID:               uuid.New().String(),
+		ID:               sessionID,
 		UserID:           user.ID,
 		RefreshTokenHash: tokenHash,
 		UserAgent:        userAgent,
 		IPAddress:        ipAddress,
-		ExpiresAt:        now.Add(7 * 24 * time.Hour),
+		ExpiresAt:        now.Add(sessionTTL),
 		CreatedAt:        now,
 	}
 
@@ -84,6 +93,7 @@ func (s *AuthService) generateTokens(ctx context.Context, user *domain.User, use
 		AccessToken:      accessToken,
 		RefreshToken:     rawRefreshToken,
 		ExpiresInSeconds: int64(s.tokenTTL.Seconds()),
+		SessionID:        sessionID,
 		User:             user,
 	}, nil
 }

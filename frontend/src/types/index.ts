@@ -7,6 +7,7 @@ export interface User {
   full_name: string;
   role: Role;
   is_active: boolean;
+  must_change_password?: boolean;
   permissions_json?: string;
   allowed_views?: string[];
   permissions?: string[];
@@ -17,6 +18,16 @@ export interface User {
 
 export * from './permission';
 export * from './document';
+
+export interface UserSession {
+  id: string;
+  user_id: string;
+  user_agent: string;
+  ip_address: string;
+  expires_at: string;
+  created_at: string;
+  is_current?: boolean;
+}
 
 export interface AuthTokens {
   access_token: string;
@@ -131,6 +142,9 @@ export interface Item {
   max_stock_level: number;
   total_on_hand: number;
   total_reserved: number;
+  department_id?: string;
+  department_code?: string;
+  department_name?: string;
   image_url?: string;
   created_at: string;
 }

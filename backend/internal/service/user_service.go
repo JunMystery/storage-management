@@ -104,15 +104,16 @@ func (s *UserService) CreateUser(ctx context.Context, input CreateUserInput) (*d
 }
 
 type UpdateUserInput struct {
-	ID           string      `json:"id"`
-	Username     string      `json:"username"`
-	Email        string      `json:"email"`
-	FullName     string      `json:"full_name"`
-	Role         domain.Role `json:"role"`
-	IsActive     bool        `json:"is_active"`
-	AllowedViews []string    `json:"allowed_views"`
-	Permissions  []string    `json:"permissions,omitempty"`
-	NewPassword  string      `json:"new_password,omitempty"`
+	ID                 string      `json:"id"`
+	Username           string      `json:"username"`
+	Email              string      `json:"email"`
+	FullName           string      `json:"full_name"`
+	Role               domain.Role `json:"role"`
+	IsActive           bool        `json:"is_active"`
+	MustChangePassword *bool       `json:"must_change_password,omitempty"`
+	AllowedViews       []string    `json:"allowed_views"`
+	Permissions        []string    `json:"permissions,omitempty"`
+	NewPassword        string      `json:"new_password,omitempty"`
 }
 
 func (s *UserService) countActiveAdmins(ctx context.Context) (int, error) {
@@ -157,6 +158,10 @@ func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*d
 	}
 	u.IsActive = input.IsActive
 
+	if input.MustChangePassword != nil {
+		u.MustChangePassword = *input.MustChangePassword
+	}
+
 	if len(input.AllowedViews) > 0 {
 		u.AllowedViews = input.AllowedViews
 	}
@@ -176,6 +181,12 @@ func (s *UserService) UpdateUser(ctx context.Context, input UpdateUserInput) (*d
 		if err := s.userRepo.UpdatePassword(ctx, u.ID, newHash); err != nil {
 			return nil, err
 		}
+		mustChange := true
+		if input.MustChangePassword != nil {
+			mustChange = *input.MustChangePassword
+		}
+		_ = s.userRepo.SetMustChangePassword(ctx, u.ID, mustChange)
+		u.MustChangePassword = mustChange
 		_ = s.userRepo.RevokeAllUserSessions(ctx, u.ID)
 	}
 

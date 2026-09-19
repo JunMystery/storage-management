@@ -46,7 +46,7 @@ func TestAuthService_FullLifecycle(t *testing.T) {
 	}
 
 	// 3. Login with correct credentials
-	loginTokens, err := authSvc.Login(ctx, "admin", "StrongPassword123!", "TestAgent", "127.0.0.1")
+	loginTokens, err := authSvc.Login(ctx, "admin", "StrongPassword123!", "TestAgent", "127.0.0.1", true)
 	if err != nil {
 		t.Fatalf("Login failed: %v", err)
 	}

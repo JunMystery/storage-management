@@ -85,3 +85,16 @@ func (r *UserRepo) RevokeAllUserSessions(ctx context.Context, userID string) err
 	_, err := r.db.ExecContext(ctx, "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL", now, userID)
 	return err
 }
+
+func (r *UserRepo) RevokeOtherUserSessions(ctx context.Context, userID string, currentSessionID string) error {
+	now := time.Now().UTC()
+	query := "UPDATE user_sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL"
+	_, err := r.db.ExecContext(ctx, query, now, userID, currentSessionID)
+	return err
+}
+
+func (r *UserRepo) SetMustChangePassword(ctx context.Context, userID string, mustChange bool) error {
+	query := "UPDATE users SET must_change_password = ?, updated_at = ? WHERE id = ?"
+	_, err := r.db.ExecContext(ctx, query, mustChange, time.Now().UTC(), userID)
+	return err
+}

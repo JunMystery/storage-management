@@ -88,16 +88,18 @@ export const UserTable: React.FC<UserTableProps> = ({
                 return (
                   <tr
                     key={u.id}
-                    className="table-row-hover animate-row-enter"
+                    onClick={() => onEditUser(u)}
+                    title={t('users.clickToEditUser')}
+                    className="table-row-hover animate-row-enter cursor-pointer hover:bg-surface-elevated/70 transition-colors"
                     style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
                   >
                     <td className="px-4 py-3.5 font-medium text-foreground">
                       <div className="flex items-center space-x-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-slate-300 font-bold text-xs uppercase">
+                        <div className="w-7 h-7 rounded-lg bg-surface-elevated border border-border flex items-center justify-center text-slate-300 font-bold text-xs uppercase group-hover:border-emerald-500/40">
                           {u.username ? u.username.slice(0, 2).toUpperCase() : 'U'}
                         </div>
                         <div>
-                          <div className="font-semibold text-foreground">{u.username}</div>
+                          <div className="font-semibold text-foreground hover:text-emerald-400 transition-colors">{u.username}</div>
                           <div className="text-[11px] text-slate-400">{u.full_name || '-'}</div>
                         </div>
                       </div>
@@ -124,7 +126,10 @@ export const UserTable: React.FC<UserTableProps> = ({
                     <td className="px-4 py-3.5">
                       <button
                         type="button"
-                        onClick={() => onManagePermissions?.(u)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onManagePermissions?.(u);
+                        }}
                         className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 hover:text-emerald-400 hover:border-emerald-500/30 border border-border text-[11px] font-mono transition"
                         title={t('users.managePermissions')}
                       >
@@ -144,7 +149,11 @@ export const UserTable: React.FC<UserTableProps> = ({
                     <td className="px-4 py-3.5 text-right space-x-1.5">
                       {onManagePermissions && (
                         <button
-                          onClick={() => onManagePermissions(u)}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onManagePermissions(u);
+                          }}
                           className="p-1.5 rounded-lg bg-surface-elevated hover:bg-emerald-500/10 text-slate-300 hover:text-emerald-400 border border-border transition-all"
                           title={t('users.managePermissions')}
                         >
@@ -153,7 +162,11 @@ export const UserTable: React.FC<UserTableProps> = ({
                       )}
                       {onViewSessions && (
                         <button
-                          onClick={() => onViewSessions(u)}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewSessions(u);
+                          }}
                           className="p-1.5 rounded-lg bg-surface-elevated hover:bg-sky-500/10 text-slate-300 hover:text-sky-400 border border-border transition-all"
                           title={t('users.viewSessions')}
                         >
@@ -161,14 +174,22 @@ export const UserTable: React.FC<UserTableProps> = ({
                         </button>
                       )}
                       <button
-                        onClick={() => onEditUser(u)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditUser(u);
+                        }}
                         className="p-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-300 hover:text-emerald-400 border border-border transition-all"
                         title={t('users.editUser')}
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                       </button>
                       <button
-                        onClick={() => onDeleteUser(u)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteUser(u);
+                        }}
                         className="p-1.5 rounded-lg bg-surface-elevated hover:bg-rose-500/10 text-slate-300 hover:text-rose-400 border border-border transition-all"
                         title={t('users.deleteUser')}
                       >

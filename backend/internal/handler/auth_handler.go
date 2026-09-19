@@ -25,8 +25,9 @@ type SetupRequest struct {
 }
 
 type LoginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+	Username   string `json:"username"`
+	Password   string `json:"password"`
+	RememberMe bool   `json:"remember_me"`
 }
 
 func (h *AuthHandler) GetStatus(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +57,7 @@ func (h *AuthHandler) Setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.setRefreshCookie(w, tokens.RefreshToken)
+	h.setRefreshCookie(w, tokens.RefreshToken, true)
 	JSON(w, http.StatusCreated, tokens)
 }
 
@@ -67,13 +68,13 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokens, err := h.authService.Login(r.Context(), req.Username, req.Password, r.UserAgent(), r.RemoteAddr)
+	tokens, err := h.authService.Login(r.Context(), req.Username, req.Password, r.UserAgent(), r.RemoteAddr, req.RememberMe)
 	if err != nil {
 		Error(w, err)
 		return
 	}
 
-	h.setRefreshCookie(w, tokens.RefreshToken)
+	h.setRefreshCookie(w, tokens.RefreshToken, req.RememberMe)
 	JSON(w, http.StatusOK, tokens)
 }
 
@@ -109,7 +110,13 @@ func (h *AuthHandler) Refresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.setRefreshCookie(w, tokens.RefreshToken)
+	isPersistent := true
+	if cookie, err := r.Cookie("refresh_token"); err == nil {
+		if cookie.MaxAge < 0 || (cookie.Expires.IsZero() && cookie.MaxAge == 0) {
+			isPersistent = false
+		}
+	}
+	h.setRefreshCookie(w, tokens.RefreshToken, isPersistent)
 	JSON(w, http.StatusOK, tokens)
 }
 
@@ -150,16 +157,20 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 	JSON(w, http.StatusOK, claims)
 }
 
-func (h *AuthHandler) setRefreshCookie(w http.ResponseWriter, token string) {
-	http.SetCookie(w, &http.Cookie{
+func (h *AuthHandler) setRefreshCookie(w http.ResponseWriter, token string, rememberMe bool) {
+	cookie := &http.Cookie{
 		Name:     "refresh_token",
 		Value:    token,
 		Path:     "/api/v1/auth",
 		HttpOnly: true,
 		Secure:   false,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(7 * 24 * time.Hour),
-	})
+	}
+	if rememberMe {
+		cookie.MaxAge = 30 * 86400
+		cookie.Expires = time.Now().Add(30 * 24 * time.Hour)
+	}
+	http.SetCookie(w, cookie)
 }
 
 func (h *AuthHandler) clearRefreshCookie(w http.ResponseWriter) {

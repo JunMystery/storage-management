@@ -126,7 +126,7 @@ export const StagingIntakeView: React.FC = () => {
         onAddAsset={handleAddAsset}
         onAddConsumable={handleAddConsumable}
         onDisambiguateSerials={handleDisambiguateSerials}
-        onNotify={(msg, type) => setNotification({ type, message: msg })}
+        onNotify={(msg: string, type: 'error' | 'success' | 'info') => setNotification({ type: type === 'info' ? 'error' : type, message: msg })}
       />
 
       <PutawayStagingTable

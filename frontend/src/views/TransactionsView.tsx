@@ -8,7 +8,7 @@ import { TransactionTable } from '../components/transactions/TransactionTable';
 import { TransactionMetricsHeader } from '../components/transactions/TransactionMetricsHeader';
 import { TransactionDetailView } from './details/TransactionDetailView';
 import { useEntityDetail } from '../components/details/useEntityDetail';
-import { Select } from '../components/common/Select';
+import { ComboBox } from '../components/common/ComboBox';
 
 export const TransactionsView: React.FC = () => {
   const { t } = useI18n();
@@ -138,9 +138,9 @@ export const TransactionsView: React.FC = () => {
         </div>
 
         <div className="w-full sm:w-56">
-          <Select
+          <ComboBox
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
+            onChange={(val) => setTypeFilter(val)}
             options={typeOptions}
             className="w-full text-xs"
           />

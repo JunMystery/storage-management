@@ -65,6 +65,66 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 	assetCount := 0
 	consumableCount := 0
 
+	// Validate single-source-department consistency across all batch items
+	var commonSourceDept *string
+	hasCommonSourceDept := false
+	if input.SourceDepartmentID != nil && *input.SourceDepartmentID != "" {
+		commonSourceDept = input.SourceDepartmentID
+		hasCommonSourceDept = true
+	}
+
+	for _, it := range input.Items {
+		var itemDept *string
+		if it.EntityType == "asset" {
+			ast, err := s.assetRepo.GetByID(ctx, it.EntityID)
+			if err != nil {
+				return nil, fmt.Errorf("asset %s not found: %w", it.EntityID, err)
+			}
+			itemDept = ast.DepartmentID
+		} else {
+			// Consumable item
+			if input.SourceDepartmentID != nil && *input.SourceDepartmentID != "" {
+				itemDept = input.SourceDepartmentID
+			} else if it.SourceLocationID != nil && *it.SourceLocationID != "" {
+				bal, err := s.itemRepo.GetBalanceDept(ctx, it.EntityID, *it.SourceLocationID, nil)
+				if err == nil && bal != nil {
+					itemDept = bal.DepartmentID
+				}
+			}
+			if itemDept == nil {
+				topBal, err := s.itemRepo.GetTopStockBalance(ctx, it.EntityID)
+				if err == nil && topBal != nil {
+					itemDept = topBal.DepartmentID
+				}
+			}
+		}
+
+		if itemDept != nil && *itemDept == "" {
+			itemDept = nil
+		}
+
+		if !hasCommonSourceDept {
+			commonSourceDept = itemDept
+			hasCommonSourceDept = true
+		} else {
+			dept1 := ""
+			if commonSourceDept != nil {
+				dept1 = *commonSourceDept
+			}
+			dept2 := ""
+			if itemDept != nil {
+				dept2 = *itemDept
+			}
+			if dept1 != dept2 {
+				return nil, fmt.Errorf("không thể điều chuyển hàng loạt các mặt hàng thuộc nhiều phòng ban khác nhau trong cùng một lô (CONFLICT_DEPARTMENT): %w", domain.ErrInvalidInput)
+			}
+		}
+	}
+
+	if transfer.SourceDepartmentID == nil {
+		transfer.SourceDepartmentID = commonSourceDept
+	}
+
 	for _, it := range input.Items {
 		if it.DestLocationID == "" {
 			return nil, fmt.Errorf("destination location required for item %s", it.EntityID)
@@ -109,7 +169,7 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 				AssetID:            &asset.ID,
 				SourceLocationID:   oldLoc,
 				DestLocationID:     &destLoc,
-				SourceDepartmentID: input.SourceDepartmentID,
+				SourceDepartmentID: transfer.SourceDepartmentID,
 				DestDepartmentID:   input.DestDepartmentID,
 				Quantity:           1,
 				TransferID:         &transferID,
@@ -141,18 +201,8 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 	}
 
 	// Intra-department relocation exemption check
-	sourceDeptID := input.SourceDepartmentID
+	sourceDeptID := transfer.SourceDepartmentID
 	destDeptID := input.DestDepartmentID
-	if sourceDeptID == nil && len(input.Items) > 0 {
-		for _, it := range input.Items {
-			if it.EntityType == "asset" {
-				if a, err := s.assetRepo.GetByID(ctx, it.EntityID); err == nil && a != nil && a.DepartmentID != nil {
-					sourceDeptID = a.DepartmentID
-					break
-				}
-			}
-		}
-	}
 
 	isIntraDept := false
 	if sourceDeptID != nil && destDeptID != nil &&

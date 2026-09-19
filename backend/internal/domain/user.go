@@ -22,6 +22,7 @@ type User struct {
 	FullName            string     `json:"full_name"`
 	Role                Role       `json:"role"`
 	IsActive            bool       `json:"is_active"`
+	MustChangePassword  bool       `json:"must_change_password"`
 	PermissionsJSON     string           `json:"permissions_json,omitempty"`
 	AllowedViews        []string         `json:"allowed_views,omitempty"`
 	Permissions         []string         `json:"permissions,omitempty"`
@@ -48,6 +49,7 @@ type UserSession struct {
 	ExpiresAt        time.Time  `json:"expires_at"`
 	RevokedAt        *time.Time `json:"revoked_at,omitempty"`
 	CreatedAt        time.Time  `json:"created_at"`
+	IsCurrent        bool       `json:"is_current,omitempty"`
 }
 
 type UserRepository interface {
@@ -59,12 +61,14 @@ type UserRepository interface {
 	Update(ctx context.Context, user *User) error
 	Delete(ctx context.Context, id string) error
 	UpdatePassword(ctx context.Context, userID string, passwordHash string) error
+	SetMustChangePassword(ctx context.Context, userID string, mustChange bool) error
 	RecordFailedLogin(ctx context.Context, userID string, attempts int, lockedUntil *time.Time) error
 	ResetFailedLogins(ctx context.Context, userID string) error
 	CreateSession(ctx context.Context, session *UserSession) error
 	GetSessionByTokenHash(ctx context.Context, tokenHash string) (*UserSession, error)
 	RevokeSession(ctx context.Context, sessionID string) error
 	RevokeAllUserSessions(ctx context.Context, userID string) error
+	RevokeOtherUserSessions(ctx context.Context, userID string, currentSessionID string) error
 	ListSessions(ctx context.Context, userID string) ([]UserSession, error)
 }
 

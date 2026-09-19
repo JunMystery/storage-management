@@ -12,6 +12,7 @@ import { viDetails } from './modules/details';
 import { viVendors } from './modules/vendors';
 import { viPutaway } from './modules/putaway';
 import { viDepartment } from './modules/department';
+import { viAccount } from './modules/account';
 
 export const viModules: ModuleTranslations = {
   assets: viAssets,
@@ -27,4 +28,5 @@ export const viModules: ModuleTranslations = {
   vendors: viVendors,
   putaway: viPutaway,
   department: viDepartment,
+  account: viAccount,
 };

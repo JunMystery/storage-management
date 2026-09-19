@@ -10,6 +10,7 @@ interface AuthContextType {
   login: (tokens: AuthTokens, rememberMe?: boolean) => void;
   logout: () => Promise<void>;
   checkAuthStatus: () => Promise<void>;
+  updateCurrentUser: (u: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -144,6 +145,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const updateCurrentUser = (u: User) => {
+    setUser(u);
+    const sess = getStoredSession();
+    if (sess) {
+      sess.user = u;
+      const json = JSON.stringify(sess);
+      if (sess.remember) {
+        localStorage.setItem(STORAGE_KEY, json);
+      } else {
+        sessionStorage.setItem(STORAGE_KEY, json);
+      }
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -154,6 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         logout,
         checkAuthStatus,
+        updateCurrentUser,
       }}
     >
       {children}

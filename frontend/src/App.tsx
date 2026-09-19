@@ -27,6 +27,8 @@ import { TransactionQuickModal } from './components/details/TransactionQuickModa
 import { DepartmentProvider } from './context/DepartmentContext';
 import { DepartmentHeaderSwitcher } from './components/layout/DepartmentHeaderSwitcher';
 import { AuditKioskView } from './views/audit/AuditKioskView';
+import { AccountDetailView } from './views/AccountDetailView';
+import { ForcePasswordChangeModal } from './components/account/ForcePasswordChangeModal';
 
 export const AppContent: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -88,6 +90,7 @@ export const AppContent: React.FC = () => {
           {currentView === 'audits' && <AuditView />}
           {currentView === 'scanner' && <ScannerView />}
           {(currentView === 'users' || currentView === 'departments') && <UsersView />}
+          {currentView === 'account' && <AccountDetailView />}
         </div>
       </main>
 
@@ -96,6 +99,7 @@ export const AppContent: React.FC = () => {
       <ItemQuickModal />
       <OrderQuickModal />
       <TransactionQuickModal />
+      <ForcePasswordChangeModal />
     </div>
   );
 };

@@ -200,6 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         isCollapsed={isCollapsed}
         user={user}
         onLogout={logout}
+        onNavigate={handleNavigate}
       />
     </aside>
     </>

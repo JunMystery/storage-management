@@ -1,8 +1,7 @@
 import React from 'react';
 import { ArrowDownToLine } from 'lucide-react';
 import { Order } from '../../types';
-import { StagedLineItem } from '../../components/logistics/POStagingTable';
-import { SYSTEM_STAGING_LOCATION_ID } from '../../components/procurement/staging/stagingDataTransform';
+import { StagedLineItem, SYSTEM_STAGING_LOCATION_ID } from '../../components/logistics/POStagingTable';
 import { useI18n } from '../../i18n/useI18n';
 import { DialogPortal } from '../../components/common/Modal';
 

@@ -64,6 +64,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	authLimiter := NewIPRateLimiter(30, time.Minute)
 	authH := NewAuthHandler(deps.AuthService)
 	userH := NewUserHandler(deps.UserService)
+	accountH := NewAccountHandler(deps.AuthService, deps.UserService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
 	itemH := NewItemHandler(deps.ConsumableService, deps.ItemCascadeService, deps.AssetService)
@@ -118,6 +119,15 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 		// Protected Route Tree
 		api.Group(func(protected chi.Router) {
 			protected.Use(mw.Authenticate)
+
+			protected.Route("/account", func(acc chi.Router) {
+				acc.Get("/profile", accountH.GetProfile)
+				acc.Put("/profile", accountH.UpdateProfile)
+				acc.Post("/change-password", accountH.ChangePassword)
+				acc.Get("/sessions", accountH.ListSessions)
+				acc.Delete("/sessions/other", accountH.RevokeOtherSessions)
+				acc.Delete("/sessions/{id}", accountH.RevokeSession)
+			})
 
 			mountCatalogRoutes(protected, locH, assetH, itemH, categoryH, photoH, docH, mw)
 			mountOpsRoutes(protected, api, ledgerH, orderH, auditH, vendorH, transferH, docH, tmplH, userH, syncH, deptH, mw)
