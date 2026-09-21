@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { AlertCircle, UserPlus } from 'lucide-react';
-import { User, Role } from '../../types';
+import { User, Role, RoleEntity } from '../../types';
 import { request } from '../../lib/api';
+import { getRoles } from '../../lib/api_roles';
 import { Modal } from '../common/Modal';
 import { AVAILABLE_VIEWS } from './constants';
 import { ViewPermissionsSelector } from './ViewPermissionsSelector';
@@ -14,7 +15,7 @@ interface CreateUserModalProps {
   onSuccess: () => void;
 }
 
-const ROLE_OPTIONS: ComboBoxOption[] = [
+const DEFAULT_ROLE_OPTIONS: ComboBoxOption[] = [
   { value: 'admin', label: 'Administrator', sublabel: 'Full System & User Control' },
   { value: 'manager', label: 'Manager', sublabel: 'Approve Orders & Reconcile Audits' },
   { value: 'operator', label: 'Operator', sublabel: 'Scan, Move, Intake & Adjust Assets' },
@@ -28,11 +29,41 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('operator');
+  const [availableRoles, setAvailableRoles] = useState<RoleEntity[]>([]);
   const [allowedViews, setAllowedViews] = useState<string[]>(
     AVAILABLE_VIEWS.map((v) => v.id)
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      getRoles()
+        .then((data) => {
+          if (data && data.length > 0) setAvailableRoles(data);
+        })
+        .catch(() => {});
+    }
+  }, [isOpen]);
+
+  const roleOptions: ComboBoxOption[] = useMemo(() => {
+    if (availableRoles.length > 0) {
+      return availableRoles.map((r) => ({
+        value: r.name,
+        label: r.label,
+        sublabel: r.description || `@${r.name}`,
+      }));
+    }
+    return DEFAULT_ROLE_OPTIONS;
+  }, [availableRoles]);
+
+  const handleRoleChange = (newRole: Role) => {
+    setRole(newRole);
+    const matched = availableRoles.find((r) => r.name === newRole);
+    if (matched && matched.allowed_views && matched.allowed_views.length > 0) {
+      setAllowedViews(matched.allowed_views);
+    }
+  };
 
   const toggleView = (viewId: string) => {
     if (allowedViews.includes(viewId)) {
@@ -162,9 +193,9 @@ export const CreateUserModal: React.FC<CreateUserModalProps> = ({ isOpen, onClos
         <div>
           <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
           <ComboBox
-            options={ROLE_OPTIONS}
+            options={roleOptions}
             value={role}
-            onChange={(v) => setRole(v as Role)}
+            onChange={(v) => handleRoleChange(v as Role)}
             placeholder={t('users.selectRole')}
             searchPlaceholder={t('users.searchRole')}
           />

@@ -30,6 +30,8 @@ type RouterDependencies struct {
 	DepartmentService  *service.DepartmentService
 	DocService         *service.DocumentTemplateService
 	WarrantyService    *service.WarrantyService
+	ProfileService     *service.EmployeeProfileService
+	RoleService        *service.RoleService
 	TmplRepo           domain.DocumentTemplateRepository
 	PresetRepo         domain.DocumentTemplatePresetRepository
 	AllowedOrigins     []string
@@ -64,7 +66,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	authLimiter := NewIPRateLimiter(30, time.Minute)
 	authH := NewAuthHandler(deps.AuthService)
 	userH := NewUserHandler(deps.UserService)
-	accountH := NewAccountHandler(deps.AuthService, deps.UserService)
+	accountH := NewAccountHandler(deps.AuthService, deps.UserService, deps.ProfileService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
 	itemH := NewItemHandler(deps.ConsumableService, deps.ItemCascadeService, deps.AssetService)
@@ -123,6 +125,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 			protected.Route("/account", func(acc chi.Router) {
 				acc.Get("/profile", accountH.GetProfile)
 				acc.Put("/profile", accountH.UpdateProfile)
+				acc.Post("/avatar", accountH.UploadAvatar)
 				acc.Post("/change-password", accountH.ChangePassword)
 				acc.Get("/sessions", accountH.ListSessions)
 				acc.Delete("/sessions/other", accountH.RevokeOtherSessions)
@@ -131,6 +134,13 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 
 			mountCatalogRoutes(protected, locH, assetH, itemH, categoryH, photoH, docH, mw)
 			mountOpsRoutes(protected, api, ledgerH, orderH, auditH, vendorH, transferH, docH, tmplH, userH, syncH, deptH, mw)
+
+			if deps.RoleService != nil {
+				roleH := NewRoleHandler(deps.RoleService)
+				protected.Route("/roles", func(rl chi.Router) {
+					rl.Mount("/", roleH.Routes())
+				})
+			}
 		})
 	})
 

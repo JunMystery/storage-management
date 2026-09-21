@@ -1,12 +1,16 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Users, Search, Smartphone, Lock, Building2 } from 'lucide-react';
-import { User } from '../types';
+import { User, RoleEntity } from '../types';
 import { request } from '../lib/api';
+import { getRoles } from '../lib/api_roles';
 import { searchCollection } from '../lib/searchEngine';
 import { CreateUserModal } from '../components/user/CreateUserModal';
 import { EditUserModal } from '../components/user/EditUserModal';
 import { UserTable } from '../components/user/UserTable';
 import { RolePresetsView } from '../components/user/RolePresetsView';
+import { RoleListTab } from '../components/user/RoleListTab';
+import { RoleModal } from '../components/user/RoleModal';
+import { RolePermissionMatrixModal } from '../components/user/RolePermissionMatrixModal';
 import { PermissionMatrixModal } from '../components/user/PermissionMatrixModal';
 import { UserSessionsModal } from '../components/user/UserSessionsModal';
 import { DocumentTemplatesModal } from './admin/DocumentTemplatesModal';
@@ -22,7 +26,7 @@ const USER_SEARCH_EXTRACTORS = [
   (u: User) => [u.username, u.full_name, u.email, u.role],
 ];
 
-type ActiveTab = 'directory' | 'matrix' | 'security';
+type ActiveTab = 'directory' | 'roles' | 'matrix' | 'security';
 
 export const UsersView: React.FC = () => {
   const { t } = useI18n();
@@ -54,13 +58,19 @@ export const UsersView: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('directory');
   const [users, setUsers] = useState<User[]>([]);
+  const [roles, setRoles] = useState<RoleEntity[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isRolesLoading, setIsRolesLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [matrixUser, setMatrixUser] = useState<User | null>(null);
   const [sessionUser, setSessionUser] = useState<User | null>(null);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState<boolean>(false);
+
+  const [isCreateRoleOpen, setIsCreateRoleOpen] = useState<boolean>(false);
+  const [editingRole, setEditingRole] = useState<RoleEntity | null>(null);
+  const [permsRole, setPermsRole] = useState<RoleEntity | null>(null);
 
   const loadUsers = async () => {
     setIsLoading(true);
@@ -74,8 +84,21 @@ export const UsersView: React.FC = () => {
     }
   };
 
+  const loadRoles = async () => {
+    setIsRolesLoading(true);
+    try {
+      const res = await getRoles();
+      setRoles(res || []);
+    } catch (err) {
+      console.error('Failed to load roles:', err);
+    } finally {
+      setIsRolesLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadUsers();
+    loadRoles();
   }, []);
 
   const handleDelete = async (user: User) => {
@@ -86,6 +109,7 @@ export const UsersView: React.FC = () => {
     try {
       await request(`/api/v1/users/${user.id}`, { method: 'DELETE' });
       loadUsers();
+      loadRoles();
     } catch (err: any) {
       dialog.alert(err?.message || t('users.deleteError'), 'error');
     }
@@ -147,10 +171,22 @@ export const UsersView: React.FC = () => {
             </div>
           )}
 
-          {/* Tab 2: Role Policy Matrix */}
+          {/* Tab 2: Dynamic Roles Management */}
+          {activeTab === 'roles' && (
+            <RoleListTab
+              roles={roles}
+              isLoading={isRolesLoading}
+              onRefresh={loadRoles}
+              onOpenCreate={() => setIsCreateRoleOpen(true)}
+              onOpenEdit={(r) => setEditingRole(r)}
+              onOpenPermissions={(r) => setPermsRole(r)}
+            />
+          )}
+
+          {/* Tab 3: Role Policy Matrix */}
           {activeTab === 'matrix' && <RolePresetsView />}
 
-          {/* Tab 3: Security Telemetry Overview */}
+          {/* Tab 4: Security Telemetry Overview */}
           {activeTab === 'security' && (
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -201,11 +237,52 @@ export const UsersView: React.FC = () => {
           )}
 
           {/* Modals */}
-          <CreateUserModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} onSuccess={loadUsers} />
-          {editingUser && <EditUserModal isOpen={true} user={editingUser} onClose={() => setEditingUser(null)} onSuccess={loadUsers} />}
+          <CreateUserModal
+            isOpen={isCreateOpen}
+            onClose={() => setIsCreateOpen(false)}
+            onSuccess={() => {
+              loadUsers();
+              loadRoles();
+            }}
+          />
+          {editingUser && (
+            <EditUserModal
+              isOpen={true}
+              user={editingUser}
+              onClose={() => setEditingUser(null)}
+              onSuccess={() => {
+                loadUsers();
+                loadRoles();
+              }}
+            />
+          )}
           {matrixUser && <PermissionMatrixModal isOpen={true} user={matrixUser} onClose={() => setMatrixUser(null)} onSuccess={loadUsers} />}
           {sessionUser && <UserSessionsModal isOpen={true} user={sessionUser} onClose={() => setSessionUser(null)} />}
           <DocumentTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
+
+          <RoleModal
+            isOpen={isCreateRoleOpen || Boolean(editingRole)}
+            role={editingRole}
+            onClose={() => {
+              setIsCreateRoleOpen(false);
+              setEditingRole(null);
+            }}
+            onSuccess={() => {
+              loadRoles();
+              loadUsers();
+            }}
+          />
+          {permsRole && (
+            <RolePermissionMatrixModal
+              isOpen={true}
+              role={permsRole}
+              onClose={() => setPermsRole(null)}
+              onSuccess={() => {
+                loadRoles();
+                loadUsers();
+              }}
+            />
+          )}
         </>
       )}
     </div>

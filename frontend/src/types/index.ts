@@ -1,4 +1,17 @@
-export type Role = 'admin' | 'manager' | 'operator' | 'viewer';
+export type Role = 'admin' | 'manager' | 'operator' | 'viewer' | string;
+
+export interface RoleEntity {
+  id: string;
+  name: string;
+  label: string;
+  description: string;
+  is_system: boolean;
+  permissions: string[];
+  allowed_views: string[];
+  user_count?: number;
+  created_at: string;
+  updated_at: string;
+}
 
 export interface User {
   id: string;
@@ -208,4 +221,5 @@ export interface DeltaSyncResponse {
 
 export * from './vendor';
 export * from './department';
+export * from './employee';
 

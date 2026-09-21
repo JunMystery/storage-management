@@ -85,7 +85,7 @@ func DefaultPermissionsForRole(role Role) []string {
 			"logistics:view", "logistics:transfer", "logistics:putaway",
 			"audits:view", "audits:create", "audits:scan", "audits:reconcile", "audits:finalize",
 			"vendors:view", "vendors:create", "vendors:edit",
-			"users:view",
+			"users:view", "users:profile_edit",
 			"system:export", "system:logs",
 		}
 	case RoleOperator:

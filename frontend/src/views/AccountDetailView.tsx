@@ -23,7 +23,7 @@ export const AccountDetailView: React.FC = () => {
   ];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 pb-8">
+    <div className="max-w-6xl mx-auto space-y-4 pb-8">
       {/* Header */}
       <div className="bg-surface border border-border rounded-xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center space-x-3.5">

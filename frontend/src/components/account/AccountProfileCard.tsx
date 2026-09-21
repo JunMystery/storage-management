@@ -1,132 +1,85 @@
-import React, { useState } from 'react';
-import { User as UserIcon, Mail, Shield, CheckCircle, Save } from 'lucide-react';
-import { User } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { User, EmployeeProfile } from '../../types';
 import { request } from '../../lib/api';
-import { useI18n } from '../../i18n/useI18n';
 import { useAuth } from '../../context/AuthContext';
+import { AccountProfileSummaryCard } from './AccountProfileSummaryCard';
+import { AccountWorkInfoCard } from './AccountWorkInfoCard';
+import { AccountPersonalInfoForm } from './AccountPersonalInfoForm';
 
 interface AccountProfileCardProps {
   user: User;
 }
 
 export const AccountProfileCard: React.FC<AccountProfileCardProps> = ({ user }) => {
-  const { t } = useI18n();
   const { updateCurrentUser } = useAuth();
-  const [fullName, setFullName] = useState<string>(user.full_name || '');
-  const [email, setEmail] = useState<string>(user.email || '');
-  const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [successMsg, setSuccessMsg] = useState<string>('');
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const [profile, setProfile] = useState<EmployeeProfile>({
+    user_id: user.id,
+    full_name: user.full_name,
+    username: user.username,
+    email: user.email,
+    role: user.role,
+    is_active: user.is_active,
+  });
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSuccessMsg('');
-    setErrorMsg('');
-    setIsSaving(true);
+  useEffect(() => {
+    let isMounted = true;
+    const fetchProfile = async () => {
+      try {
+        const data = await request<EmployeeProfile>('/api/v1/account/profile');
+        if (isMounted && data) {
+          setProfile(data);
+        }
+      } catch {
+        // Fallback to user prop if fetch encounters error
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+    fetchProfile();
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
-    try {
-      const updated = await request<User>('/api/v1/account/profile', {
-        method: 'PUT',
-        body: JSON.stringify({ full_name: fullName, email }),
-      });
-      updateCurrentUser(updated);
-      setSuccessMsg(t('account.profileSavedSuccess'));
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to update profile');
-    } finally {
-      setIsSaving(false);
-    }
+  const handleProfileUpdated = (updated: EmployeeProfile) => {
+    setProfile(updated);
+    updateCurrentUser({
+      ...user,
+      full_name: updated.full_name || user.full_name,
+      email: updated.email || user.email,
+    });
   };
 
+  if (isLoading) {
+    return (
+      <div className="p-8 text-center text-xs text-slate-400 animate-pulse">
+        Loading employee profile...
+      </div>
+    );
+  }
+
   return (
-    <div className="bg-surface border border-border rounded-xl p-5 shadow-sm space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-border/60">
-        <div>
-          <h2 className="text-sm font-bold text-foreground flex items-center space-x-2">
-            <UserIcon className="w-4 h-4 text-emerald-400" />
-            <span>{t('account.profile')}</span>
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">{t('account.profileSubtitle')}</p>
-        </div>
-        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          {user.role}
-        </span>
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      {/* Left Column: Profile Summary & Badges (4 cols) */}
+      <div className="lg:col-span-4">
+        <AccountProfileSummaryCard
+          profile={profile}
+          onAvatarUploaded={handleProfileUpdated}
+        />
       </div>
 
-      {successMsg && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs rounded-lg flex items-center space-x-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {errorMsg && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-lg">
-          {errorMsg}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">{t('account.username')}</label>
-            <div className="input-control bg-surface-elevated/50 text-slate-400 cursor-not-allowed border-dashed">
-              {user.username}
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">{t('account.role')}</label>
-            <div className="input-control bg-surface-elevated/50 text-slate-400 cursor-not-allowed border-dashed flex items-center space-x-1.5">
-              <Shield className="w-3.5 h-3.5 text-slate-500" />
-              <span className="capitalize">{user.role}</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">{t('account.fullName')}</label>
-            <div className="relative">
-              <UserIcon className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={t('account.fullNamePlaceholder')}
-                className="input-control pl-8 text-xs"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-300 block mb-1">{t('account.email')}</label>
-            <div className="relative">
-              <Mail className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-2.5" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={t('account.emailPlaceholder')}
-                className="input-control pl-8 text-xs"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            disabled={isSaving}
-            className="flex items-center space-x-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 transition cursor-pointer shadow-sm"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>{isSaving ? t('common.saving') : t('account.saveProfile')}</span>
-          </button>
-        </div>
-      </form>
+      {/* Right Column: Work Details + Personal Info Form (8 cols) */}
+      <div className="lg:col-span-8 space-y-5">
+        <AccountWorkInfoCard
+          profile={profile}
+          onProfileSaved={handleProfileUpdated}
+        />
+        <AccountPersonalInfoForm
+          profile={profile}
+          onProfileSaved={handleProfileUpdated}
+        />
+      </div>
     </div>
   );
 };

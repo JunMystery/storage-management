@@ -1,5 +1,6 @@
-import React from 'react';
-import { Role } from '../../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Role, RoleEntity } from '../../types';
+import { getRoles } from '../../lib/api_roles';
 import { ComboBox, ComboBoxOption } from '../common/ComboBox';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -45,6 +46,26 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
   onMustChangePasswordChange,
 }) => {
   const { t } = useI18n();
+  const [availableRoles, setAvailableRoles] = useState<RoleEntity[]>([]);
+
+  useEffect(() => {
+    getRoles()
+      .then((data) => {
+        if (data && data.length > 0) setAvailableRoles(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const roleOptions: ComboBoxOption[] = useMemo(() => {
+    if (availableRoles.length > 0) {
+      return availableRoles.map((r) => ({
+        value: r.name,
+        label: r.label,
+        sublabel: r.description || `@${r.name}`,
+      }));
+    }
+    return ROLE_OPTIONS;
+  }, [availableRoles]);
 
   return (
     <>
@@ -75,7 +96,7 @@ export const EditUserFormPanel: React.FC<EditUserFormPanelProps> = ({
         <div>
           <label className="block text-xs font-semibold text-slate-400 mb-1">{t('users.roleHierarchy')}</label>
           <ComboBox
-            options={ROLE_OPTIONS}
+            options={roleOptions}
             value={role}
             onChange={(v) => onRoleChange(v as Role)}
             placeholder={t('users.selectRole')}

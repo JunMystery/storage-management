@@ -1,4 +1,5 @@
 import React from 'react';
+import { CheckSquare, Square, Check, X, Layout } from 'lucide-react';
 import { AVAILABLE_VIEWS } from './constants';
 import { useI18n } from '../../i18n/useI18n';
 
@@ -18,54 +19,82 @@ export const ViewPermissionsSelector: React.FC<ViewPermissionsSelectorProps> = (
   const { t } = useI18n();
 
   return (
-    <div className="pt-2 border-t border-border">
-      <div className="flex items-center justify-between mb-2">
-        <label className="block text-xs font-semibold text-white">
-          {t('users.allowedScreens')}
-        </label>
-        <div className="flex items-center space-x-2 text-[11px]">
-          <button type="button" onClick={onSelectAll} className="text-emerald-400 hover:underline">
-            {t('common.selectAll')}
+    <div className="border border-border rounded-2xl overflow-hidden bg-surface shadow-sm h-[58vh] min-h-[460px] flex flex-col">
+      {/* Header Banner */}
+      <div className="p-4 bg-surface-elevated/40 border-b border-border flex items-center justify-between shrink-0">
+        <div>
+          <h3 className="text-xs font-bold text-foreground flex items-center space-x-2">
+            <Layout className="w-4 h-4 text-emerald-400" />
+            <span>{t('users.allowedScreens')}</span>
+            <span className="text-[11px] font-mono px-2 py-0.2 rounded-full bg-emerald-500/15 text-emerald-300 font-bold">
+              {allowedViews.length}/{AVAILABLE_VIEWS.length}
+            </span>
+          </h3>
+          <p className="text-[11px] text-slate-400 mt-0.5">
+            {t('users.allowedScreensDesc')}
+          </p>
+        </div>
+
+        <div className="flex items-center space-x-2">
+          <button
+            type="button"
+            onClick={onSelectAll}
+            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-semibold transition cursor-pointer"
+          >
+            <Check className="w-3.5 h-3.5" />
+            <span>{t('common.selectAll')}</span>
           </button>
-          <span className="text-slate-600">|</span>
-          <button type="button" onClick={onReset} className="text-slate-400 hover:underline">
-            {t('common.clear')}
+          <button
+            type="button"
+            onClick={onReset}
+            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-surface-elevated hover:bg-surface text-slate-300 border border-border text-xs font-semibold transition cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>{t('common.clear')}</span>
           </button>
         </div>
       </div>
-      <p className="text-[11px] text-slate-400 mb-3">
-        {t('users.allowedScreensDesc')}
-      </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        {AVAILABLE_VIEWS.map((view) => {
-          const isChecked = allowedViews.includes(view.id);
-          const navLabelKey = `nav.${view.id}`;
-          return (
-            <label
-              key={view.id}
-              onClick={() => onToggleView(view.id)}
-              className={`flex items-start space-x-2.5 p-2.5 rounded-lg border cursor-pointer select-none transition-all ${
-                isChecked
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-white'
-                  : 'bg-surface-elevated/40 border-border text-slate-400 opacity-60'
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onChange={() => {}}
-                className="mt-0.5 rounded border-border text-emerald-600 focus:ring-0"
-              />
-              <div>
-                <div className="text-xs font-semibold flex items-center space-x-1.5">
-                  <span>{t(navLabelKey) || view.label}</span>
+      {/* Grid of Screens */}
+      <div className="flex-1 overflow-y-auto p-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {AVAILABLE_VIEWS.map((view) => {
+            const isChecked = allowedViews.includes(view.id);
+            const navLabelKey = `nav.${view.id}`;
+
+            return (
+              <div
+                key={view.id}
+                onClick={() => onToggleView(view.id)}
+                className={`p-3 rounded-xl border transition-all select-none cursor-pointer flex items-start space-x-3 ${
+                  isChecked
+                    ? 'bg-emerald-500/10 border-emerald-500/30 text-foreground shadow-sm'
+                    : 'bg-surface-elevated/40 border-border hover:border-slate-500 text-slate-400'
+                }`}
+              >
+                <div className="mt-0.5 shrink-0 text-emerald-400">
+                  {isChecked ? (
+                    <CheckSquare className="w-4 h-4" />
+                  ) : (
+                    <Square className="w-4 h-4 text-slate-500" />
+                  )}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5">{view.desc}</div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between">
+                    <span className={`text-xs font-bold ${isChecked ? 'text-foreground' : 'text-slate-300'}`}>
+                      {t(navLabelKey) || view.label}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-500">{view.id}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
+                    {view.desc}
+                  </p>
+                </div>
               </div>
-            </label>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );

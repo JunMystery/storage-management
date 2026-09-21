@@ -19,6 +19,13 @@ INSERT OR IGNORE INTO users (id, username, email, password_hash, full_name, role
 ('usr-op-1', 'operator', 'operator@datacenter.local', '$argon2id$v=19$m=65536,t=3,p=2$3O44p82Q/NJruhgBSfguYQ$nRJ6dD+aZbYWW55zdC9hMd+Qq33YkQTLsoBV/YmcX1w', 'Senior Site Operator', 'operator', '{"allowed_views":["dashboard","locations","categories","catalog","assets","inventory","procurement","vendors","po-staging","staging-intake","scanner","audits","dispatch","transactions"],"permissions":["assets:view","assets:create","assets:edit","assets:mount","inventory:view","inventory:create","inventory:edit","inventory:adjust","locations:view","procurement:view","procurement:create","procurement:receive","logistics:view","logistics:transfer","logistics:putaway","audits:view","audits:create","audits:scan","vendors:view","users:view","system:export"]}', 1),
 ('usr-aud-1', 'auditor', 'auditor@datacenter.local', '$argon2id$v=19$m=65536,t=3,p=2$a91p3n1983vizLUMYU5CDw$0TCmQ4tupO1sJOUYOfJVsL10F6mUAtlIjh1zXHJtyj8', 'Compliance Auditor', 'viewer', '{"allowed_views":["dashboard","locations","categories","catalog","assets","inventory","procurement","vendors","po-staging","staging-intake","scanner","audits","dispatch","transactions"],"permissions":["assets:view","inventory:view","locations:view","procurement:view","logistics:view","audits:view","vendors:view","system:export"]}', 1);
 
+-- 1.1 EMPLOYEE PROFILES SEED
+INSERT OR IGNORE INTO employee_profiles (id, user_id, employee_code, job_title, phone_number, gender, date_of_birth, address, joined_date, bio) VALUES
+('emp-prof-admin', 'usr-admin-1', 'EMP-0001', 'Senior Systems Architect', '+84 901 234 567', 'male', '1990-05-15', 'Floor 8, Tech Tower, Hanoi', '2023-01-15', 'Lead administrator overseeing data center storage and server topology.'),
+('emp-prof-mgr', 'usr-mgr-1', 'EMP-0002', 'Datacenter Ops Manager', '+84 902 345 678', 'female', '1988-11-20', 'Floor 8, Tech Tower, Hanoi', '2023-03-01', 'Managing site operations and asset lifecycle management.'),
+('emp-prof-op', 'usr-op-1', 'EMP-0003', 'Senior Site Operator', '+84 903 456 789', 'male', '1995-08-10', 'Floor 3, Datacenter Building, Hanoi', '2023-06-15', 'Floor operations, hardware mount and warehouse logistics.'),
+('emp-prof-aud', 'usr-aud-1', 'EMP-0004', 'Compliance Auditor', '+84 904 567 890', 'other', '1992-04-25', 'Audit Office, Hanoi', '2024-01-10', 'Inventory verification and cycle counts.');
+
 -- 2. CATEGORIES TAXONOMY & ATTRIBUTES PRESETS
 INSERT OR IGNORE INTO categories (id, parent_id, code, name, description, icon, color, level_depth, sort_order, id_path, name_path, classification, attributes_schema_json) VALUES
 -- Network Root & Children

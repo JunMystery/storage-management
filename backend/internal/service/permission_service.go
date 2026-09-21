@@ -110,6 +110,7 @@ var systemPermissionGroups = []PermissionGroup{
 			{ID: "users:view", Label: "View Users", Description: "Browse user directory and roles"},
 			{ID: "users:create", Label: "Create Users", Description: "Create new user accounts"},
 			{ID: "users:edit", Label: "Edit Users", Description: "Modify account properties and passwords"},
+			{ID: "users:profile_edit", Label: "Edit Employee Profiles", Description: "Edit employee organizational and work information (code, job title, department, joined date)"},
 			{ID: "users:delete", Label: "Delete Users", Description: "Remove user accounts", IsDangerous: true},
 			{ID: "users:permissions", Label: "Manage Permissions", Description: "Modify deep access control matrix", IsDangerous: true},
 			{ID: "users:sessions", Label: "Manage Sessions", Description: "Inspect and revoke active login sessions"},

@@ -114,7 +114,7 @@ func (h *PhotoHandler) DeleteItemPhoto(w http.ResponseWriter, r *http.Request) {
 
 func (h *PhotoHandler) ServePhoto(w http.ResponseWriter, r *http.Request) {
 	entityType := chi.URLParam(r, "entityType")
-	if entityType != "assets" && entityType != "items" {
+	if entityType != "assets" && entityType != "items" && entityType != "avatars" {
 		http.Error(w, "Not found", http.StatusNotFound)
 		return
 	}

@@ -12,6 +12,7 @@ import (
 type UserService struct {
 	userRepo    domain.UserRepository
 	authService *AuthService
+	roleRepo    domain.RoleRepository
 }
 
 func NewUserService(userRepo domain.UserRepository, authService *AuthService) *UserService {
@@ -19,6 +20,10 @@ func NewUserService(userRepo domain.UserRepository, authService *AuthService) *U
 		userRepo:    userRepo,
 		authService: authService,
 	}
+}
+
+func (s *UserService) SetRoleRepo(roleRepo domain.RoleRepository) {
+	s.roleRepo = roleRepo
 }
 
 var defaultViews = []string{
@@ -78,11 +83,24 @@ func (s *UserService) CreateUser(ctx context.Context, input CreateUserInput) (*d
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
+	if len(input.Permissions) == 0 && s.roleRepo != nil {
+		if r, err := s.roleRepo.GetByName(ctx, string(input.Role)); err == nil && r != nil {
+			input.Permissions = r.Permissions
+			if len(input.AllowedViews) == 0 && len(r.AllowedViews) > 0 {
+				input.AllowedViews = r.AllowedViews
+			}
+		}
+	}
+
 	views := input.AllowedViews
 	if len(views) == 0 {
 		views = defaultViews
 	}
-	b, _ := json.Marshal(views)
+	policy := domain.UserAccessPolicy{
+		AllowedViews: views,
+		Permissions:  input.Permissions,
+	}
+	b, _ := json.Marshal(policy)
 
 	user := &domain.User{
 		ID:              uuid.New().String(),

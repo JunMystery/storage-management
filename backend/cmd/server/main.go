@@ -42,18 +42,21 @@ func main() {
 		}
 	}
 	if migrationDir != "" {
-		mPath := filepath.Join(migrationDir, "001_initial_schema.sql")
-		if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
-			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
-				log.Printf("Migration 001_initial_schema.sql notice: %v", err)
-			} else {
-				log.Printf("Applied schema migration: 001_initial_schema.sql")
+		for _, mFile := range []string{"001_initial_schema.sql", "010_create_roles_table.sql", "018_must_change_password.sql", "019_employee_profiles.sql"} {
+			mPath := filepath.Join(migrationDir, mFile)
+			if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
+				if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+					log.Printf("Migration %s notice: %v", mFile, err)
+				} else {
+					log.Printf("Applied schema migration: %s", mFile)
+				}
 			}
 		}
 	}
 
 	// 3. Initialize Repositories
 	userRepo := sqlite.NewUserRepo(db)
+	roleRepo := sqlite.NewRoleRepo(db)
 	locRepo := sqlite.NewLocationRepo(db)
 	assetRepo := sqlite.NewAssetRepo(db)
 	itemRepo := sqlite.NewItemRepo(db)
@@ -67,10 +70,13 @@ func main() {
 	deptRepo := sqlite.NewDepartmentRepo(db)
 	tmplRepo := sqlite.NewDocumentTemplateRepo(db)
 	presetRepo := sqlite.NewDocumentTemplatePresetRepository(db)
+	profileRepo := sqlite.NewEmployeeProfileRepo(db)
 
 	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
 	userService := service.NewUserService(userRepo, authService)
+	userService.SetRoleRepo(roleRepo)
+	roleService := service.NewRoleService(roleRepo)
 
 	// 4. Apply Demo Seed (with users available for FK resolution)
 	if migrationDir != "" {
@@ -106,6 +112,7 @@ func main() {
 	deptService := service.NewDepartmentService(deptRepo, userRepo, assetRepo, ledgerRepo, orderRepo)
 	docService := service.NewDocumentTemplateService(tmplRepo, locRepo, deptRepo, assetRepo)
 	warrantyService := service.NewWarrantyService(assetRepo, vendorRepo, tmplRepo)
+	profileService := service.NewEmployeeProfileService(profileRepo, userRepo, deptRepo)
 
 	// 5. Assemble Router & Server
 	router := handler.NewRouter(handler.RouterDependencies{
@@ -126,6 +133,8 @@ func main() {
 		DepartmentService:  deptService,
 		DocService:         docService,
 		WarrantyService:    warrantyService,
+		ProfileService:     profileService,
+		RoleService:        roleService,
 		TmplRepo:           tmplRepo,
 		PresetRepo:         presetRepo,
 		AllowedOrigins:     cfg.AllowedOrigins,

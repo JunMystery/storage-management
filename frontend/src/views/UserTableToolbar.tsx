@@ -3,8 +3,8 @@ import { Users, UserPlus, RefreshCw, Shield, Key, FileCode } from 'lucide-react'
 import { useI18n } from '../i18n/useI18n';
 
 interface UserTableToolbarProps {
-  activeTab: 'directory' | 'matrix' | 'security';
-  setActiveTab: (tab: 'directory' | 'matrix' | 'security') => void;
+  activeTab: 'directory' | 'roles' | 'matrix' | 'security';
+  setActiveTab: (tab: 'directory' | 'roles' | 'matrix' | 'security') => void;
   isLoading: boolean;
   onRefresh: () => void;
   onOpenCreate: () => void;
@@ -72,6 +72,19 @@ export const UserTableToolbar: React.FC<UserTableToolbarProps> = ({
         >
           <Users className="w-4 h-4" />
           <span>{t('users.tabDirectory')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('roles')}
+          className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
+            activeTab === 'roles'
+              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 hover:bg-surface-elevated'
+          }`}
+        >
+          <Shield className="w-4 h-4" />
+          <span>{t('users.tabRoles')}</span>
         </button>
 
         <button
