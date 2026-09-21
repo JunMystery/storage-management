@@ -54,6 +54,7 @@ export interface Location {
   parent_id?: string;
   name: string;
   location_type: string;
+  department_id?: string;
   aisle?: string;
   code?: string;
   barcode?: string;

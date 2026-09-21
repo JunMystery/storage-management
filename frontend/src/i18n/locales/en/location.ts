@@ -221,4 +221,16 @@ export const enLocation: LocationTranslations = {
   statusPending: 'PENDING',
   allLocations: 'All Locations',
   kioskLanguageToggle: 'Switch to Vietnamese',
+
+  // Department Overview
+  departmentOverview: 'Department Overview',
+  directSites: 'Direct Facilities & Sites',
+  directSitesCount: '{count} sites',
+  childLocationsCount: '{count} child locations',
+  racksCount: '{count} racks',
+  devicesAndPower: 'Devices & Power Load',
+  activeLoad: 'Active Load',
+  addSiteForDept: 'Add New Site / Location',
+  racks: 'Equipment Racks',
+  explore: 'Explore',
 };

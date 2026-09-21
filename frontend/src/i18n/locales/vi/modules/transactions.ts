@@ -113,4 +113,6 @@ export const viTransactions: TransactionsTranslations = {
   externalIntakeOrigin: 'Nguồn gốc nhập ngoài',
   selectSerialsOptional: 'Chọn Serial (Tùy chọn)',
   serialsPickedCount: '{count} SN đã chọn',
+  transferNoteTitle: 'Phiếu Điều Chuyển Thiết Bị / Vật Tư',
+  transferNoteDesc: 'Chi tiết phiếu điều chuyển kho và vị trí đã được phê duyệt',
 };

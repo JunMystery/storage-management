@@ -42,14 +42,13 @@ func main() {
 		}
 	}
 	if migrationDir != "" {
-		for _, mFile := range []string{"001_initial_schema.sql", "010_create_roles_table.sql", "018_must_change_password.sql", "019_employee_profiles.sql"} {
-			mPath := filepath.Join(migrationDir, mFile)
-			if bytes, err := os.ReadFile(mPath); err == nil && len(bytes) > 0 {
-				if err := db.Migrate(context.Background(), string(bytes)); err != nil {
-					log.Printf("Migration %s notice: %v", mFile, err)
-				} else {
-					log.Printf("Applied schema migration: %s", mFile)
-				}
+		schemaFile := "001_initial_schema.sql"
+		schemaPath := filepath.Join(migrationDir, schemaFile)
+		if bytes, err := os.ReadFile(schemaPath); err == nil && len(bytes) > 0 {
+			if err := db.Migrate(context.Background(), string(bytes)); err != nil {
+				log.Printf("Master schema migration error (%s): %v", schemaFile, err)
+			} else {
+				log.Printf("Applied master schema: %s", schemaFile)
 			}
 		}
 	}

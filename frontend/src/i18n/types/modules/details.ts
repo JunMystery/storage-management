@@ -84,4 +84,14 @@ export interface DetailsTranslations {
   assetTagCol: string;
   statusCol: string;
   intakeDateCol: string;
+  viewByDestination: string;
+  viewFlatTable: string;
+  multiDestRibbonTitle: string;
+  originSource: string;
+  destNode: string;
+  itemCount: string;
+  serialNumber: string;
+  expandDetails: string;
+  collapseDetails: string;
+  itemsCountBadge: string;
 }

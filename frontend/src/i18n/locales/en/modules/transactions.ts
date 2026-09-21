@@ -113,4 +113,6 @@ export const enTransactions: TransactionsTranslations = {
   externalIntakeOrigin: 'External Intake Origin',
   selectSerialsOptional: 'Select Serials (Optional)',
   serialsPickedCount: '{count} SN selected',
+  transferNoteTitle: 'Asset & Consumable Transfer Note',
+  transferNoteDesc: 'Approved warehouse and location relocation transfer note',
 };

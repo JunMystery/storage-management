@@ -18,7 +18,8 @@ func NewLocationHandler(locService *service.LocationService) *LocationHandler {
 }
 
 func (h *LocationHandler) ListTree(w http.ResponseWriter, r *http.Request) {
-	locations, err := h.locService.ListTree(r.Context())
+	deptID := r.URL.Query().Get("department_id")
+	locations, err := h.locService.ListTree(r.Context(), deptID)
 	if err != nil {
 		Error(w, err)
 		return
@@ -68,7 +69,8 @@ func (h *LocationHandler) GetByBarcode(w http.ResponseWriter, r *http.Request) {
 
 func (h *LocationHandler) Search(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
-	locations, err := h.locService.SearchLocations(r.Context(), q)
+	deptID := r.URL.Query().Get("department_id")
+	locations, err := h.locService.SearchLocations(r.Context(), q, deptID)
 	if err != nil {
 		Error(w, err)
 		return
@@ -79,6 +81,7 @@ func (h *LocationHandler) Search(w http.ResponseWriter, r *http.Request) {
 func (h *LocationHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	var req struct {
+		DepartmentID  string `json:"department_id"`
 		Name          string `json:"name"`
 		LocationType  string `json:"location_type"`
 		Aisle         string `json:"aisle"`
@@ -90,7 +93,7 @@ func (h *LocationHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loc, err := h.locService.UpdateLocation(r.Context(), id, req.Name, req.LocationType, req.Aisle, req.CapacityTotal, req.MetadataJSON)
+	loc, err := h.locService.UpdateLocation(r.Context(), id, req.Name, req.LocationType, req.Aisle, req.CapacityTotal, req.MetadataJSON, req.DepartmentID)
 	if err != nil {
 		Error(w, err)
 		return

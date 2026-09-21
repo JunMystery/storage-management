@@ -1,5 +1,5 @@
 import React from 'react';
-import { Location, Asset } from '../../types';
+import { Location, Asset, Department } from '../../types';
 import { LocationModal } from '../LocationModal';
 import { MountAssetModal } from '../MountAssetModal';
 import { RelocateAssetModal } from '../RelocateAssetModal';
@@ -10,6 +10,8 @@ interface LocationModalsHostProps {
   editingLocation: Location | null;
   locations: Location[];
   defaultParentId: string;
+  departmentId?: string;
+  departmentsList?: Department[];
   onCloseLocationModal: () => void;
   onLocationSuccess: () => void;
 
@@ -39,6 +41,8 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
   editingLocation,
   locations,
   defaultParentId,
+  departmentId,
+  departmentsList,
   onCloseLocationModal,
   onLocationSuccess,
 
@@ -69,6 +73,8 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
           initialLocation={editingLocation}
           locationsList={locations}
           defaultParentId={defaultParentId}
+          departmentId={departmentId}
+          departmentsList={departmentsList}
           onClose={onCloseLocationModal}
           onSuccess={onLocationSuccess}
         />
@@ -82,6 +88,7 @@ export const LocationModalsHost: React.FC<LocationModalsHostProps> = ({
           initialFace={mountFace}
           initialMode={mountMode}
           locationsList={locations}
+          departmentId={departmentId}
           onClose={onCloseMountModal}
           onSuccess={onMountSuccess}
         />

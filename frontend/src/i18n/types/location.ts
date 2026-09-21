@@ -219,4 +219,16 @@ export interface LocationTranslations {
   statusPending: string;
   allLocations: string;
   kioskLanguageToggle: string;
+
+  // Department Overview
+  departmentOverview: string;
+  directSites: string;
+  directSitesCount: string;
+  childLocationsCount: string;
+  racksCount: string;
+  devicesAndPower: string;
+  activeLoad: string;
+  addSiteForDept: string;
+  racks: string;
+  explore: string;
 }

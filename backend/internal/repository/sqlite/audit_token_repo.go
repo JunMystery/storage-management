@@ -12,16 +12,16 @@ import (
 func (r *AuditRepo) CreateShareToken(ctx context.Context, token *domain.AuditShareToken) error {
 	query := `
 		INSERT INTO audit_share_tokens (
-			id, cycle_count_id, token_type, token_hash, assigned_user_id, worker_name,
+			id, cycle_count_id, token_type, token_hash, raw_token, assigned_user_id, worker_name,
 			created_by_user_id, claimed_by_user_id, expires_at, revoked_at, created_at, updated_at
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	token.CreatedAt = now
 	token.UpdatedAt = now
 
 	_, err := r.db.ExecContext(ctx, query,
-		token.ID, token.CycleCountID, string(token.TokenType), token.TokenHash,
+		token.ID, token.CycleCountID, string(token.TokenType), token.TokenHash, token.RawToken,
 		token.AssignedUserID, token.WorkerName, token.CreatedByUserID,
 		token.ClaimedUserID, token.ExpiresAt, token.RevokedAt, token.CreatedAt, token.UpdatedAt,
 	)
@@ -30,7 +30,7 @@ func (r *AuditRepo) CreateShareToken(ctx context.Context, token *domain.AuditSha
 
 func (r *AuditRepo) GetShareTokenByHash(ctx context.Context, tokenHash string) (*domain.AuditShareToken, error) {
 	query := `
-		SELECT t.id, t.cycle_count_id, t.token_type, t.token_hash, t.assigned_user_id, COALESCE(u_as.full_name, u_as.username, ''),
+		SELECT t.id, t.cycle_count_id, t.token_type, t.token_hash, COALESCE(t.raw_token, ''), t.assigned_user_id, COALESCE(u_as.full_name, u_as.username, ''),
 		       t.worker_name, t.created_by_user_id, COALESCE(u_cr.full_name, u_cr.username, ''),
 		       t.claimed_by_user_id, COALESCE(u_cl.full_name, u_cl.username, ''),
 		       t.expires_at, t.revoked_at, t.created_at, t.updated_at
@@ -41,12 +41,12 @@ func (r *AuditRepo) GetShareTokenByHash(ctx context.Context, tokenHash string) (
 		WHERE t.token_hash = ?
 	`
 	var t domain.AuditShareToken
-	var typeStr string
+	var typeStr, rawToken string
 	var assignedUID, workerName, claimedUID sql.NullString
 	var revokedAt sql.NullTime
 
 	err := r.db.QueryRowContext(ctx, query, tokenHash).Scan(
-		&t.ID, &t.CycleCountID, &typeStr, &t.TokenHash,
+		&t.ID, &t.CycleCountID, &typeStr, &t.TokenHash, &rawToken,
 		&assignedUID, &t.AssignedUserName,
 		&workerName, &t.CreatedByUserID, &t.CreatedByName,
 		&claimedUID, &t.ClaimedByName,
@@ -60,6 +60,7 @@ func (r *AuditRepo) GetShareTokenByHash(ctx context.Context, tokenHash string) (
 	}
 
 	t.TokenType = domain.AuditTokenType(typeStr)
+	t.RawToken = rawToken
 	if assignedUID.Valid {
 		t.AssignedUserID = &assignedUID.String
 	}
@@ -78,7 +79,7 @@ func (r *AuditRepo) GetShareTokenByHash(ctx context.Context, tokenHash string) (
 
 func (r *AuditRepo) ListShareTokens(ctx context.Context, cycleCountID string) ([]domain.AuditShareToken, error) {
 	query := `
-		SELECT t.id, t.cycle_count_id, t.token_type, t.token_hash, t.assigned_user_id, COALESCE(u_as.full_name, u_as.username, ''),
+		SELECT t.id, t.cycle_count_id, t.token_type, t.token_hash, COALESCE(t.raw_token, ''), t.assigned_user_id, COALESCE(u_as.full_name, u_as.username, ''),
 		       t.worker_name, t.created_by_user_id, COALESCE(u_cr.full_name, u_cr.username, ''),
 		       t.claimed_by_user_id, COALESCE(u_cl.full_name, u_cl.username, ''),
 		       t.expires_at, t.revoked_at, t.created_at, t.updated_at
@@ -98,12 +99,12 @@ func (r *AuditRepo) ListShareTokens(ctx context.Context, cycleCountID string) ([
 	var tokens []domain.AuditShareToken
 	for rows.Next() {
 		var t domain.AuditShareToken
-		var typeStr string
+		var typeStr, rawToken string
 		var assignedUID, workerName, claimedUID sql.NullString
 		var revokedAt sql.NullTime
 
 		if err := rows.Scan(
-			&t.ID, &t.CycleCountID, &typeStr, &t.TokenHash,
+			&t.ID, &t.CycleCountID, &typeStr, &t.TokenHash, &rawToken,
 			&assignedUID, &t.AssignedUserName,
 			&workerName, &t.CreatedByUserID, &t.CreatedByName,
 			&claimedUID, &t.ClaimedByName,
@@ -113,6 +114,7 @@ func (r *AuditRepo) ListShareTokens(ctx context.Context, cycleCountID string) ([
 		}
 
 		t.TokenType = domain.AuditTokenType(typeStr)
+		t.RawToken = rawToken
 		if assignedUID.Valid {
 			t.AssignedUserID = &assignedUID.String
 		}

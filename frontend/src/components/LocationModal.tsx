@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MapPin, Save } from 'lucide-react';
-import { Location } from '../types';
+import { Location, Department } from '../types';
 import { api } from '../lib/api';
 import { Modal } from './common/Modal';
 import { ComboBox, ComboBoxOption } from './common/ComboBox';
@@ -10,6 +10,8 @@ interface LocationModalProps {
   initialLocation?: Location | null;
   locationsList: Location[];
   defaultParentId?: string;
+  departmentId?: string;
+  departmentsList?: Department[];
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -31,6 +33,8 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   initialLocation,
   locationsList,
   defaultParentId,
+  departmentId,
+  departmentsList = [],
   onClose,
   onSuccess,
 }) => {
@@ -41,6 +45,9 @@ export const LocationModal: React.FC<LocationModalProps> = ({
   const [locationType, setLocationType] = useState<string>(initialLocation?.location_type || 'rack');
   const [parentId, setParentId] = useState<string>(initialLocation?.parent_id || defaultParentId || '');
   const [capacityTotal, setCapacityTotal] = useState<number>(initialLocation?.capacity_total || 42);
+  const [selectedDeptId, setSelectedDeptId] = useState<string>(
+    initialLocation?.department_id || departmentId || departmentsList[0]?.id || ''
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +79,12 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       return;
     }
 
+    const finalDeptId = initialLocation?.department_id || departmentId || selectedDeptId;
+    if (!finalDeptId) {
+      setError(t('department.selectDepartment'));
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -80,6 +93,7 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       code: code.trim() || undefined,
       location_type: locationType,
       parent_id: parentId || undefined,
+      department_id: finalDeptId,
       capacity_total: Math.max(0, Number(capacityTotal) || 0),
       is_active: true,
     };
@@ -136,6 +150,23 @@ export const LocationModal: React.FC<LocationModalProps> = ({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        {!isEdit && !departmentId && departmentsList && departmentsList.length > 0 && (
+          <div>
+            <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
+              {t('department.title')} *
+            </label>
+            <ComboBox
+              options={departmentsList.map((d) => ({
+                value: d.id,
+                label: `${d.name} (${d.code})`,
+              }))}
+              value={selectedDeptId}
+              onChange={setSelectedDeptId}
+              placeholder={t('department.selectDepartment')}
+            />
+          </div>
+        )}
+
         <div>
           <label className="block font-semibold text-slate-400 uppercase mb-1 text-[10px] tracking-wider">
             {t('locations.locationName')} *

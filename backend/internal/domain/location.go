@@ -20,6 +20,7 @@ const (
 
 type Location struct {
 	ID            string    `json:"id"`
+	DepartmentID  string    `json:"department_id"`
 	ParentID      *string   `json:"parent_id,omitempty"`
 	Name          string    `json:"name"`
 	LocationType  string    `json:"location_type"`
@@ -44,7 +45,9 @@ type LocationRepository interface {
 	GetByBarcode(ctx context.Context, barcode string) (*Location, error)
 	ListChildren(ctx context.Context, parentID *string) ([]Location, error)
 	ListAll(ctx context.Context) ([]Location, error)
+	ListByDepartment(ctx context.Context, departmentID string) ([]Location, error)
 	Search(ctx context.Context, query string) ([]Location, error)
+	SearchByDepartment(ctx context.Context, departmentID string, query string) ([]Location, error)
 	Update(ctx context.Context, loc *Location) error
 	Delete(ctx context.Context, id string) error
 	RecalculatePath(ctx context.Context, id string) error

@@ -111,4 +111,6 @@ export interface TransactionsTranslations {
   externalIntakeOrigin: string;
   selectSerialsOptional: string;
   serialsPickedCount: string;
+  transferNoteTitle: string;
+  transferNoteDesc: string;
 }

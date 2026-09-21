@@ -12,7 +12,21 @@ CREATE TABLE IF NOT EXISTS system_settings (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- 2. USERS & ACCESS CONTROL (4-Tier RBAC + Permission Matrix)
+-- 2. ROLES TABLE (Dynamic RBAC)
+CREATE TABLE IF NOT EXISTS roles (
+    id VARCHAR(36) PRIMARY KEY,
+    name VARCHAR(64) NOT NULL UNIQUE,
+    label VARCHAR(128) NOT NULL,
+    description TEXT,
+    is_system BOOLEAN NOT NULL DEFAULT 0,
+    permissions_json TEXT NOT NULL DEFAULT '[]',
+    allowed_views_json TEXT NOT NULL DEFAULT '[]',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_roles_name ON roles(name);
+
+-- 2.1 USERS & ACCESS CONTROL (Role-Based + Permission Matrix)
 CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(36) PRIMARY KEY,
     username VARCHAR(64) NOT NULL UNIQUE,
@@ -22,15 +36,34 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(32) NOT NULL DEFAULT 'operator',
     permissions_json TEXT DEFAULT '{"allowed_views":["dashboard","locations","categories","catalog","assets","inventory","procurement","vendors","po-staging","staging-intake","scanner","audits","dispatch","transactions"],"permissions":[]}',
     is_active BOOLEAN NOT NULL DEFAULT 1,
+    must_change_password BOOLEAN NOT NULL DEFAULT 0,
     failed_login_attempts INT NOT NULL DEFAULT 0,
     locked_until TIMESTAMP,
     last_login_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT chk_user_role CHECK (role IN ('admin', 'manager', 'operator', 'viewer'))
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+
+-- 2.2 EMPLOYEE PROFILES (Linked 1-1 to users)
+CREATE TABLE IF NOT EXISTS employee_profiles (
+    id VARCHAR(36) PRIMARY KEY,
+    user_id VARCHAR(36) NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    employee_code VARCHAR(32) UNIQUE,
+    job_title VARCHAR(64),
+    phone_number VARCHAR(32),
+    avatar_url TEXT,
+    gender VARCHAR(16) DEFAULT 'other',
+    date_of_birth DATE,
+    address TEXT,
+    joined_date DATE,
+    bio TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_employee_profiles_user_id ON employee_profiles(user_id);
+CREATE INDEX IF NOT EXISTS idx_employee_profiles_code ON employee_profiles(employee_code);
 
 -- 3. USER SESSIONS (Refresh Token Rotation)
 CREATE TABLE IF NOT EXISTS user_sessions (
@@ -76,6 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_user_dept_dept ON user_departments(department_id)
 -- 6. LOCATIONS HIERARCHY (Multi-Level Indexed Tree)
 CREATE TABLE IF NOT EXISTS locations (
     id VARCHAR(36) PRIMARY KEY,
+    department_id VARCHAR(36) REFERENCES departments(id) ON DELETE CASCADE,
     parent_id VARCHAR(36) REFERENCES locations(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     location_type VARCHAR(64) NOT NULL DEFAULT 'custom',
@@ -93,6 +127,8 @@ CREATE TABLE IF NOT EXISTS locations (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+CREATE INDEX IF NOT EXISTS idx_locations_department ON locations(department_id, parent_id, sort_order);
+CREATE INDEX IF NOT EXISTS idx_locations_dept_level ON locations(department_id, level_depth);
 CREATE INDEX IF NOT EXISTS idx_locations_parent_order ON locations(parent_id, sort_order, name);
 CREATE INDEX IF NOT EXISTS idx_locations_level_depth ON locations(level_depth, location_type);
 CREATE INDEX IF NOT EXISTS idx_locations_id_path ON locations(id_path);
@@ -421,6 +457,7 @@ CREATE TABLE IF NOT EXISTS audit_share_tokens (
     cycle_count_id TEXT NOT NULL REFERENCES cycle_counts(id) ON DELETE CASCADE,
     token_type TEXT NOT NULL,
     token_hash TEXT NOT NULL UNIQUE,
+    raw_token TEXT,
     assigned_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
     worker_name TEXT,
     created_by_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

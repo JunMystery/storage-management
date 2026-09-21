@@ -1,2 +1,0 @@
--- Migration 018: Add must_change_password column to users table
-ALTER TABLE users ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT 0;

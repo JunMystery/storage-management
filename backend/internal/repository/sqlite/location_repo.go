@@ -19,12 +19,12 @@ func NewLocationRepo(db *DB) *LocationRepo {
 	return &LocationRepo{db: db}
 }
 
-const locationSelectFields = `id, parent_id, name, location_type, COALESCE(aisle, ''), COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at`
+const locationSelectFields = `id, COALESCE(department_id, ''), parent_id, name, location_type, COALESCE(aisle, ''), COALESCE(code, ''), COALESCE(barcode, ''), level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, COALESCE(metadata_json, ''), is_active, created_at, updated_at`
 
 func (r *LocationRepo) scanLocation(scanner interface{ Scan(...any) error }) (*domain.Location, error) {
 	var l domain.Location
 	err := scanner.Scan(
-		&l.ID, &l.ParentID, &l.Name, &l.LocationType, &l.Aisle, &l.Code, &l.Barcode,
+		&l.ID, &l.DepartmentID, &l.ParentID, &l.Name, &l.LocationType, &l.Aisle, &l.Code, &l.Barcode,
 		&l.LevelDepth, &l.SortOrder, &l.IDPath, &l.NamePath,
 		&l.CapacityTotal, &l.CapacityUsed, &l.MetadataJSON, &l.IsActive, &l.CreatedAt, &l.UpdatedAt,
 	)
@@ -39,14 +39,18 @@ func (r *LocationRepo) scanLocation(scanner interface{ Scan(...any) error }) (*d
 
 func (r *LocationRepo) Create(ctx context.Context, l *domain.Location) error {
 	query := `
-		INSERT INTO locations (id, parent_id, name, location_type, aisle, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO locations (id, department_id, parent_id, name, location_type, aisle, code, barcode, level_depth, sort_order, id_path, name_path, capacity_total, capacity_used, metadata_json, is_active, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	now := time.Now().UTC()
 	l.CreatedAt = now
 	l.UpdatedAt = now
+	var deptID any = l.DepartmentID
+	if l.DepartmentID == "" {
+		deptID = nil
+	}
 	_, err := r.db.ExecContext(ctx, query,
-		l.ID, l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
+		l.ID, deptID, l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
 		l.LevelDepth, l.SortOrder, l.IDPath, l.NamePath,
 		l.CapacityTotal, l.CapacityUsed, l.MetadataJSON, l.IsActive, l.CreatedAt, l.UpdatedAt,
 	)
@@ -108,6 +112,25 @@ func (r *LocationRepo) ListAll(ctx context.Context) ([]domain.Location, error) {
 	return list, nil
 }
 
+func (r *LocationRepo) ListByDepartment(ctx context.Context, departmentID string) ([]domain.Location, error) {
+	query := `SELECT ` + locationSelectFields + ` FROM locations WHERE department_id = ? AND is_active = 1 ORDER BY id_path ASC`
+	rows, err := r.db.QueryContext(ctx, query, departmentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []domain.Location
+	for rows.Next() {
+		l, err := r.scanLocation(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, *l)
+	}
+	return list, nil
+}
+
 func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Location, error) {
 	likePattern := "%" + queryStr + "%"
 	query := `
@@ -133,15 +156,44 @@ func (r *LocationRepo) Search(ctx context.Context, queryStr string) ([]domain.Lo
 	return list, nil
 }
 
+func (r *LocationRepo) SearchByDepartment(ctx context.Context, departmentID string, queryStr string) ([]domain.Location, error) {
+	likePattern := "%" + queryStr + "%"
+	query := `
+		SELECT ` + locationSelectFields + `
+		FROM locations
+		WHERE department_id = ? AND (name LIKE ? OR name_path LIKE ? OR barcode LIKE ? OR code LIKE ? OR aisle LIKE ?)
+		ORDER BY level_depth ASC, sort_order ASC LIMIT 50
+	`
+	rows, err := r.db.QueryContext(ctx, query, departmentID, likePattern, likePattern, likePattern, likePattern, likePattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var list []domain.Location
+	for rows.Next() {
+		l, err := r.scanLocation(rows)
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, *l)
+	}
+	return list, nil
+}
+
 func (r *LocationRepo) Update(ctx context.Context, l *domain.Location) error {
 	query := `
 		UPDATE locations
-		SET parent_id = ?, name = ?, location_type = ?, aisle = ?, code = ?, barcode = ?, level_depth = ?, sort_order = ?, id_path = ?, name_path = ?, capacity_total = ?, capacity_used = ?, metadata_json = ?, is_active = ?, updated_at = ?
+		SET department_id = ?, parent_id = ?, name = ?, location_type = ?, aisle = ?, code = ?, barcode = ?, level_depth = ?, sort_order = ?, id_path = ?, name_path = ?, capacity_total = ?, capacity_used = ?, metadata_json = ?, is_active = ?, updated_at = ?
 		WHERE id = ?
 	`
 	l.UpdatedAt = time.Now().UTC()
+	var deptID any = l.DepartmentID
+	if l.DepartmentID == "" {
+		deptID = nil
+	}
 	_, err := r.db.ExecContext(ctx, query,
-		l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
+		deptID, l.ParentID, l.Name, l.LocationType, l.Aisle, l.Code, l.Barcode,
 		l.LevelDepth, l.SortOrder, l.IDPath, l.NamePath,
 		l.CapacityTotal, l.CapacityUsed, l.MetadataJSON, l.IsActive, l.UpdatedAt, l.ID,
 	)

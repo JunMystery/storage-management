@@ -16,6 +16,7 @@ interface MountAssetModalProps {
   initialFace?: 'front' | 'rear' | 'both' | 'zero_u_left' | 'zero_u_right';
   initialMode?: 'mount' | 'reserve';
   locationsList: Location[];
+  departmentId?: string;
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -27,6 +28,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
   initialFace = 'front',
   initialMode = 'mount',
   locationsList,
+  departmentId,
   onClose,
   onSuccess,
 }) => {
@@ -69,8 +71,11 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
       const fetchAssets = async () => {
         try {
           const res = await request<Asset[]>('/api/v1/assets');
+          const rackDept = targetRack?.department_id || currentRack?.department_id || departmentId;
           const inStock = (res || []).filter(
-            (a) => a.status === 'in_stock' || a.id === initialAsset?.id
+            (a) =>
+              (a.status === 'in_stock' || a.id === initialAsset?.id) &&
+              (!rackDept || a.department_id === rackDept)
           );
           setAvailableAssets(inStock);
           if (!selectedAssetId && inStock.length > 0) {
@@ -82,7 +87,7 @@ export const MountAssetModal: React.FC<MountAssetModalProps> = ({
       };
       fetchAssets();
     }
-  }, [initialAsset, mode, selectedAssetId]);
+  }, [initialAsset, mode, selectedAssetId, targetRack, currentRack?.department_id, departmentId]);
 
   const selectedAsset =
     initialAsset && initialAsset.id === selectedAssetId

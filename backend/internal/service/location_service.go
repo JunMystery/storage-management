@@ -17,6 +17,7 @@ func NewLocationService(locRepo domain.LocationRepository) *LocationService {
 }
 
 type CreateLocationInput struct {
+	DepartmentID  string  `json:"department_id"`
 	ParentID      *string `json:"parent_id,omitempty"`
 	Name          string  `json:"name"`
 	LocationType  string  `json:"location_type"`
@@ -35,8 +36,11 @@ func (s *LocationService) CreateLocation(ctx context.Context, input CreateLocati
 		barcode = "LOC-" + locID[:8]
 	}
 
+	deptID := input.DepartmentID
+
 	loc := &domain.Location{
 		ID:            locID,
+		DepartmentID:  deptID,
 		ParentID:      input.ParentID,
 		Name:          input.Name,
 		LocationType:  input.LocationType,
@@ -57,6 +61,9 @@ func (s *LocationService) CreateLocation(ctx context.Context, input CreateLocati
 		parent, err := s.locRepo.GetByID(ctx, *input.ParentID)
 		if err != nil {
 			return nil, fmt.Errorf("parent location not found: %w", err)
+		}
+		if parent.DepartmentID != "" {
+			loc.DepartmentID = parent.DepartmentID
 		}
 		loc.LevelDepth = parent.LevelDepth + 1
 		loc.IDPath = parent.IDPath + "/" + locID
@@ -82,20 +89,29 @@ func (s *LocationService) ListChildren(ctx context.Context, parentID *string) ([
 	return s.locRepo.ListChildren(ctx, parentID)
 }
 
-func (s *LocationService) ListTree(ctx context.Context) ([]domain.Location, error) {
+func (s *LocationService) ListTree(ctx context.Context, departmentID string) ([]domain.Location, error) {
+	if departmentID != "" {
+		return s.locRepo.ListByDepartment(ctx, departmentID)
+	}
 	return s.locRepo.ListAll(ctx)
 }
 
-func (s *LocationService) SearchLocations(ctx context.Context, query string) ([]domain.Location, error) {
+func (s *LocationService) SearchLocations(ctx context.Context, query string, departmentID string) ([]domain.Location, error) {
+	if departmentID != "" {
+		return s.locRepo.SearchByDepartment(ctx, departmentID, query)
+	}
 	return s.locRepo.Search(ctx, query)
 }
 
-func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, locationType, aisle string, capacityTotal int, metadataJSON string) (*domain.Location, error) {
+func (s *LocationService) UpdateLocation(ctx context.Context, id string, name, locationType, aisle string, capacityTotal int, metadataJSON string, departmentID string) (*domain.Location, error) {
 	loc, err := s.locRepo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
+	if departmentID != "" {
+		loc.DepartmentID = departmentID
+	}
 	loc.Name = name
 	loc.LocationType = locationType
 	loc.Aisle = aisle

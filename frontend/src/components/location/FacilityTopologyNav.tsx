@@ -1,7 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Location } from '../../types';
+import { Location, Department } from '../../types';
 import { filterLocationTree } from '../../utils/locationTreeFilter';
 import { TopologyTreeNode } from './TopologyTreeNode';
+import { DepartmentTopologyGroup } from './DepartmentTopologyGroup';
 import {
   Folder,
   Plus,
@@ -15,9 +16,13 @@ import { useI18n } from '../../i18n/useI18n';
 interface FacilityTopologyNavProps {
   locations: Location[];
   selectedLocation: Location | null;
+  departments?: Department[];
+  selectedDepartment?: Department | null;
+  isAllDepartmentsMode?: boolean;
   isLoading: boolean;
   onSelectLocation: (loc: Location | null) => void;
-  onOpenAddModal?: (parentId?: string) => void;
+  onSelectDepartment?: (dept: Department | null) => void;
+  onOpenAddModal?: (parentId?: string, targetDeptId?: string) => void;
   onOpenEditModal?: (e: React.MouseEvent | null, loc: Location) => void;
   onDeleteLocation?: (e: React.MouseEvent | null, loc: Location) => void;
 }
@@ -25,8 +30,12 @@ interface FacilityTopologyNavProps {
 export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
   locations,
   selectedLocation,
+  departments = [],
+  selectedDepartment,
+  isAllDepartmentsMode = false,
   isLoading,
   onSelectLocation,
+  onSelectDepartment,
   onOpenAddModal,
   onOpenEditModal,
   onDeleteLocation,
@@ -34,6 +43,14 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
   const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [expandedDeptIds, setExpandedDeptIds] = useState<Set<string>>(new Set());
+
+  // Expand all department nodes by default
+  useEffect(() => {
+    if (departments.length > 0 && expandedDeptIds.size === 0) {
+      setExpandedDeptIds(new Set(departments.map((d) => d.id)));
+    }
+  }, [departments]);
 
   // Map of locationId -> children count
   const childCountMap = useMemo(() => {
@@ -87,14 +104,25 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
     });
   };
 
+  const toggleDeptExpand = (deptId: string) => {
+    setExpandedDeptIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(deptId)) next.delete(deptId);
+      else next.add(deptId);
+      return next;
+    });
+  };
+
   const expandAll = () => {
     const all = new Set<string>();
     locations.forEach((l) => all.add(l.id));
     setExpandedIds(all);
+    setExpandedDeptIds(new Set(departments.map((d) => d.id)));
   };
 
   const collapseAll = () => {
     setExpandedIds(new Set());
+    setExpandedDeptIds(new Set());
   };
 
   // Smart Search Path Filtering: Only keep direct ancestry line and target matches
@@ -190,14 +218,17 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
       <div className="flex-1 overflow-y-auto mt-3 space-y-1 pr-1">
         {!searchQuery && (
           <div
-            onClick={() => onSelectLocation(null)}
+            onClick={() => {
+              if (onSelectDepartment) onSelectDepartment(null);
+              onSelectLocation(null);
+            }}
             className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg cursor-pointer transition text-xs select-none mb-1 border ${
-              selectedLocation === null
+              selectedLocation === null && !selectedDepartment
                 ? 'bg-emerald-500/15 text-emerald-400 font-bold border-emerald-500/30 shadow-sm'
                 : 'text-slate-300 hover:bg-surface-elevated/80 hover:text-white border-transparent'
             }`}
           >
-            <Building2 className={`w-3.5 h-3.5 shrink-0 ${selectedLocation === null ? 'text-emerald-400' : 'text-slate-400'}`} />
+            <Building2 className={`w-3.5 h-3.5 shrink-0 ${selectedLocation === null && !selectedDepartment ? 'text-emerald-400' : 'text-slate-400'}`} />
             <span className="truncate">{t('locations.allLocationsOverview')}</span>
           </div>
         )}
@@ -215,6 +246,34 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
               </button>
             )}
           </div>
+        ) : isAllDepartmentsMode && departments.length > 0 && !searchQuery ? (
+          departments.map((dept) => {
+            const deptLocs = visibleLocations.filter((l) => l.department_id === dept.id);
+            return (
+              <DepartmentTopologyGroup
+                key={dept.id}
+                department={dept}
+                locations={deptLocs}
+                childCountMap={childCountMap}
+                selectedLocation={selectedLocation}
+                selectedDepartment={selectedDepartment}
+                isExpanded={expandedDeptIds.has(dept.id)}
+                expandedIds={expandedIds}
+                matchingIds={matchingIds}
+                isSearching={isSearching}
+                onSelectLocation={(loc) => {
+                  if (loc && onSelectDepartment) onSelectDepartment(null);
+                  onSelectLocation(loc);
+                }}
+                onSelectDepartment={onSelectDepartment}
+                onToggleDeptExpand={toggleDeptExpand}
+                onToggleNodeExpand={toggleExpand}
+                onOpenAddModal={onOpenAddModal}
+                onOpenEditModal={onOpenEditModal}
+                onDeleteLocation={onDeleteLocation}
+              />
+            );
+          })
         ) : (
           visibleLocations.map((loc) => (
             <TopologyTreeNode
@@ -224,7 +283,10 @@ export const FacilityTopologyNav: React.FC<FacilityTopologyNavProps> = ({
               hasChildren={(childCountMap.get(loc.id) || 0) > 0}
               isExpanded={isSearching || expandedIds.has(loc.id)}
               isDirectMatch={matchingIds.has(loc.id)}
-              onSelect={onSelectLocation}
+              onSelect={(loc) => {
+                if (onSelectDepartment) onSelectDepartment(null);
+                onSelectLocation(loc);
+              }}
               onToggleExpand={toggleExpand}
               onOpenAddModal={onOpenAddModal}
               onOpenEditModal={onOpenEditModal}

@@ -221,4 +221,16 @@ export const viLocation: LocationTranslations = {
   statusPending: 'CHƯA ĐẾM',
   allLocations: 'Tất cả vị trí',
   kioskLanguageToggle: 'Chuyển sang Tiếng Anh',
+
+  // Department Overview
+  departmentOverview: 'Tổng Quan Phòng Ban',
+  directSites: 'Cơ Sở Trực Thuộc',
+  directSitesCount: '{count} cơ sở',
+  childLocationsCount: '{count} vị trí trực thuộc',
+  racksCount: '{count} tủ rack',
+  devicesAndPower: 'Thiết Bị & Tải Điện',
+  activeLoad: 'Tải Đang Chạy',
+  addSiteForDept: 'Thêm Vị Trí / Site Mới',
+  racks: 'Tủ Rack',
+  explore: 'Khám phá',
 };

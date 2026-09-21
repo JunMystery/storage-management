@@ -21,6 +21,10 @@ func (s *AssetService) MountAssetIntoRack(ctx context.Context, assetID string, r
 		return nil, fmt.Errorf("target rack location not found: %w", err)
 	}
 
+	if asset.DepartmentID != nil && *asset.DepartmentID != "" && rack.DepartmentID != "" && *asset.DepartmentID != rack.DepartmentID {
+		return nil, fmt.Errorf("thiết bị thuộc phòng ban khác với phòng ban sở hữu tủ rack: %w", domain.ErrForbidden)
+	}
+
 	face := rackFace
 	if face == "" {
 		face = "front"

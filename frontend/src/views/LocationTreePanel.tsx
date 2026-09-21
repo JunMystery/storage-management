@@ -1,12 +1,14 @@
 import React from 'react';
-import { Location, Asset } from '../types';
+import { Location, Asset, Department } from '../types';
 import { RackElevation } from '../components/RackElevation';
 import { LocationAssetsTable } from '../components/LocationAssetsTable';
 import { LocationLandingOverview } from '../components/location/LocationLandingOverview';
 import { RoomAisleMatrix } from '../components/location/RoomAisleMatrix';
+import { DepartmentOverviewPanel } from '../components/location/DepartmentOverviewPanel';
 
 interface LocationTreePanelProps {
   selectedLocation: Location | null;
+  selectedDepartment?: Department | null;
   locations: Location[];
   allAssets: Asset[];
   rackAssets: Asset[];
@@ -20,7 +22,7 @@ interface LocationTreePanelProps {
   onMountZeroU: (side: 'left' | 'right') => void;
   onOpenShiftModal: (asset: Asset) => void;
   onOpenRelocate: (asset?: Asset) => void;
-  onOpenAddModal: (parentId?: string) => void;
+  onOpenAddModal: (parentId?: string, targetDeptId?: string) => void;
   onOpenEditModal: (e: React.MouseEvent | null, loc: Location) => void;
   onDeleteLocation: (e: React.MouseEvent | null, loc: Location) => void;
   loadRackElevation: (rackId: string) => void;
@@ -29,6 +31,7 @@ interface LocationTreePanelProps {
 
 export const LocationTreePanel: React.FC<LocationTreePanelProps> = ({
   selectedLocation,
+  selectedDepartment,
   locations,
   allAssets,
   rackAssets,
@@ -50,7 +53,16 @@ export const LocationTreePanel: React.FC<LocationTreePanelProps> = ({
 }) => {
   return (
     <div className="lg:col-span-2 h-full flex flex-col min-w-0">
-      {selectedLocation?.location_type === 'rack' ? (
+      {selectedDepartment && !selectedLocation ? (
+        <DepartmentOverviewPanel
+          department={selectedDepartment}
+          locations={locations}
+          assets={allAssets}
+          canManage={canManage}
+          onSelectLocation={(loc) => onSelectLocation(loc)}
+          onOpenAddSite={() => onOpenAddModal(undefined, selectedDepartment.id)}
+        />
+      ) : selectedLocation?.location_type === 'rack' ? (
         <RackElevation
           rack={selectedLocation}
           assets={rackAssets}

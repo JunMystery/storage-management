@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Location, Asset } from '../types';
+import { Location, Asset, Department } from '../types';
 import { request, api } from '../lib/api';
 import { AssetDetailDrawer } from '../components/AssetDetailDrawer';
 import { FacilityTopologyNav } from '../components/location/FacilityTopologyNav';
@@ -8,16 +8,46 @@ import { LocationTreePanel } from './LocationTreePanel';
 import { dialog } from '../context/DialogContext';
 import { useI18n } from '../i18n/useI18n';
 import { useAuth } from '../context/AuthContext';
+import { useDepartment } from '../context/DepartmentContext';
 
 export const LocationsView: React.FC = () => {
   const { t } = useI18n();
   const { user } = useAuth();
+  const {
+    departments,
+    userDepartments,
+    currentDepartmentId,
+    currentRole,
+    canManageCurrentDept,
+  } = useDepartment();
+
   const isAdmin = user?.role === 'admin';
-  const canManage = isAdmin || user?.role === 'manager';
-  const canOperate = canManage || user?.role === 'operator';
+
+  const accessibleDepartments = useMemo(() => {
+    if (isAdmin) return departments;
+    const userDeptMap = new Set(userDepartments.map((ud) => ud.department_id));
+    return departments.filter((d) => userDeptMap.has(d.id));
+  }, [isAdmin, departments, userDepartments]);
+
+  const manageableDepartments = useMemo(() => {
+    if (isAdmin) return departments;
+    const managedMap = new Set(
+      userDepartments.filter((ud) => ud.role === 'manager').map((ud) => ud.department_id)
+    );
+    return departments.filter((d) => managedMap.has(d.id));
+  }, [isAdmin, departments, userDepartments]);
+
+  const canManage = currentDepartmentId
+    ? canManageCurrentDept
+    : isAdmin || manageableDepartments.length > 0;
+  const canOperate = currentDepartmentId
+    ? canManage || currentRole === 'operator'
+    : isAdmin || userDepartments.length > 0;
+
   const [locations, setLocations] = useState<Location[]>([]);
   const [allAssets, setAllAssets] = useState<Asset[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<Location | null>(null);
+  const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   const [rackAssets, setRackAssets] = useState<Asset[]>([]);
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -26,6 +56,7 @@ export const LocationsView: React.FC = () => {
   const [showLocationModal, setShowLocationModal] = useState<boolean>(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [defaultParentId, setDefaultParentId] = useState<string>('');
+  const [targetDeptIdForModal, setTargetDeptIdForModal] = useState<string | undefined>(undefined);
 
   const [showMountModal, setShowMountModal] = useState<boolean>(false);
   const [mountSlot, setMountSlot] = useState<number>(1);
@@ -45,15 +76,38 @@ export const LocationsView: React.FC = () => {
     setShowShiftModal(true);
   };
 
+  // Reset selected location & dept if switching department in header
+  useEffect(() => {
+    setSelectedLocation(null);
+    setSelectedDepartment(null);
+    setRackAssets([]);
+    setSelectedAsset(null);
+  }, [currentDepartmentId]);
+
   const loadData = async () => {
     try {
       setIsLoading(true);
+      const locUrl = currentDepartmentId
+        ? `/api/v1/locations/tree?department_id=${encodeURIComponent(currentDepartmentId)}`
+        : '/api/v1/locations/tree';
       const [locsRes, assetsRes] = await Promise.all([
-        request<Location[]>('/api/v1/locations/tree'),
+        request<Location[]>(locUrl),
         request<Asset[]>('/api/v1/assets'),
       ]);
-      setLocations(locsRes || []);
-      setAllAssets(assetsRes || []);
+
+      let filteredLocs = locsRes || [];
+      let filteredAssets = assetsRes || [];
+      if (currentDepartmentId) {
+        filteredLocs = filteredLocs.filter((l) => l.department_id === currentDepartmentId);
+        filteredAssets = filteredAssets.filter((a) => a.department_id === currentDepartmentId);
+      } else if (!isAdmin) {
+        const allowedDeptIds = new Set(accessibleDepartments.map((d) => d.id));
+        filteredLocs = filteredLocs.filter((l) => l.department_id && allowedDeptIds.has(l.department_id));
+        filteredAssets = filteredAssets.filter((a) => a.department_id && allowedDeptIds.has(a.department_id));
+      }
+
+      setLocations(filteredLocs);
+      setAllAssets(filteredAssets);
     } catch (err) {
       console.error('Failed to load locations & assets:', err);
     } finally {
@@ -72,7 +126,7 @@ export const LocationsView: React.FC = () => {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentDepartmentId]);
 
   useEffect(() => {
     if (selectedLocation && selectedLocation.location_type === 'rack') {
@@ -110,15 +164,17 @@ export const LocationsView: React.FC = () => {
     }
   };
 
-  const openAddModal = (parentId?: string) => {
+  const openAddModal = (parentId?: string, targetDeptId?: string) => {
     setEditingLocation(null);
     setDefaultParentId(parentId || '');
+    setTargetDeptIdForModal(targetDeptId || (currentDepartmentId || undefined));
     setShowLocationModal(true);
   };
 
   const openEditModal = (e: React.MouseEvent | null, loc: Location) => {
     if (e) e.stopPropagation();
     setEditingLocation(loc);
+    setTargetDeptIdForModal(loc.department_id);
     setShowLocationModal(true);
   };
 
@@ -168,8 +224,18 @@ export const LocationsView: React.FC = () => {
       <FacilityTopologyNav
         locations={locations}
         selectedLocation={selectedLocation}
+        departments={accessibleDepartments}
+        selectedDepartment={selectedDepartment}
+        isAllDepartmentsMode={!currentDepartmentId}
         isLoading={isLoading}
-        onSelectLocation={(loc) => setSelectedLocation(loc)}
+        onSelectLocation={(loc) => {
+          setSelectedLocation(loc);
+          if (loc) setSelectedDepartment(null);
+        }}
+        onSelectDepartment={(dept) => {
+          setSelectedDepartment(dept);
+          setSelectedLocation(null);
+        }}
         onOpenAddModal={canManage ? openAddModal : undefined}
         onOpenEditModal={canManage ? openEditModal : undefined}
         onDeleteLocation={isAdmin ? handleDeleteLocation : undefined}
@@ -177,6 +243,7 @@ export const LocationsView: React.FC = () => {
 
       <LocationTreePanel
         selectedLocation={selectedLocation}
+        selectedDepartment={selectedDepartment}
         locations={locations}
         allAssets={allAssets}
         rackAssets={rackAssets}
@@ -184,7 +251,10 @@ export const LocationsView: React.FC = () => {
         canManage={canManage}
         canOperate={canOperate}
         isAdmin={isAdmin}
-        onSelectLocation={(loc) => setSelectedLocation(loc)}
+        onSelectLocation={(loc) => {
+          setSelectedLocation(loc);
+          if (loc) setSelectedDepartment(null);
+        }}
         onSelectAsset={(asset) => setSelectedAsset(asset)}
         onMountSlot={openMountSlot}
         onMountZeroU={openMountZeroU}
@@ -211,6 +281,8 @@ export const LocationsView: React.FC = () => {
         editingLocation={editingLocation}
         locations={locations}
         defaultParentId={defaultParentId}
+        departmentId={targetDeptIdForModal || currentDepartmentId || undefined}
+        departmentsList={manageableDepartments}
         onCloseLocationModal={() => setShowLocationModal(false)}
         onLocationSuccess={loadData}
         showMountModal={showMountModal}
