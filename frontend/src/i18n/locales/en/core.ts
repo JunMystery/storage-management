@@ -1,6 +1,7 @@
 import { CoreTranslations } from '../../types/core';
 import { enLocation } from './location';
 import { enPhotos } from './photos';
+import { settingsTranslations as enSettings } from './settings';
 
 export const enCore: CoreTranslations = {
   common: {
@@ -156,6 +157,7 @@ export const enCore: CoreTranslations = {
     shortCatalog: 'Catalog',
     shortProcurement: 'Procurement',
     shortAdmin: 'Administration',
+    systemSettings: 'System Settings',
     tabOrders: 'Purchase Orders',
     tabVendors: 'Vendors',
     tabCatalog: 'Equipment Models & SKUs',
@@ -267,6 +269,7 @@ export const enCore: CoreTranslations = {
   },
   locations: enLocation,
   photos: enPhotos,
+  settings: enSettings,
   lifecycle: {
     draft: 'Draft',
     approval: 'Pending Approval',

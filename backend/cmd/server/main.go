@@ -70,6 +70,7 @@ func main() {
 	tmplRepo := sqlite.NewDocumentTemplateRepo(db)
 	presetRepo := sqlite.NewDocumentTemplatePresetRepository(db)
 	profileRepo := sqlite.NewEmployeeProfileRepo(db)
+	numberingRepo := sqlite.NewNumberingRepo(db)
 
 	// 4. Initialize Core Services & Default Admin
 	authService := service.NewAuthService(userRepo, cfg.JWTSecret, cfg.TokenTTLHour)
@@ -103,8 +104,11 @@ func main() {
 	itemCascadeService := service.NewItemCascadeService(assetRepo)
 	ledgerService := service.NewLedgerService(ledgerRepo)
 	procurementService := service.NewProcurementService(orderRepo, itemRepo, ledgerRepo, assetRepo, activityRepo)
+	procurementService.SetNumberingRepo(numberingRepo)
 	transferService := service.NewTransferService(orderRepo, assetRepo, itemRepo, locRepo, ledgerRepo)
+	transferService.SetNumberingRepo(numberingRepo)
 	auditService := service.NewAuditService(auditRepo, assetRepo, itemRepo, ledgerRepo)
+	auditService.SetNumberingRepo(numberingRepo)
 	vendorService := service.NewVendorService(vendorRepo)
 	syncService := service.NewSyncService(syncRepo)
 	photoService := service.NewPhotoService(assetRepo, itemRepo)
@@ -136,6 +140,7 @@ func main() {
 		RoleService:        roleService,
 		TmplRepo:           tmplRepo,
 		PresetRepo:         presetRepo,
+		NumberingRepo:      numberingRepo,
 		AllowedOrigins:     cfg.AllowedOrigins,
 	})
 

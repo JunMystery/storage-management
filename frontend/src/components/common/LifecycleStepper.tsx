@@ -12,12 +12,25 @@ export interface LifecycleStep {
 interface LifecycleStepperProps {
   steps: LifecycleStep[];
   className?: string;
+  variant?: 'default' | 'compact';
 }
 
-export const LifecycleStepper: React.FC<LifecycleStepperProps> = ({ steps, className = '' }) => {
+export const LifecycleStepper: React.FC<LifecycleStepperProps> = ({
+  steps,
+  className = '',
+  variant = 'default',
+}) => {
+  const isCompact = variant === 'compact';
+
   return (
-    <div className={`w-full bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm ${className}`}>
-      <div className="flex items-center justify-between relative">
+    <div
+      className={
+        isCompact
+          ? `w-full ${className}`
+          : `w-full bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm ${className}`
+      }
+    >
+      <div className="flex items-center justify-between relative px-1">
         {steps.map((step, idx) => {
           const isFirst = idx === 0;
 
@@ -26,7 +39,9 @@ export const LifecycleStepper: React.FC<LifecycleStepperProps> = ({ steps, class
               {/* Connector line behind nodes */}
               {!isFirst && (
                 <div
-                  className={`absolute top-4 -left-1/2 right-1/2 h-0.5 -z-0 transition-colors ${
+                  className={`absolute -left-1/2 right-1/2 h-0.5 -z-0 transition-colors ${
+                    isCompact ? 'top-[11px]' : 'top-4'
+                  } ${
                     step.status === 'completed' || step.status === 'current'
                       ? 'bg-emerald-500'
                       : step.status === 'cancelled'
@@ -38,33 +53,41 @@ export const LifecycleStepper: React.FC<LifecycleStepperProps> = ({ steps, class
 
               {/* Step Node */}
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all z-10 ${
+                className={`rounded-full flex items-center justify-center font-bold transition-all z-10 ${
+                  isCompact ? 'w-[22px] h-[22px] text-[10px]' : 'w-8 h-8 text-xs'
+                } ${
                   step.status === 'completed'
-                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-950/40'
+                    ? 'bg-emerald-500 text-white shadow-xs'
                     : step.status === 'current'
-                    ? 'bg-sky-500 text-white ring-4 ring-sky-500/20 shadow-md shadow-sky-950/40 animate-pulse'
+                    ? isCompact
+                      ? 'bg-sky-500 text-white ring-2 ring-sky-500/20 shadow-xs animate-pulse'
+                      : 'bg-sky-500 text-white ring-4 ring-sky-500/20 shadow-md shadow-sky-950/40 animate-pulse'
                     : step.status === 'cancelled'
                     ? 'bg-rose-500 text-white'
                     : 'bg-surface-elevated text-slate-400 border border-border'
                 }`}
               >
                 {step.status === 'completed' ? (
-                  <Check className="w-4 h-4 stroke-[3]" />
+                  <Check className={isCompact ? 'w-3 h-3 stroke-[2.5]' : 'w-4 h-4 stroke-[3]'} />
                 ) : step.status === 'cancelled' ? (
-                  <AlertCircle className="w-4 h-4" />
+                  <AlertCircle className={isCompact ? 'w-3 h-3' : 'w-4 h-4'} />
                 ) : step.status === 'current' ? (
-                  <Clock className="w-4 h-4" />
+                  <Clock className={isCompact ? 'w-3 h-3' : 'w-4 h-4'} />
                 ) : (
                   <span>{idx + 1}</span>
                 )}
               </div>
 
               {/* Step Label & Subtext */}
-              <div className="mt-2 text-center px-1">
+              <div className={`text-center px-1 ${isCompact ? 'mt-1' : 'mt-2'}`}>
                 <span
-                  className={`text-xs font-semibold block transition-colors ${
+                  className={`block transition-colors ${
+                    isCompact ? 'text-[11px] font-semibold' : 'text-xs font-semibold'
+                  } ${
                     step.status === 'completed'
-                      ? 'text-foreground'
+                      ? isCompact
+                        ? 'text-emerald-400'
+                        : 'text-foreground'
                       : step.status === 'current'
                       ? 'text-sky-400'
                       : step.status === 'cancelled'
@@ -74,7 +97,7 @@ export const LifecycleStepper: React.FC<LifecycleStepperProps> = ({ steps, class
                 >
                   {step.label}
                 </span>
-                {step.subtext && (
+                {!isCompact && step.subtext && (
                   <span className="text-[10px] text-slate-400 hidden sm:block mt-0.5 truncate max-w-[120px]">
                     {step.subtext}
                   </span>

@@ -1,5 +1,6 @@
 import { request } from './api';
 import { User, PermissionGroup, UpdatePermissionsPayload, UserSessionInfo } from '../types';
+import { EmployeeProfile } from '../types/employee';
 
 export const getPermissionsCatalog = () =>
   request<PermissionGroup[]>('/api/v1/users/permissions-catalog');
@@ -17,3 +18,6 @@ export const revokeUserSession = (userId: string, sessionId: string) =>
   request<{ message: string }>(`/api/v1/users/${userId}/sessions/${sessionId}`, {
     method: 'DELETE',
   });
+
+export const getUserProfile = (userId: string) =>
+  request<EmployeeProfile>(`/api/v1/users/${userId}/profile`);

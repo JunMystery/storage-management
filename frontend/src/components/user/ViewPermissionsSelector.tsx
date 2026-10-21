@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckSquare, Square, Check, X, Layout } from 'lucide-react';
 import { AVAILABLE_VIEWS } from './constants';
 import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedView } from './permissionI18n';
 
 interface ViewPermissionsSelectorProps {
   allowedViews: string[];
@@ -58,9 +59,9 @@ export const ViewPermissionsSelector: React.FC<ViewPermissionsSelectorProps> = (
       {/* Grid of Screens */}
       <div className="flex-1 overflow-y-auto p-5">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-          {AVAILABLE_VIEWS.map((view) => {
+          {AVAILABLE_VIEWS.map((rawView) => {
+            const view = getLocalizedView(t, rawView);
             const isChecked = allowedViews.includes(view.id);
-            const navLabelKey = `nav.${view.id}`;
 
             return (
               <div
@@ -83,7 +84,7 @@ export const ViewPermissionsSelector: React.FC<ViewPermissionsSelectorProps> = (
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between">
                     <span className={`text-xs font-bold ${isChecked ? 'text-foreground' : 'text-slate-300'}`}>
-                      {t(navLabelKey) || view.label}
+                      {view.label}
                     </span>
                     <span className="font-mono text-[10px] text-slate-500">{view.id}</span>
                   </div>

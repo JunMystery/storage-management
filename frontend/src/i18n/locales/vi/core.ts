@@ -1,6 +1,7 @@
 import { CoreTranslations } from '../../types/core';
 import { viLocation } from './location';
 import { viPhotos } from './photos';
+import { settingsTranslations as viSettings } from './settings';
 
 export const viCore: CoreTranslations = {
   common: {
@@ -156,6 +157,7 @@ export const viCore: CoreTranslations = {
     shortCatalog: 'Danh Mục',
     shortProcurement: 'Mua Sắm',
     shortAdmin: 'Quản Trị',
+    systemSettings: 'Cấu Hình Hệ Thống',
     tabOrders: 'Đơn Hàng PO',
     tabVendors: 'Nhà Cung Cấp',
     tabCatalog: 'Mẫu Thiết Bị & SKUs',
@@ -267,6 +269,7 @@ export const viCore: CoreTranslations = {
   },
   locations: viLocation,
   photos: viPhotos,
+  settings: viSettings,
   lifecycle: {
     draft: 'Bản Thảo',
     approval: 'Chờ Duyệt',

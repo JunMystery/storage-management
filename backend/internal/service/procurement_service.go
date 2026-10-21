@@ -10,12 +10,15 @@ import (
 	"github.com/google/uuid"
 )
 
+func (s *ProcurementService) SetNumberingRepo(repo domain.NumberingRepository) { s.numberingRepo = repo }
+
 type ProcurementService struct {
 	orderRepo    domain.OrderRepository
 	itemRepo     domain.ItemRepository
 	ledgerRepo   domain.LedgerRepository
 	assetRepo    domain.AssetRepository
 	activityRepo domain.OrderActivityRepository
+	numberingRepo domain.NumberingRepository
 }
 
 func NewProcurementService(

@@ -5,7 +5,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { OrderItemsTable } from '../OrderItemsTable';
 import { POItemSearchInput } from './POItemSearchInput';
 import { POItemAddModal } from './POItemAddModal';
-import { PurchaseOrderSidebar } from './PurchaseOrderSidebar';
+import { PurchaseOrderSummaryStrip } from './PurchaseOrderSummaryStrip';
+import { POTabsBar } from './POTabsBar';
 import { POInvoiceMatchingTab } from './POInvoiceMatchingTab';
 import { PurchaseOrderAuditTab } from './PurchaseOrderAuditTab';
 import { ConfirmDeliveryModal } from '../../../components/procurement/ConfirmDeliveryModal';
@@ -60,6 +61,7 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
   const canDiscard = !isViewer && (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
   const canSubmitApproval = !isViewer && (isCreator || isAdminOrManager) && currentOrder.status === 'draft';
   const canApprove = isAdminOrManager && (currentOrder.status === 'pending_approval' || currentOrder.status === 'draft');
+  const canReceive = !isViewer && currentOrder.status === 'in_progress';
 
   useEffect(() => {
     setCurrentOrder(order);
@@ -128,11 +130,6 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
     }
   };
 
-  const lineItems = currentOrder.items || [];
-  const { totalRequested, totalFulfilled, fulfillPct, totalValuation } = calculatePOTotals(lineItems);
-
-  const canReceive = !isViewer && currentOrder.status === 'in_progress';
-
   const handleRefreshOrder = async () => {
     try {
       const fresh = await api.getOrder(currentOrder.id);
@@ -143,86 +140,92 @@ export const PurchaseOrderDetailView: React.FC<PurchaseOrderDetailViewProps> = (
     } catch {}
   };
 
+  const lineItems = currentOrder.items || [];
+  const { totalRequested, totalFulfilled, fulfillPct, totalValuation } = calculatePOTotals(lineItems);
+
   return (
-    <div className="space-y-4 animate-in fade-in duration-200">
-      <div className="space-y-4">
-        <PODetailHeader
-          orderNumber={currentOrder.order_number}
-          status={currentOrder.status}
-          onBack={onBack}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          itemsCount={lineItems.length}
-          invoicesCount={(currentOrder.invoices || []).length}
-        />
-      </div>
+    <div className="space-y-4 animate-in fade-in duration-200 w-full">
+      {/* 1. Header with Breadcrumbs & Action Buttons & Stepper */}
+      <PODetailHeader
+        order={currentOrder}
+        onBack={onBack}
+        onSaveDraft={canEditDraft ? handleSaveDraft : undefined}
+        isSavingDraft={isSavingDraft}
+        canSubmitApproval={canSubmitApproval}
+        onSubmitApproval={async (id) => {
+          await onSubmitApproval?.(id);
+          handleRefreshOrder();
+        }}
+        canDiscard={canDiscard}
+        onDiscard={onDiscard}
+        canApprove={canApprove}
+        onApprove={async (id) => {
+          await onApprove(id);
+          handleRefreshOrder();
+        }}
+        canReceive={canReceive}
+        onReceive={onReceive}
+        onConfirmDelivery={!isViewer ? () => setIsDeliveryModalOpen(true) : undefined}
+        onCancelOrder={isAdminOrManager ? handleCancelOrder : undefined}
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <PurchaseOrderSidebar
-          order={currentOrder}
-          totalValuation={totalValuation}
-          fulfillPct={fulfillPct}
-          totalFulfilled={totalFulfilled}
-          totalRequested={totalRequested}
-          selectedCurrency={currency}
-          onCurrencyChange={setCurrency}
-          vendorPoNumber={vendorPoNumber}
-          onVendorPoNumberChange={setVendorPoNumber}
-          canSubmitApproval={canSubmitApproval}
-          canDiscard={canDiscard}
-          canApprove={canApprove}
-          canReceive={canReceive}
-          onApprove={async (id) => {
-            await onApprove(id);
-            handleRefreshOrder();
-          }}
-          onReceive={onReceive}
-          onDiscard={onDiscard}
-          onSubmitApproval={async (id) => {
-            await onSubmitApproval?.(id);
-            handleRefreshOrder();
-          }}
-          onSaveDraft={canEditDraft ? handleSaveDraft : undefined}
-          isSavingDraft={isSavingDraft}
-          onConfirmDelivery={!isViewer ? () => setIsDeliveryModalOpen(true) : undefined}
-          onCancelOrder={isAdminOrManager ? handleCancelOrder : undefined}
-        />
+      {/* 2. 100% Full-Width Summary Metrics Strip */}
+      <PurchaseOrderSummaryStrip
+        order={currentOrder}
+        totalValuation={totalValuation}
+        fulfillPct={fulfillPct}
+        totalFulfilled={totalFulfilled}
+        totalRequested={totalRequested}
+        selectedCurrency={currency}
+        onCurrencyChange={setCurrency}
+        vendorPoNumber={vendorPoNumber}
+        onVendorPoNumberChange={setVendorPoNumber}
+      />
 
-        <div className="lg:col-span-8 space-y-4">
-          {activeTab === 'items' && (
-            <div className="space-y-4">
-              {(canEditDraft || (isAdminOrManager && currentOrder.status === 'pending_approval')) && (
-                <div className="p-4 bg-surface border border-emerald-500/30 rounded-2xl shadow-sm space-y-2.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-                    <PackagePlus className="w-4 h-4 text-emerald-400" />
-                    <span>{t('procurement.addItemToPo')}</span>
-                  </div>
-                  <POItemSearchInput
-                    items={availableItems}
-                    placeholder={t('procurement.scanToAddItemToPo')}
-                    onSelectItem={(it) => {
-                      setScannedItem(it);
-                      setIsItemModalOpen(true);
-                    }}
-                  />
+      {/* 3. Tab Bar (Items, Invoices, Audit) */}
+      <POTabsBar
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        itemsCount={lineItems.length}
+        invoicesCount={(currentOrder.invoices || []).length}
+      />
+
+      {/* 4. Active Tab Content (100% Full Width) */}
+      <div className="space-y-4 w-full">
+        {activeTab === 'items' && (
+          <div className="space-y-4 w-full">
+            {(canEditDraft || (isAdminOrManager && currentOrder.status === 'pending_approval')) && (
+              <div className="p-4 bg-surface border border-emerald-500/30 rounded-2xl shadow-xs space-y-2.5 w-full">
+                <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+                  <PackagePlus className="w-4 h-4 text-emerald-400" />
+                  <span>{t('procurement.addItemToPo')}</span>
                 </div>
-              )}
-              <OrderItemsTable items={lineItems} currency={currentOrder.currency || currency} />
-            </div>
-          )}
+                <POItemSearchInput
+                  items={availableItems}
+                  placeholder={t('procurement.scanToAddItemToPo')}
+                  onSelectItem={(it) => {
+                    setScannedItem(it);
+                    setIsItemModalOpen(true);
+                  }}
+                />
+              </div>
+            )}
+            <OrderItemsTable items={lineItems} currency={currentOrder.currency || currency} />
+          </div>
+        )}
 
-          {activeTab === 'invoices' && (
-            <POInvoiceMatchingTab
-              order={currentOrder}
-              onRefresh={handleRefreshOrder}
-              isEditable={canEditDraft}
-            />
-          )}
+        {activeTab === 'invoices' && (
+          <POInvoiceMatchingTab
+            order={currentOrder}
+            onRefresh={handleRefreshOrder}
+            isEditable={canEditDraft}
+          />
+        )}
 
-          {activeTab === 'audit' && <PurchaseOrderAuditTab order={currentOrder} />}
-        </div>
+        {activeTab === 'audit' && <PurchaseOrderAuditTab order={currentOrder} />}
       </div>
 
+      {/* Modals */}
       <POItemAddModal
         isOpen={isItemModalOpen}
         item={scannedItem}

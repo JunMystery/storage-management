@@ -1,7 +1,6 @@
 import React from 'react';
 import { Search } from 'lucide-react';
 import { Order } from '../types';
-import { ProcurementMetricStrip } from '../components/procurement/ProcurementMetricStrip';
 import { FilterTriggerButton } from '../components/common/FilterTriggerButton';
 import { ProcurementFilterState } from '../components/procurement/ProcurementFilterDialog';
 import { useI18n } from '../i18n/useI18n';
@@ -42,9 +41,6 @@ export const filterProcurementOrders = (
 };
 
 interface ProcurementMetricsBarProps {
-  orders: Order[];
-  metricFilter: 'all' | 'active' | 'in_progress' | 'completed';
-  onSelectMetricFilter: (f: 'all' | 'active' | 'in_progress' | 'completed') => void;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   activeFilterCount: number;
@@ -52,9 +48,6 @@ interface ProcurementMetricsBarProps {
 }
 
 export const ProcurementMetricsBar: React.FC<ProcurementMetricsBarProps> = ({
-  orders,
-  metricFilter,
-  onSelectMetricFilter,
   searchQuery,
   onSearchChange,
   activeFilterCount,
@@ -63,30 +56,22 @@ export const ProcurementMetricsBar: React.FC<ProcurementMetricsBarProps> = ({
   const { t } = useI18n();
 
   return (
-    <>
-      <ProcurementMetricStrip
-        orders={orders}
-        activeFilter={metricFilter}
-        onSelectFilter={onSelectMetricFilter}
-      />
-
-      <div className="flex items-center gap-2.5">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t('procurement.searchOrdersPlaceholder')}
-            className="w-full pl-10 pr-4 py-2 bg-surface border border-border focus:border-emerald-500 rounded-xl text-xs text-foreground placeholder-slate-400 outline-none shadow-sm transition-all"
-          />
-        </div>
-        <FilterTriggerButton
-          activeCount={activeFilterCount}
-          onClick={onOpenFilterDialog}
-          shortcutHint="F"
+    <div className="flex items-center gap-2.5 w-full">
+      <div className="relative flex-1">
+        <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={t('procurement.searchOrdersPlaceholder')}
+          className="w-full pl-10 pr-4 py-2 bg-surface border border-border focus:border-emerald-500 rounded-xl text-xs text-foreground placeholder-slate-400 outline-none shadow-xs transition-all"
         />
       </div>
-    </>
+      <FilterTriggerButton
+        activeCount={activeFilterCount}
+        onClick={onOpenFilterDialog}
+        shortcutHint="F"
+      />
+    </div>
   );
 };

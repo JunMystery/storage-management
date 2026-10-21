@@ -15,6 +15,7 @@ type AuditService struct {
 	assetRepo  domain.AssetRepository
 	itemRepo   domain.ItemRepository
 	ledgerRepo domain.LedgerRepository
+	numberingRepo domain.NumberingRepository
 }
 
 func NewAuditService(
@@ -30,6 +31,8 @@ func NewAuditService(
 		ledgerRepo: ledgerRepo,
 	}
 }
+
+func (s *AuditService) SetNumberingRepo(repo domain.NumberingRepository) { s.numberingRepo = repo }
 
 type StartAuditInput struct {
 	TargetLocationID *string  `json:"target_location_id,omitempty"`
@@ -51,9 +54,18 @@ func (s *AuditService) StartCycleCount(
 		scopeType = "all"
 	}
 
+	countNum := ""
+	if s.numberingRepo != nil {
+		if num, err := s.numberingRepo.GenerateNextNumber(ctx, domain.EntityAuditSession, "", ""); err == nil && num != "" {
+			countNum = num
+		}
+	}
+	if countNum == "" {
+		countNum = fmt.Sprintf("AUD-%d", time.Now().UnixNano()/1e6)
+	}
 	cc := &domain.CycleCount{
 		ID:               uuid.NewString(),
-		CountNumber:      fmt.Sprintf("AUD-%d", time.Now().UnixNano()/1e6),
+		CountNumber:      countNum,
 		TargetLocationID: input.TargetLocationID,
 		ScopeType:        scopeType,
 		ScopeCategoryID:  input.ScopeCategoryID,
@@ -191,5 +203,3 @@ func (s *AuditService) DeleteItem(
 	}
 	return s.auditRepo.GetCycleCountByID(ctx, cycleCountID)
 }
-
-

@@ -50,9 +50,9 @@ export const PermissionMatrixModal: React.FC<PermissionMatrixModalProps> = ({
           setSelectedPerms(new Set(user.role === 'admin' ? all : []));
         }
       })
-      .catch((err) => setError(err?.message || 'Failed to load permissions catalog'))
+      .catch((err) => setError(err?.message || t('users.loadCatalogError')))
       .finally(() => setIsLoading(false));
-  }, [isOpen, user]);
+  }, [isOpen, user, t]);
 
   const allPermIds = useMemo(
     () => catalog.flatMap((g) => g.permissions.map((p) => p.id)),
@@ -123,7 +123,7 @@ export const PermissionMatrixModal: React.FC<PermissionMatrixModalProps> = ({
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Failed to save permissions');
+      setError(err?.message || t('users.savePermissionsError'));
     } finally {
       setIsSaving(false);
     }
@@ -139,7 +139,7 @@ export const PermissionMatrixModal: React.FC<PermissionMatrixModalProps> = ({
         </span>
         <span>•</span>
         <span>
-          {allowedViews.length}/{AVAILABLE_VIEWS.length} views
+          {allowedViews.length}/{AVAILABLE_VIEWS.length} {t('users.viewsSuffix')}
         </span>
       </div>
 

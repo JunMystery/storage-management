@@ -20,6 +20,7 @@ type User struct {
 	Email               string     `json:"email"`
 	PasswordHash        string     `json:"-"`
 	FullName            string     `json:"full_name"`
+	EmployeeCode        string     `json:"employee_code,omitempty"`
 	Role                Role       `json:"role"`
 	IsActive            bool       `json:"is_active"`
 	MustChangePassword  bool       `json:"must_change_password"`

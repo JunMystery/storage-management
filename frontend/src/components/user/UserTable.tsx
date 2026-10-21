@@ -10,6 +10,7 @@ import { UserTableRow } from './UserTableRow';
 interface UserTableProps {
   users: User[];
   isLoading: boolean;
+  onViewDetail: (user: User) => void;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
   onManagePermissions?: (user: User) => void;
@@ -19,6 +20,7 @@ interface UserTableProps {
 export const UserTable: React.FC<UserTableProps> = ({
   users,
   isLoading,
+  onViewDetail,
   onEditUser,
   onDeleteUser,
   onManagePermissions,
@@ -48,16 +50,16 @@ export const UserTable: React.FC<UserTableProps> = ({
               <th className="table-head-cell">{t('users.role')}</th>
               <th className="table-head-cell">{t('common.status')}</th>
               <th className="table-head-cell">{t('users.permissions')}</th>
-              <th className="table-head-cell">{t('users.allowedViews')}</th>
+
               <th className="table-head-cell text-right">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60 text-foreground">
             {isLoading ? (
-              <TableSkeleton columns={6} rows={pageSize > 5 ? 5 : pageSize} />
+              <TableSkeleton columns={5} rows={pageSize > 5 ? 5 : pageSize} />
             ) : totalItems === 0 ? (
               <TableEmptyState
-                colSpan={6}
+                colSpan={5}
                 title={t('users.noUsers')}
                 description={t('common.noData')}
                 icon={<Shield className="w-8 h-8 text-emerald-400/80" />}
@@ -68,6 +70,7 @@ export const UserTable: React.FC<UserTableProps> = ({
                   key={u.id}
                   user={u}
                   idx={idx}
+                  onViewDetail={onViewDetail}
                   onEditUser={onEditUser}
                   onDeleteUser={onDeleteUser}
                   onManagePermissions={onManagePermissions}

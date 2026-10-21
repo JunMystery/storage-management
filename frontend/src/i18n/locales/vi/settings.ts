@@ -1,0 +1,26 @@
+import { SettingsTranslations } from '../../types/settings';
+
+export const settingsTranslations: SettingsTranslations = {
+  title: 'Cấu Hình Hệ Thống',
+  subtitle: 'Thiết lập định dạng mã, quy tắc sinh mã tự động và tham số vận hành toàn hệ thống',
+  numberingRulesTitle: 'Quy Tắc Đánh Mã Có Cấu Trúc',
+  numberingRulesSubtitle: 'Tùy biến tiền tố, mẫu token và chu kỳ reset số thứ tự cho các loại mã định danh',
+  entityOrderPO: 'Đơn Mua Hàng (PO Number)',
+  entityAssetTag: 'Mã Tài Sản Phần Cứng (Asset Tag)',
+  entityTransaction: 'Giao Dịch Kho & Luân Chuyển',
+  entityTransfer: 'Phiếu Điều Chuyển Nội Bộ',
+  entityAuditSession: 'Phiên Kiểm Kê Định Kỳ',
+  prefix: 'Tiền Tố (Prefix)',
+  pattern: 'Mẫu Cấu Trúc (Pattern)',
+  resetPeriod: 'Chu Kỳ Reset Số Thứ Tự',
+  resetYearly: 'Hàng Năm',
+  resetMonthly: 'Hàng Tháng',
+  resetNever: 'Không Bao Giờ Reset',
+  currentSequence: 'Số Thứ Tự Hiện Tại',
+  livePreview: 'Xem Trước Mẫu Mã',
+  saveRule: 'Lưu Cấu Hình',
+  ruleSavedSuccess: 'Lưu quy tắc đánh mã thành công',
+  availableTokens: 'Bấm để chèn biến vào mẫu:',
+  sampleOutput: 'Mã Thực Tế Dự Kiến:',
+  resetPeriodDesc: 'Số thứ tự tự động quay về 1 khi bước sang chu kỳ mới.',
+};

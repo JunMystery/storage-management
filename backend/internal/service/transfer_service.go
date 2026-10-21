@@ -16,7 +16,10 @@ type TransferService struct {
 	itemRepo   domain.ItemRepository
 	locRepo    domain.LocationRepository
 	ledgerRepo domain.LedgerRepository
+	numberingRepo domain.NumberingRepository
 }
+
+func (s *TransferService) SetNumberingRepo(repo domain.NumberingRepository) { s.numberingRepo = repo }
 
 func NewTransferService(
 	orderRepo domain.OrderRepository,
@@ -44,7 +47,15 @@ func (s *TransferService) ExecuteBatchTransfer(ctx context.Context, input domain
 	now := time.Now().UTC()
 
 	// 1. Resolve authoritative sequential Transaction ID (e.g. RELOC-070920260001)
-	txCode := domain.GenerateTransactionCode(domain.MovementRelocation, now, (time.Now().UnixNano()/1000)%1000000)
+	txCode := ""
+	if s.numberingRepo != nil {
+		if num, err := s.numberingRepo.GenerateNextNumber(ctx, domain.EntityTransfer, "", ""); err == nil && num != "" {
+			txCode = num
+		}
+	}
+	if txCode == "" {
+		txCode = domain.GenerateTransactionCode(domain.MovementRelocation, now, (time.Now().UnixNano()/1000)%1000000)
+	}
 
 	transfer := &domain.Transfer{
 		ID:                  transferID,

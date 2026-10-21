@@ -47,9 +47,9 @@ export const RolePermissionMatrixModal: React.FC<RolePermissionMatrixModalProps>
 
     getPermissionsCatalog()
       .then((data) => setCatalog(data || []))
-      .catch((err) => setError(err?.message || 'Failed to load permissions catalog'))
+      .catch((err) => setError(err?.message || t('users.loadCatalogError')))
       .finally(() => setIsLoading(false));
-  }, [isOpen, role]);
+  }, [isOpen, role, t]);
 
   const allPermIds = useMemo(
     () => catalog.flatMap((g) => g.permissions.map((p) => p.id)),
@@ -95,7 +95,7 @@ export const RolePermissionMatrixModal: React.FC<RolePermissionMatrixModalProps>
       onSuccess();
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Có lỗi xảy ra khi cập nhật quyền vai trò');
+      setError(err?.message || t('users.saveRolePermissionsError'));
     } finally {
       setIsSaving(false);
     }

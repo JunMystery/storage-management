@@ -34,6 +34,7 @@ type RouterDependencies struct {
 	RoleService        *service.RoleService
 	TmplRepo           domain.DocumentTemplateRepository
 	PresetRepo         domain.DocumentTemplatePresetRepository
+	NumberingRepo      domain.NumberingRepository
 	AllowedOrigins     []string
 }
 
@@ -65,7 +66,7 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 	mw := NewMiddleware(deps.AuthService)
 	authLimiter := NewIPRateLimiter(30, time.Minute)
 	authH := NewAuthHandler(deps.AuthService)
-	userH := NewUserHandler(deps.UserService)
+	userH := NewUserHandler(deps.UserService, deps.ProfileService)
 	accountH := NewAccountHandler(deps.AuthService, deps.UserService, deps.ProfileService)
 	locH := NewLocationHandler(deps.LocationService)
 	assetH := NewAssetHandler(deps.AssetService)
@@ -134,6 +135,16 @@ func NewRouter(deps RouterDependencies) *chi.Mux {
 
 			mountCatalogRoutes(protected, locH, assetH, itemH, categoryH, photoH, docH, mw)
 			mountOpsRoutes(protected, api, ledgerH, orderH, auditH, vendorH, transferH, docH, tmplH, userH, syncH, deptH, mw)
+
+			if deps.NumberingRepo != nil {
+				numberingH := NewNumberingHandler(deps.NumberingRepo)
+				protected.Route("/admin/numbering-rules", func(nr chi.Router) {
+					nr.Use(mw.RequireRoles(domain.RoleAdmin))
+					nr.Get("/", numberingH.ListRules)
+					nr.Put("/{entity_type}", numberingH.UpdateRule)
+					nr.Post("/preview", numberingH.PreviewRule)
+				})
+			}
 
 			if deps.RoleService != nil {
 				roleH := NewRoleHandler(deps.RoleService)

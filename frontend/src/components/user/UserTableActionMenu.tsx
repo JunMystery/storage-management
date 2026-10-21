@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Key, MoreVertical, Edit3, Smartphone, Trash2 } from 'lucide-react';
+import { Key, MoreVertical, Edit3, Smartphone, Trash2, User as UserIcon } from 'lucide-react';
 import { User } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 
 interface UserTableActionMenuProps {
   user: User;
+  onViewDetail?: (user: User) => void;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
   onManagePermissions?: (user: User) => void;
@@ -14,6 +15,7 @@ interface UserTableActionMenuProps {
 
 export const UserTableActionMenu: React.FC<UserTableActionMenuProps> = ({
   user,
+  onViewDetail,
   onEditUser,
   onDeleteUser,
   onManagePermissions,
@@ -103,6 +105,20 @@ export const UserTableActionMenu: React.FC<UserTableActionMenuProps> = ({
             className="w-44 p-1 bg-surface-elevated/95 backdrop-blur-md border border-border rounded-xl shadow-2xl animate-fade-in text-left divide-y divide-border/40"
           >
             <div className="py-0.5">
+              {onViewDetail && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onViewDetail(user);
+                  }}
+                  className="w-full flex items-center space-x-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-surface hover:text-foreground transition cursor-pointer"
+                >
+                  <UserIcon className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>{t('users.viewDetail')}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {

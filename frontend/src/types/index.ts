@@ -20,6 +20,8 @@ export interface User {
   full_name: string;
   role: Role;
   is_active: boolean;
+
+  employee_code?: string;
   must_change_password?: boolean;
   permissions_json?: string;
   allowed_views?: string[];
@@ -66,6 +68,7 @@ export interface Location {
   capacity_used: number;
   metadata_json?: string;
   is_active: boolean;
+
   children?: Location[];
   created_at: string;
 }

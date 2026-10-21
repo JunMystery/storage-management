@@ -1,0 +1,26 @@
+import { SettingsTranslations } from '../../types/settings';
+
+export const settingsTranslations: SettingsTranslations = {
+  title: 'System Settings',
+  subtitle: 'Configure global identifiers, code generation formats, and operational rules',
+  numberingRulesTitle: 'Structured Numbering Rules',
+  numberingRulesSubtitle: 'Define authoritative prefixes, token patterns, and reset intervals for system codes',
+  entityOrderPO: 'Purchase Order (PO)',
+  entityAssetTag: 'Hardware Asset Tag',
+  entityTransaction: 'Warehouse Transaction (Movement)',
+  entityTransfer: 'Internal Transfer (Dispatch)',
+  entityAuditSession: 'Audit Cycle Count Session',
+  prefix: 'Prefix',
+  pattern: 'Pattern Template',
+  resetPeriod: 'Sequence Reset Period',
+  resetYearly: 'Reset Yearly',
+  resetMonthly: 'Reset Monthly',
+  resetNever: 'Never Reset',
+  currentSequence: 'Current Sequence',
+  livePreview: 'Live Preview',
+  saveRule: 'Save Rule',
+  ruleSavedSuccess: 'Numbering rule saved successfully',
+  availableTokens: 'Click to insert token variable:',
+  sampleOutput: 'Live Sample Code:',
+  resetPeriodDesc: 'Counter automatically restarts from 1 at the beginning of each cycle.',
+};

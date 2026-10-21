@@ -3,6 +3,8 @@ import { PermissionGroup } from '../../types';
 import { PermissionDomainRail } from './PermissionDomainRail';
 import { PermissionToolbar, PermissionFilterType } from './PermissionToolbar';
 import { PermissionCardGrid } from './PermissionCardGrid';
+import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedDomain, getLocalizedPermission } from './permissionI18n';
 
 interface UserGranularPermissionsEditorProps {
   catalog: PermissionGroup[];
@@ -21,19 +23,26 @@ export const UserGranularPermissionsEditor: React.FC<UserGranularPermissionsEdit
   onSelectAll,
   onReset,
 }) => {
+  const { t } = useI18n();
   const [activeDomain, setActiveDomain] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<PermissionFilterType>('all');
 
   const allPermissions = useMemo(() => {
-    return catalog.flatMap((group) =>
-      group.permissions.map((p) => ({
-        ...p,
-        domain: group.domain,
-        domainLabel: group.label,
-      }))
-    );
-  }, [catalog]);
+    return catalog.flatMap((group) => {
+      const dInfo = getLocalizedDomain(t, group);
+      return group.permissions.map((p) => {
+        const pInfo = getLocalizedPermission(t, p);
+        return {
+          ...p,
+          domain: group.domain,
+          domainLabel: dInfo.label,
+          localizedLabel: pInfo.label,
+          localizedDesc: pInfo.description,
+        };
+      });
+    });
+  }, [catalog, t]);
 
   const dangerousCount = useMemo(
     () => allPermissions.filter((p) => p.is_dangerous).length,
@@ -81,7 +90,9 @@ export const UserGranularPermissionsEditor: React.FC<UserGranularPermissionsEdit
           perm.id.toLowerCase().includes(q) ||
           perm.label.toLowerCase().includes(q) ||
           perm.description.toLowerCase().includes(q) ||
-          perm.domainLabel.toLowerCase().includes(q);
+          perm.domainLabel.toLowerCase().includes(q) ||
+          perm.localizedLabel.toLowerCase().includes(q) ||
+          perm.localizedDesc.toLowerCase().includes(q);
         if (!matches) return false;
       }
 

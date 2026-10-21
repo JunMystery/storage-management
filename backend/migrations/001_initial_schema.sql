@@ -548,3 +548,24 @@ CREATE TABLE IF NOT EXISTS document_template_presets (
     UNIQUE(template_code, slot_number)
 );
 CREATE INDEX IF NOT EXISTS idx_dt_presets_code ON document_template_presets(template_code);
+
+
+-- 28. SYSTEM NUMBERING RULES (Admin-configured structured code generators)
+CREATE TABLE IF NOT EXISTS numbering_rules (
+    entity_type VARCHAR(32) PRIMARY KEY,
+    prefix VARCHAR(32) NOT NULL,
+    pattern VARCHAR(128) NOT NULL,
+    reset_period VARCHAR(16) NOT NULL DEFAULT 'yearly',
+    current_sequence INT NOT NULL DEFAULT 0,
+    last_reset_year INT DEFAULT 0,
+    last_reset_month INT DEFAULT 0,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT OR IGNORE INTO numbering_rules (entity_type, prefix, pattern, reset_period, current_sequence, last_reset_year, last_reset_month)
+VALUES
+    ('order_po', 'PO', '{PREFIX}-{YYYYMMDD}-{SEQ:4}', 'yearly', 0, 0, 0),
+    ('asset_tag', 'AST', '{PREFIX}-{YY}-{SEQ:6}', 'never', 0, 0, 0),
+    ('transaction', 'TX', '{PREFIX}-{YYYYMMDD}-{SEQ:4}', 'monthly', 0, 0, 0),
+    ('transfer', 'TR', '{PREFIX}-{YYYYMMDD}-{SEQ:4}', 'monthly', 0, 0, 0),
+    ('audit_session', 'AUD', '{PREFIX}-{YYYYMMDD}-{SEQ:4}', 'yearly', 0, 0, 0);

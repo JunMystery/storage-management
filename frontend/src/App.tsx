@@ -14,6 +14,7 @@ import { ProcurementView } from './views/ProcurementView';
 import { VendorView } from './views/VendorView';
 import { AuditView } from './views/AuditView';
 import { UsersView } from './views/UsersView';
+import { SystemSettingsView } from './views/admin/SystemSettingsView';
 import { LoginView } from './views/LoginView';
 import { TransfersHubView } from './views/logistics/TransfersHubView';
 import { POStagingView } from './views/logistics/POStagingView';
@@ -31,7 +32,7 @@ import { AccountDetailView } from './views/AccountDetailView';
 import { ForcePasswordChangeModal } from './components/account/ForcePasswordChangeModal';
 
 export const AppContent: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const { t } = useI18n();
   const { currentView, navigateToView } = useAppNavigation();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -90,6 +91,7 @@ export const AppContent: React.FC = () => {
           {currentView === 'audits' && <AuditView />}
           {currentView === 'scanner' && <ScannerView />}
           {(currentView === 'users' || currentView === 'departments') && <UsersView />}
+          {currentView === 'system-settings' && user?.role === 'admin' && <SystemSettingsView />}
           {currentView === 'account' && <AccountDetailView />}
         </div>
       </main>

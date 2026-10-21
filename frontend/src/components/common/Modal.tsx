@@ -8,7 +8,7 @@ export interface ModalProps {
   title?: React.ReactNode;
   subtitle?: React.ReactNode;
   icon?: React.ReactNode;
-  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl' | '6xl' | '7xl' | '80vw' | '80%' | 'full';
+  maxWidth?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '4xl' | '5xl' | '6xl' | '7xl' | '60vw' | '60%' | '80vw' | '80%' | 'full';
   cardClassName?: string;
   contentClassName?: string;
   hideHeader?: boolean;
@@ -26,6 +26,8 @@ const MAX_WIDTH_MAP: Record<string, string> = {
   '5xl': 'max-w-5xl',
   '6xl': 'max-w-6xl',
   '7xl': 'max-w-7xl',
+  '60vw': 'w-[95vw] md:w-[60vw] md:max-w-[60vw]',
+  '60%': 'w-[95vw] md:w-[60vw] md:max-w-[60vw]',
   '80vw': 'w-[95vw] md:w-[80vw] md:max-w-[80vw]',
   '80%': 'w-[95vw] md:w-[80vw] md:max-w-[80vw]',
   full: 'w-[95vw] max-w-[95vw]',

@@ -105,6 +105,7 @@ func mountOpsRoutes(
 	protected.Route("/users", func(usr chi.Router) {
 		usr.Get("/permissions-catalog", userH.GetPermissionsCatalog)
 		usr.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Get("/", userH.List)
+		usr.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager, domain.RoleOperator)).Get("/{id}/profile", userH.GetProfile)
 		usr.With(mw.RequireRoles(domain.RoleAdmin, domain.RoleManager)).Get("/{id}", userH.GetByID)
 		usr.With(mw.RequireRoles(domain.RoleAdmin)).Post("/", userH.Create)
 		usr.With(mw.RequireRoles(domain.RoleAdmin)).Put("/{id}", userH.Update)

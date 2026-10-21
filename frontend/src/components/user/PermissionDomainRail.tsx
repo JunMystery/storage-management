@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PermissionGroup } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedDomain } from './permissionI18n';
 
 interface PermissionDomainRailProps {
   catalog: PermissionGroup[];
@@ -103,6 +104,7 @@ export const PermissionDomainRail: React.FC<PermissionDomainRailProps> = ({
 
         {/* Individual Domain Groups */}
         {catalog.map((group) => {
+          const domainInfo = getLocalizedDomain(t, group);
           const groupPermIds = group.permissions.map((p) => p.id);
           const grantedCount = groupPermIds.filter((id) => selectedPermissions.has(id)).length;
           const isSelected = activeDomain === group.domain;
@@ -123,7 +125,7 @@ export const PermissionDomainRail: React.FC<PermissionDomainRailProps> = ({
                 <span className={isSelected ? 'text-emerald-400' : 'text-slate-400'}>
                   {DOMAIN_ICONS[group.domain] || <Layers className="w-4 h-4" />}
                 </span>
-                <span className="text-xs truncate">{group.label}</span>
+                <span className="text-xs truncate">{domainInfo.label}</span>
               </div>
               <span
                 className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${

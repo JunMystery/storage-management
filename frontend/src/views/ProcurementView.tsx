@@ -109,7 +109,6 @@ export const ProcurementView: React.FC = () => {
     });
   }, [orders, registerNavigationHandlers]);
 
-  // Direct PO Creation Workflow: Create PO to DB as draft -> Move to detail page to input items (No dialog)
   const handleCreatePO = async () => {
     try {
       setLoading(true);
@@ -168,69 +167,71 @@ export const ProcurementView: React.FC = () => {
         }} />
       ) : (
         <>
+          {/* 1 Single Unified Card Header with Actions & Metrics */}
           <ProcurementHeader
+            orders={orders}
+            activeFilter={metricFilter}
+            onSelectFilter={setMetricFilter}
             onOpenStagingDock={!isViewer ? () => navigateToView('staging-intake') : undefined}
             onCreatePO={!isViewer ? handleCreatePO : undefined}
           />
 
+          {/* Search & Filter Trigger Bar */}
           <ProcurementMetricsBar
-            orders={orders}
-            metricFilter={metricFilter}
-            onSelectMetricFilter={setMetricFilter}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             activeFilterCount={countActiveProcurementFilters(filters)}
             onOpenFilterDialog={() => setIsFilterDialogOpen(true)}
           />
 
-      {error && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center gap-2 text-rose-400 text-xs">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+          {error && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center gap-2 text-rose-400 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
 
-      {loading ? (
-        <div className="p-12 text-center text-slate-400 bg-surface border border-border rounded-xl">
-          <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400" />
-          <span className="text-xs font-mono">{t('common.loading')}...</span>
-        </div>
-      ) : (
-        <ProcurementOrdersTable
-          orders={filteredOrders}
-          isLoading={loading}
-          onApprove={isAdminOrManager ? lifecycle.handleApprove : undefined}
-          onReject={isAdminOrManager ? lifecycle.handleReject : undefined}
-          onDiscard={!isViewer ? lifecycle.handleDiscard : undefined}
-          onReceive={!isViewer ? (ord) => navigateToView('po-staging', { orderId: ord.id }) : undefined}
-          onSelectOrder={(ord) => setSelectedOrder(ord)}
-          onConfirmDelivery={!isViewer ? (ord) => lifecycle.setDeliveryModalOrder(ord) : undefined}
-          onCancelOrder={isAdminOrManager ? lifecycle.handleCancel : undefined}
-          onBulkApprove={isAdminOrManager ? lifecycle.handleBulkApprove : undefined}
-          onBulkReject={isAdminOrManager ? lifecycle.handleBulkReject : undefined}
-          onBulkConfirmDelivery={!isViewer ? lifecycle.handleBulkConfirmDelivery : undefined}
-          onBulkCancel={isAdminOrManager ? lifecycle.handleBulkCancel : undefined}
-          onBulkDiscard={!isViewer ? lifecycle.handleBulkDiscard : undefined}
-        />
-      )}
+          {loading ? (
+            <div className="p-12 text-center text-slate-400 bg-surface border border-border rounded-xl">
+              <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-400" />
+              <span className="text-xs font-mono">{t('common.loading')}...</span>
+            </div>
+          ) : (
+            <ProcurementOrdersTable
+              orders={filteredOrders}
+              isLoading={loading}
+              onApprove={isAdminOrManager ? lifecycle.handleApprove : undefined}
+              onReject={isAdminOrManager ? lifecycle.handleReject : undefined}
+              onDiscard={!isViewer ? lifecycle.handleDiscard : undefined}
+              onReceive={!isViewer ? (ord) => navigateToView('po-staging', { orderId: ord.id }) : undefined}
+              onSelectOrder={(ord) => setSelectedOrder(ord)}
+              onConfirmDelivery={!isViewer ? (ord) => lifecycle.setDeliveryModalOrder(ord) : undefined}
+              onCancelOrder={isAdminOrManager ? lifecycle.handleCancel : undefined}
+              onBulkApprove={isAdminOrManager ? lifecycle.handleBulkApprove : undefined}
+              onBulkReject={isAdminOrManager ? lifecycle.handleBulkReject : undefined}
+              onBulkConfirmDelivery={!isViewer ? lifecycle.handleBulkConfirmDelivery : undefined}
+              onBulkCancel={isAdminOrManager ? lifecycle.handleBulkCancel : undefined}
+              onBulkDiscard={!isViewer ? lifecycle.handleBulkDiscard : undefined}
+            />
+          )}
 
-      <ProcurementFilterDialog
-        isOpen={isFilterDialogOpen}
-        onClose={() => setIsFilterDialogOpen(false)}
-        filters={filters}
-        onUpdateFilter={(k, v) => setFilters((prev) => ({ ...prev, [k]: v }))}
-        onResetFilters={() => setFilters(DEFAULT_PROCUREMENT_FILTERS)}
-        matchCount={filteredOrders.length}
-        totalCount={orders.length}
-      />
+          <ProcurementFilterDialog
+            isOpen={isFilterDialogOpen}
+            onClose={() => setIsFilterDialogOpen(false)}
+            filters={filters}
+            onUpdateFilter={(k, v) => setFilters((prev) => ({ ...prev, [k]: v }))}
+            onResetFilters={() => setFilters(DEFAULT_PROCUREMENT_FILTERS)}
+            matchCount={filteredOrders.length}
+            totalCount={orders.length}
+          />
 
-      <ConfirmDeliveryModal
-        isOpen={Boolean(lifecycle.deliveryModalOrder)}
-        order={lifecycle.deliveryModalOrder}
-        onClose={() => lifecycle.setDeliveryModalOrder(null)}
-        onConfirm={lifecycle.handleConfirmDelivery}
-        isSubmitting={lifecycle.isDelivering}
-      />
+          <ConfirmDeliveryModal
+            isOpen={Boolean(lifecycle.deliveryModalOrder)}
+            order={lifecycle.deliveryModalOrder}
+            onClose={() => lifecycle.setDeliveryModalOrder(null)}
+            onConfirm={lifecycle.handleConfirmDelivery}
+            isSubmitting={lifecycle.isDelivering}
+          />
         </>
       )}
     </div>

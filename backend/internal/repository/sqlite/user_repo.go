@@ -71,15 +71,17 @@ func (r *UserRepo) Create(ctx context.Context, u *domain.User) error {
 
 func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
-		FROM users WHERE id = ?
+		SELECT u.id, u.username, u.email, u.password_hash, u.full_name, u.role, u.is_active, COALESCE(u.must_change_password, 0), COALESCE(u.permissions_json, ''), u.failed_login_attempts, u.locked_until, u.last_login_at, u.created_at, u.updated_at, COALESCE(ep.employee_code, '')
+		FROM users u
+		LEFT JOIN employee_profiles ep ON ep.user_id = u.id
+		WHERE u.id = ?
 	`
 	var u domain.User
 	var roleStr string
 	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, id).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt, &u.EmployeeCode,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -91,15 +93,17 @@ func (r *UserRepo) GetByID(ctx context.Context, id string) (*domain.User, error)
 
 func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) (*domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
-		FROM users WHERE username = ? OR email = ?
+		SELECT u.id, u.username, u.email, u.password_hash, u.full_name, u.role, u.is_active, COALESCE(u.must_change_password, 0), COALESCE(u.permissions_json, ''), u.failed_login_attempts, u.locked_until, u.last_login_at, u.created_at, u.updated_at, COALESCE(ep.employee_code, '')
+		FROM users u
+		LEFT JOIN employee_profiles ep ON ep.user_id = u.id
+		WHERE u.username = ? OR u.email = ?
 	`
 	var u domain.User
 	var roleStr string
 	var permJSON string
 	err := r.db.QueryRowContext(ctx, query, identifier, identifier).Scan(
 		&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+		&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt, &u.EmployeeCode,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, domain.ErrNotFound
@@ -111,8 +115,10 @@ func (r *UserRepo) GetByUsernameOrEmail(ctx context.Context, identifier string) 
 
 func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
 	query := `
-		SELECT id, username, email, password_hash, full_name, role, is_active, COALESCE(must_change_password, 0), COALESCE(permissions_json, ''), failed_login_attempts, locked_until, last_login_at, created_at, updated_at
-		FROM users ORDER BY created_at ASC
+		SELECT u.id, u.username, u.email, u.password_hash, u.full_name, u.role, u.is_active, COALESCE(u.must_change_password, 0), COALESCE(u.permissions_json, ''), u.failed_login_attempts, u.locked_until, u.last_login_at, u.created_at, u.updated_at, COALESCE(ep.employee_code, '')
+		FROM users u
+		LEFT JOIN employee_profiles ep ON ep.user_id = u.id
+		ORDER BY u.created_at ASC
 	`
 	rows, err := r.db.QueryContext(ctx, query)
 	if err != nil {
@@ -127,7 +133,7 @@ func (r *UserRepo) List(ctx context.Context) ([]domain.User, error) {
 		var permJSON string
 		if err := rows.Scan(
 			&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &roleStr,
-			&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt,
+			&u.IsActive, &u.MustChangePassword, &permJSON, &u.FailedLoginAttempts, &u.LockedUntil, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt, &u.EmployeeCode,
 		); err != nil {
 			return nil, err
 		}

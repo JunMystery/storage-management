@@ -34,7 +34,17 @@ func (s *ProcurementService) ApproveOrderWithNumber(
 	officialNumber := order.OrderNumber
 	oldTempNumber := order.OrderNumber
 	if strings.HasPrefix(order.OrderNumber, "DRAFT-") || order.Status == domain.OrderStatusDraft {
+		generated := ""
+		if s.numberingRepo != nil {
+			if num, err := s.numberingRepo.GenerateNextNumber(ctx, domain.EntityOrderPO, "", ""); err == nil && num != "" {
+				generated = num
+			}
+		}
+		if generated != "" {
+			officialNumber = generated
+		} else {
 		officialNumber = fmt.Sprintf("PO-%s%04d", time.Now().Format("20060102"), (time.Now().UnixNano()/1e6)%10000)
+		}
 	}
 
 	if err := s.orderRepo.ApproveOrderAndAssignNumber(ctx, orderID, officialNumber, approverUserID); err != nil {

@@ -6,6 +6,7 @@ import { getRoles } from '../lib/api_roles';
 import { searchCollection } from '../lib/searchEngine';
 import { CreateUserModal } from '../components/user/CreateUserModal';
 import { EditUserModal } from '../components/user/EditUserModal';
+import { UserDetailModal } from '../components/user/UserDetailModal';
 import { UserTable } from '../components/user/UserTable';
 import { RolePresetsView } from '../components/user/RolePresetsView';
 import { RoleListTab } from '../components/user/RoleListTab';
@@ -63,6 +64,7 @@ export const UsersView: React.FC = () => {
   const [isRolesLoading, setIsRolesLoading] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [detailUser, setDetailUser] = useState<User | null>(null);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [matrixUser, setMatrixUser] = useState<User | null>(null);
   const [sessionUser, setSessionUser] = useState<User | null>(null);
@@ -103,9 +105,7 @@ export const UsersView: React.FC = () => {
 
   const handleDelete = async (user: User) => {
     const ok = await dialog.confirm(t('users.deleteConfirmPrompt', { name: user.username }), 'danger');
-    if (!ok) {
-      return;
-    }
+    if (!ok) return;
     try {
       await request(`/api/v1/users/${user.id}`, { method: 'DELETE' });
       loadUsers();
@@ -163,6 +163,7 @@ export const UsersView: React.FC = () => {
               <UserTable
                 users={filteredUsers}
                 isLoading={isLoading}
+                onViewDetail={(u) => setDetailUser(u)}
                 onEditUser={(u) => setEditingUser(u)}
                 onDeleteUser={handleDelete}
                 onManagePermissions={(u) => setMatrixUser(u)}
@@ -201,15 +202,13 @@ export const UsersView: React.FC = () => {
                   </div>
                 </div>
                 <div className="p-4 rounded-xl bg-surface border border-border shadow-sm">
-                  <div className="text-xs text-slate-400">{t('users.adminRole')}</div>
-                  <div className="text-2xl font-bold font-mono text-purple-400 mt-1">
-                    {users.filter((u) => u.role === 'admin').length}
-                  </div>
+                  <div className="text-xs text-slate-400">{t('users.roleHierarchy')}</div>
+                  <div className="text-2xl font-bold font-mono text-purple-400 mt-1">{roles.length}</div>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-surface border border-border space-y-3 shadow-sm">
-                <h3 className="font-semibold text-foreground text-sm flex items-center space-x-2">
+              <div className="p-4 rounded-xl bg-surface border border-border shadow-sm space-y-3">
+                <h3 className="text-sm font-bold text-foreground flex items-center space-x-2">
                   <Lock className="w-4 h-4 text-emerald-400" />
                   <span>{t('users.activeSessions')}</span>
                 </h3>
@@ -240,47 +239,55 @@ export const UsersView: React.FC = () => {
           <CreateUserModal
             isOpen={isCreateOpen}
             onClose={() => setIsCreateOpen(false)}
-            onSuccess={() => {
-              loadUsers();
-              loadRoles();
-            }}
+            onSuccess={() => { loadUsers(); loadRoles(); }}
           />
+          {detailUser && (
+            <UserDetailModal
+              isOpen={true}
+              user={detailUser}
+              onClose={() => setDetailUser(null)}
+              onEditUser={(u) => setEditingUser(u)}
+              onManagePermissions={(u) => setMatrixUser(u)}
+              onViewSessions={(u) => setSessionUser(u)}
+            />
+          )}
           {editingUser && (
             <EditUserModal
               isOpen={true}
               user={editingUser}
               onClose={() => setEditingUser(null)}
-              onSuccess={() => {
-                loadUsers();
-                loadRoles();
-              }}
+              onSuccess={() => { loadUsers(); loadRoles(); }}
             />
           )}
-          {matrixUser && <PermissionMatrixModal isOpen={true} user={matrixUser} onClose={() => setMatrixUser(null)} onSuccess={loadUsers} />}
-          {sessionUser && <UserSessionsModal isOpen={true} user={sessionUser} onClose={() => setSessionUser(null)} />}
+          {matrixUser && (
+            <PermissionMatrixModal
+              isOpen={true}
+              user={matrixUser}
+              onClose={() => setMatrixUser(null)}
+              onSuccess={loadUsers}
+            />
+          )}
+          {sessionUser && (
+            <UserSessionsModal
+              isOpen={true}
+              user={sessionUser}
+              onClose={() => setSessionUser(null)}
+            />
+          )}
           <DocumentTemplatesModal isOpen={isTemplatesOpen} onClose={() => setIsTemplatesOpen(false)} />
 
           <RoleModal
             isOpen={isCreateRoleOpen || Boolean(editingRole)}
             role={editingRole}
-            onClose={() => {
-              setIsCreateRoleOpen(false);
-              setEditingRole(null);
-            }}
-            onSuccess={() => {
-              loadRoles();
-              loadUsers();
-            }}
+            onClose={() => { setIsCreateRoleOpen(false); setEditingRole(null); }}
+            onSuccess={() => { loadRoles(); loadUsers(); }}
           />
           {permsRole && (
             <RolePermissionMatrixModal
               isOpen={true}
               role={permsRole}
               onClose={() => setPermsRole(null)}
-              onSuccess={() => {
-                loadRoles();
-                loadUsers();
-              }}
+              onSuccess={() => { loadRoles(); loadUsers(); }}
             />
           )}
         </>

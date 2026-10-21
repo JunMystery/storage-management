@@ -11,7 +11,7 @@ import {
   ShoppingCart,
   ClipboardCheck,
   ScanLine,
-  Users,
+  Users, Sliders,
   ArrowRightLeft,
   Library,
 } from 'lucide-react';
@@ -115,6 +115,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             title: t('nav.administration'),
             items: [
               { id: 'users', label: t('nav.shortAdmin'), icon: Users },
+              { id: 'system-settings', label: t('nav.systemSettings'), icon: Sliders },
             ],
           },
         ]

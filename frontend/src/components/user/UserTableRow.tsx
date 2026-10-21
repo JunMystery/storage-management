@@ -2,12 +2,12 @@ import React from 'react';
 import { User, Role } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
 import { UserPermsBadge } from './UserPermsBadge';
-import { UserScopePopover } from './UserScopePopover';
 import { UserTableActionMenu } from './UserTableActionMenu';
 
 interface UserTableRowProps {
   user: User;
   idx: number;
+  onViewDetail: (user: User) => void;
   onEditUser: (user: User) => void;
   onDeleteUser: (user: User) => void;
   onManagePermissions?: (user: User) => void;
@@ -32,6 +32,7 @@ const getRoleBadgeColor = (role: Role) => {
 export const UserTableRow: React.FC<UserTableRowProps> = ({
   user,
   idx,
+  onViewDetail,
   onEditUser,
   onDeleteUser,
   onManagePermissions,
@@ -45,8 +46,8 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
 
   return (
     <tr
-      onClick={() => onEditUser(user)}
-      title={t('users.clickToEditUser')}
+      onClick={() => onViewDetail(user)}
+      title={t('users.clickToViewDetail')}
       className="table-row-hover animate-row-enter cursor-pointer hover:bg-surface-elevated/70 transition-colors h-14"
       style={{ animationDelay: `${Math.min(idx * 35, 350)}ms` }}
     >
@@ -61,9 +62,9 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
               <span className="font-semibold text-foreground hover:text-emerald-400 transition-colors truncate">
                 {user.full_name || user.username}
               </span>
-              {user.full_name && (
-                <span className="text-[11px] text-slate-400 font-mono">@{user.username}</span>
-              )}
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-slate-300">
+                {user.employee_code || `@${user.username}`}
+              </span>
             </div>
             <div className="flex items-center space-x-1.5 text-[11px] text-slate-400 truncate mt-0.5">
               <span className="font-mono">{user.email || '-'}</span>
@@ -105,15 +106,11 @@ export const UserTableRow: React.FC<UserTableRowProps> = ({
         <UserPermsBadge user={user} onManagePermissions={onManagePermissions} />
       </td>
 
-      {/* Allowed Views Column */}
-      <td className="px-4 py-2 whitespace-nowrap">
-        <UserScopePopover user={user} />
-      </td>
-
       {/* Actions Column */}
       <td className="px-4 py-2 text-right whitespace-nowrap">
         <UserTableActionMenu
           user={user}
+          onViewDetail={onViewDetail}
           onEditUser={onEditUser}
           onDeleteUser={onDeleteUser}
           onManagePermissions={onManagePermissions}

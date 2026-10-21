@@ -10,11 +10,15 @@ import (
 )
 
 type UserHandler struct {
-	userService *service.UserService
+	userService    *service.UserService
+	profileService *service.EmployeeProfileService
 }
 
-func NewUserHandler(userService *service.UserService) *UserHandler {
-	return &UserHandler{userService: userService}
+func NewUserHandler(userService *service.UserService, profileService *service.EmployeeProfileService) *UserHandler {
+	return &UserHandler{
+		userService:    userService,
+		profileService: profileService,
+	}
 }
 
 func (h *UserHandler) List(w http.ResponseWriter, r *http.Request) {
@@ -43,6 +47,24 @@ func (h *UserHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) GetByID(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
+	user, err := h.userService.GetUser(r.Context(), id)
+	if err != nil {
+		Error(w, err)
+		return
+	}
+	JSON(w, http.StatusOK, user)
+}
+
+func (h *UserHandler) GetProfile(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+	if h.profileService != nil {
+		profile, err := h.profileService.GetProfile(r.Context(), id)
+		if err == nil && profile != nil {
+			JSON(w, http.StatusOK, profile)
+			return
+		}
+	}
+
 	user, err := h.userService.GetUser(r.Context(), id)
 	if err != nil {
 		Error(w, err)

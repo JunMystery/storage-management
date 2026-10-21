@@ -96,7 +96,15 @@ func (s *ProcurementService) BatchReceiveAssets(
 
 	for i, sn := range cleanSNs {
 		assetID := uuid.NewString()
-		assetTag := fmt.Sprintf("%s%s-%s", prefix, time.Now().Format("06"), strings.ToUpper(uuid.NewString()[:6]))
+		assetTag := ""
+		if s.numberingRepo != nil {
+			if tag, err := s.numberingRepo.GenerateNextNumber(ctx, domain.EntityAssetTag, "", ""); err == nil && tag != "" {
+				assetTag = tag
+			}
+		}
+		if assetTag == "" {
+		assetTag = fmt.Sprintf("%s%s-%s", prefix, time.Now().Format("06"), strings.ToUpper(uuid.NewString()[:6]))
+		}
 
 		mfg := req.Manufacturer
 		if mfg == "" {

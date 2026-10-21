@@ -1,5 +1,6 @@
 import { LocationTranslations } from './location';
 import { PhotoTranslations } from './photos';
+import { SettingsTranslations } from './settings';
 
 export type SupportedLanguage =
   | 'en'
@@ -18,6 +19,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
 ];
 
 export interface CoreTranslations {
+  settings: SettingsTranslations;
   common: {
     home: string;
     loading: string;
@@ -171,6 +173,7 @@ export interface CoreTranslations {
     shortCatalog: string;
     shortProcurement: string;
     shortAdmin: string;
+    systemSettings: string;
     tabOrders: string;
     tabVendors: string;
     tabCatalog: string;

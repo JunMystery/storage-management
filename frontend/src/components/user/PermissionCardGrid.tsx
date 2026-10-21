@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckSquare, Square, AlertTriangle, Check, X } from 'lucide-react';
 import { PermissionGroup, PermissionItem } from '../../types';
 import { useI18n } from '../../i18n/useI18n';
+import { getLocalizedDomain, getLocalizedPermission } from './permissionI18n';
 
 interface PermissionCardGridProps {
   activeDomain: string;
@@ -32,6 +33,7 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
   const { t } = useI18n();
 
   const currentGroup = catalog.find((g) => g.domain === activeDomain);
+  const currentDomainInfo = currentGroup ? getLocalizedDomain(t, currentGroup) : null;
   const currentDomainPermIds = currentGroup?.permissions.map((p) => p.id) || [];
   const currentDomainGranted = currentDomainPermIds.filter((id) => selectedPermissions.has(id)).length;
   const isAllCurrentDomainGranted =
@@ -57,7 +59,7 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
       <div className="px-5 py-3 bg-surface border-b border-border flex items-center justify-between shrink-0">
         <div>
           <h3 className="text-sm font-bold text-foreground flex items-center space-x-2">
-            <span>{currentGroup ? currentGroup.label : t('users.allDomains')}</span>
+            <span>{currentDomainInfo ? currentDomainInfo.label : t('users.allDomains')}</span>
             {currentGroup && (
               <span className="text-[11px] font-mono px-2 py-0.2 rounded-full bg-surface-elevated text-slate-400 font-normal">
                 {currentDomainGranted}/{currentDomainPermIds.length} {t('users.permissionsCount')}
@@ -65,7 +67,7 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
             )}
           </h3>
           <p className="text-xs text-slate-400 mt-0.5">
-            {currentGroup ? currentGroup.description : t('users.permissionsHelpText')}
+            {currentDomainInfo ? currentDomainInfo.description : t('users.permissionsHelpText')}
           </p>
         </div>
 
@@ -105,6 +107,12 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
               const isChecked = selectedPermissions.has(perm.id);
               const action = getActionType(perm.id);
               const actionBadgeClass = ACTION_COLORS[action] || 'bg-slate-800 text-slate-400 border-slate-700';
+              const permInfo = getLocalizedPermission(t, perm);
+              const domainInfo = getLocalizedDomain(t, {
+                domain: perm.domain,
+                label: perm.domainLabel,
+                description: '',
+              });
 
               return (
                 <div
@@ -129,7 +137,7 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1.5 flex-wrap">
                       <span className={`font-bold text-xs ${isChecked ? 'text-foreground' : 'text-slate-200'}`}>
-                        {perm.label}
+                        {permInfo.label}
                       </span>
                       <div className="flex items-center space-x-1">
                         <span className={`px-1.5 py-0.2 rounded uppercase text-[9px] font-bold border ${actionBadgeClass}`}>
@@ -148,13 +156,13 @@ export const PermissionCardGrid: React.FC<PermissionCardGridProps> = ({
                       <span className="font-mono text-[11px] text-slate-400">{perm.id}</span>
                       {activeDomain === 'all' && (
                         <span className="text-[10px] text-slate-400 font-sans">
-                          • {perm.domainLabel}
+                          • {domainInfo.label}
                         </span>
                       )}
                     </div>
 
                     <p className="text-[11px] text-slate-400 mt-1 leading-relaxed line-clamp-2">
-                      {perm.description}
+                      {permInfo.description}
                     </p>
                   </div>
                 </div>
