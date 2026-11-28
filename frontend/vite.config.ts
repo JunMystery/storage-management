@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 const backendTarget = process.env.VITE_BACKEND_URL || 'http://127.0.0.1:11259';
 
 export default defineConfig({
+  base: './',
   plugins: [react()],
   server: {
     host: '0.0.0.0',
@@ -22,14 +23,6 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
-    chunkSizeWarningLimit: 1000,
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
-          lucide: ['lucide-react'],
-        },
-      },
-    },
+    chunkSizeWarningLimit: 3000,
   },
 });
